@@ -1,0 +1,170 @@
+"use client";
+
+import React, { useState } from "react";
+import { AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
+import { Button } from "@/components/ui/Button";
+import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
+import { playForgeStrikeSound } from "@/lib/audio/forge-audio";
+import { useCinematic } from "@/components/cinematic/CinematicProvider";
+
+export function ContactForm() {
+  const { soundEnabled, reduceEffects } = useCinematic();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [topic, setTopic] = useState("General");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [sentMode, setSentMode] = useState<"supabase" | "demo" | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setFieldErrors({});
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, topic, subject, message }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json.error || "Unable to send message.");
+        if (json.fieldErrors) setFieldErrors(json.fieldErrors);
+        return;
+      }
+      if (soundEnabled) playForgeStrikeSound();
+      setSentMode(json.mode);
+      setName("");
+      setEmail("");
+      setSubject("");
+      setMessage("");
+    } catch {
+      setErrorMsg("Network error while sending message.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      {sentMode && (
+        <motion.div
+          initial={reduceEffects ? false : { opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          role="status"
+          className="glass-metal relative overflow-hidden rounded-xl border border-accent-secondary/60 p-5 text-sm shadow-[0_0_28px_rgba(198,242,78,0.16)]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-mono text-xs font-bold tracking-widest text-accent-secondary">
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              <span>SIGNAL RECEIVED // TRANSMISSION LOGGED</span>
+            </div>
+            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-titanium">
+            Message delivered to BUILD CLUB coordinators at Vishnu Institute of Technology.
+          </p>
+          {sentMode === "demo" && (
+            <span className="mt-2 block font-mono text-[11px] text-text-secondary">
+              DEMO MODE: Logged in local development store (configure Supabase for live email/DB).
+            </span>
+          )}
+        </motion.div>
+      )}
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-status-error bg-surface-secondary p-3.5 text-sm text-status-error"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FieldWrapper label="Your Name" htmlFor="contact-name" required error={fieldErrors.name}>
+          <input
+            id="contact-name"
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Full name"
+            className={inputBaseClass}
+          />
+        </FieldWrapper>
+
+        <FieldWrapper label="Email Address" htmlFor="contact-email" required error={fieldErrors.email}>
+          <input
+            id="contact-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@vishnu.edu.in"
+            className={inputBaseClass}
+          />
+        </FieldWrapper>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FieldWrapper label="Topic" htmlFor="contact-topic" required error={fieldErrors.topic}>
+          <select
+            id="contact-topic"
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            className={inputBaseClass}
+          >
+            <option value="General">General Question</option>
+            <option value="Collaboration">Project / Department Collaboration</option>
+            <option value="Event Inquiry">Event Inquiry</option>
+            <option value="Lab Access">Workbench / Lab Access</option>
+          </select>
+        </FieldWrapper>
+
+        <FieldWrapper label="Subject" htmlFor="contact-subject" required error={fieldErrors.subject}>
+          <input
+            id="contact-subject"
+            type="text"
+            required
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Brief subject line"
+            className={inputBaseClass}
+          />
+        </FieldWrapper>
+      </div>
+
+      <FieldWrapper label="Message" htmlFor="contact-message" required error={fieldErrors.message}>
+        <textarea
+          id="contact-message"
+          rows={5}
+          required
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="How can BUILD CLUB help or collaborate with you?"
+          className={inputBaseClass}
+        />
+      </FieldWrapper>
+
+      <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-fit">
+        {submitting ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span>Transmitting...</span>
+          </>
+        ) : (
+          <span>TRANSMIT SIGNAL</span>
+        )}
+      </Button>
+    </form>
+  );
+}

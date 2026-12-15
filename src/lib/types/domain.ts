@@ -1,0 +1,193 @@
+export type PublishStatus = "draft" | "published" | "archived";
+
+export type EventLifecycleStatus = "upcoming" | "ongoing" | "past";
+export type EventRegistrationStatus = "open" | "closing_soon" | "full" | "closed";
+
+export type RegistrationApprovalStatus =
+  | "pending"
+  | "confirmed"
+  | "waitlisted"
+  | "cancelled";
+
+export type MembershipApplicationStatus =
+  | "pending"
+  | "shortlisted"
+  | "accepted"
+  | "declined";
+
+export type MessageStatus = "unread" | "read" | "replied" | "archived";
+
+export type AdminRole = "super_admin" | "editor" | "moderator";
+
+export interface ClubEvent {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: "Hackathon" | "Workshop" | "Open Lab" | "Talk" | "Build Sprint";
+  status: EventLifecycleStatus;
+  registration_status: EventRegistrationStatus;
+  event_date_label: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  venue: string;
+  eligibility: string;
+  capacity: number;
+  registered_count: number;
+  cover_image: string;
+  schedule: Array<{ time: string; title: string; detail: string }>;
+  requirements: string[];
+  featured: boolean;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EventRegistration {
+  id: string;
+  event_id: string;
+  event_title?: string;
+  full_name: string;
+  email: string;
+  roll_number: string;
+  branch: string;
+  year_of_study: string;
+  phone: string | null;
+  team_name: string | null;
+  notes: string | null;
+  status: RegistrationApprovalStatus;
+  created_at: string;
+}
+
+export interface ClubProject {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  description: string;
+  category: "Robotics & Hardware" | "IoT & Embedded" | "Creative Tech" | "Software Systems";
+  status: "Prototype" | "Active Build" | "Shipped" | "Research";
+  contributors: string[];
+  technologies: string[];
+  cover_image: string;
+  gallery_images: string[];
+  demo_url: string | null;
+  repo_url: string | null;
+  build_notes: string;
+  featured: boolean;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  group_type: "faculty" | "leadership" | "executive" | "working_group";
+  working_group: string;
+  branch: string;
+  year_label: string;
+  bio: string;
+  avatar_url: string | null;
+  github_url: string | null;
+  linkedin_url: string | null;
+  display_order: number;
+  is_published: boolean;
+  created_at: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  title: string;
+  caption: string;
+  category: "Workshops" | "Hardware Builds" | "Hackathons" | "Studio Life";
+  media_type: "image" | "video";
+  media_url: string;
+  thumbnail_url: string | null;
+  captured_label: string;
+  aspect_ratio: "landscape" | "portrait" | "square";
+  featured: boolean;
+  is_published: boolean;
+  created_at: string;
+}
+
+export interface BlogPost {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  category: "Engineering" | "Hardware" | "Studio Notes" | "Community";
+  author_name: string;
+  author_role: string;
+  reading_time_minutes: number;
+  cover_image: string;
+  featured: boolean;
+  is_published: boolean;
+  published_at: string;
+  created_at: string;
+}
+
+export interface Announcement {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  body: string;
+  category: "Intake" | "Schedule" | "Lab Notice" | "Showcase";
+  priority: "high" | "normal" | "low";
+  published_label: string;
+  is_published: boolean;
+  published_at: string;
+  created_at: string;
+}
+
+export interface MembershipApplication {
+  id: string;
+  full_name: string;
+  email: string;
+  roll_number: string;
+  branch: string;
+  year_of_study: string;
+  primary_track: string;
+  skills_or_tools: string;
+  why_join: string;
+  portfolio_url: string | null;
+  status: MembershipApplicationStatus;
+  reviewer_notes: string | null;
+  created_at: string;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  topic: "General" | "Collaboration" | "Event Inquiry" | "Lab Access";
+  message: string;
+  status: MessageStatus;
+  created_at: string;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  user_id: string | null;
+  email: string;
+  full_name: string;
+  role: AdminRole;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ClubSettings {
+  club_name: string;
+  tagline: string;
+  institution_name: string;
+  institution_location: string;
+  contact_email: string;
+  membership_open: boolean;
+  membership_cohort_label: string;
+  demo_mode_banner: boolean;
+}

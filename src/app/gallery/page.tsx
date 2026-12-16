@@ -21,14 +21,13 @@ export default async function GalleryPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="EXHIBITION // VISUAL ARCHIVE"
-          serial={`ARC // ${String(items.length).padStart(2, "0")} FRAMES`}
+          eyebrow="VISUAL ARCHIVE"
           title="Inside the Workshop"
           description="Captured frames from late-night build jams, PCB clinics, rover calibrations, and demo sessions."
         />
 
-        <section className="py-12 lg:py-16">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <section className="py-[clamp(48px,7vw,96px)]">
+          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             <GalleryClient items={items} />
           </div>
         </section>

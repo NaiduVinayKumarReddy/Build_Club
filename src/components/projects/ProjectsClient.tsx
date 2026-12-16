@@ -5,9 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, FolderGit2, Search } from "lucide-react";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
-import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Badge } from "@/components/ui/Badge";
-import { playUiTickSound } from "@/lib/audio/forge-audio";
 import type { ClubProject } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 
@@ -20,7 +18,6 @@ const CATEGORIES = [
 ];
 
 export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
-  const { soundEnabled } = useCinematic();
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -52,7 +49,6 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                 key={cat}
                 type="button"
                 onClick={() => {
-                  if (soundEnabled) playUiTickSound();
                   setCategory(cat);
                 }}
                 className={cn(
@@ -113,7 +109,6 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
                 <div className="absolute top-4 left-4 flex gap-2">
-                  <Badge variant="accent">PRJ {"//"} 01 · FEATURE</Badge>
                   <Badge variant="highlight">{flagship.status}</Badge>
                 </div>
                 <div className="absolute bottom-4 left-4 hidden font-mono text-[10px] tracking-widest text-titanium/90 sm:block">
@@ -166,7 +161,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
           {/* Movie Poster Tilt Cards */}
           {rest.length > 0 && (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {rest.map((proj, index) => (
+              {rest.map((proj) => (
                 <TiltCard
                   key={proj.id}
                   className="group flex flex-col justify-between"
@@ -187,9 +182,6 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
                       <div className="absolute top-3 left-3 flex gap-2">
-                        <Badge variant="neutral">
-                          PRJ {"//"} {String(index + 2).padStart(2, "0")}
-                        </Badge>
                         <Badge variant="secondary">{proj.status}</Badge>
                       </div>
                     </Link>

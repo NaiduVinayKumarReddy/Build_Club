@@ -5,9 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarX2, Clock, Search } from "lucide-react";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
-import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Badge } from "@/components/ui/Badge";
-import { playUiTickSound } from "@/lib/audio/forge-audio";
 import type { ClubEvent, EventLifecycleStatus } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 
@@ -54,7 +52,6 @@ function EventCountdown({ startsAt }: { startsAt: string | null }) {
 }
 
 export function EventsClient({ events }: { events: ClubEvent[] }) {
-  const { soundEnabled } = useCinematic();
   const [statusFilter, setStatusFilter] = useState<"all" | EventLifecycleStatus>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -97,7 +94,6 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => {
-                  if (soundEnabled) playUiTickSound();
                   setStatusFilter(tab.id);
                 }}
                 className={cn(
@@ -121,7 +117,6 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                 key={cat}
                 type="button"
                 onClick={() => {
-                  if (soundEnabled) playUiTickSound();
                   setCategoryFilter(cat);
                 }}
                 className={cn(
@@ -166,7 +161,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {filtered.map((ev, idx) => {
+          {filtered.map((ev) => {
             const isPast = ev.status === "past";
             const seatRatio = Math.min(
               100,
@@ -207,9 +202,6 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                     <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
                     <div className="absolute top-3.5 right-3.5 left-3.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
-                        <Badge variant="neutral">
-                          EVT {"//"} {String(idx + 1).padStart(2, "0")}
-                        </Badge>
                         <Badge variant={statusVariant}>
                           {ev.registration_status === "open"
                             ? "REGISTRATION OPEN"

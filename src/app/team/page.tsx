@@ -23,26 +23,25 @@ export default async function TeamPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="SCENE // THE CAST"
-          serial={`CAST // ${String(members.length).padStart(2, "0")} PROFILES`}
+          eyebrow="THE CAST // PEOPLE BEHIND THE BUILDS"
           title="The builders stepping into the spotlight."
-          description="Authentic member names, verified portraits, and links are maintained through the Admin Team directory before launch. Drag, scroll, or use arrow keys to rotate the orbit ring."
+          description="Faculty coordinator, student leadership, technical leads, and studio operations guiding BUILD CLUB."
         />
 
-        <section className="py-12 lg:py-16">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-14 px-4 sm:px-6 lg:px-8">
+        <section className="py-[clamp(48px,7vw,96px)]">
+          <div className="mx-auto flex max-w-[1360px] flex-col gap-14 px-[clamp(16px,4vw,48px)]">
             <TeamCastClient members={members} />
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-concrete-ink/20 bg-concrete p-6 text-concrete-ink sm:p-8">
+            <div className="glass-metal hud-corners flex flex-wrap items-center justify-between gap-4 rounded-lg p-6 sm:p-8">
               <div>
-                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-concrete-muted">
-                  OPEN CALL // WORKING GROUPS
+                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-secondary">
+                  WORKING GROUPS
                 </span>
-                <h2 className="mt-1 font-display text-2xl font-bold">
-                  Want to mentor a sprint or coordinate a lab bench?
+                <h2 className="mt-1 font-display text-2xl font-bold text-soft-white">
+                  Want to mentor a sprint or guide a lab bench?
                 </h2>
               </div>
-              <ButtonLink href="/join" variant="concrete">
+              <ButtonLink href="/join" variant="primary">
                 APPLY TO JOIN
               </ButtonLink>
             </div>

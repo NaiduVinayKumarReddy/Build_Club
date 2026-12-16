@@ -1,13 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Code2, ExternalLink } from "lucide-react";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { Reveal } from "@/components/motion/Reveal";
 import { Badge } from "@/components/ui/Badge";
-import { playUiTickSound } from "@/lib/audio/forge-audio";
 import type { TeamMember } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 
@@ -25,20 +31,46 @@ const GROUP_SECTIONS: Array<{
   eyebrow: string;
   title: string;
 }> = [
-  { type: "faculty", eyebrow: "01 // INSTITUTIONAL ADVISOR", title: "Faculty Coordinator" },
-  { type: "leadership", eyebrow: "02 // CORE LEADS", title: "Atelier Leads" },
-  { type: "executive", eyebrow: "03 // TECHNICAL & DESIGN LEADS", title: "Domain Leads" },
-  { type: "working_group", eyebrow: "04 // BUILDERS & OPS", title: "Operations & Mentors" },
+  { type: "faculty", eyebrow: "INSTITUTIONAL ADVISOR", title: "Faculty Coordinator" },
+  { type: "leadership", eyebrow: "CORE LEADS", title: "Atelier Leads" },
+  { type: "executive", eyebrow: "TECHNICAL & DESIGN LEADS", title: "Domain Leads" },
+  { type: "working_group", eyebrow: "BUILDERS & OPS", title: "Operations & Mentors" },
 ];
 
+const emptySubscribe = () => () => {};
+
+function subscribeResize(cb: () => void) {
+  window.addEventListener("resize", cb);
+  return () => window.removeEventListener("resize", cb);
+}
+
+/** Clean display label replacing bracketed placeholder strings while preserving role context */
+function formatMemberName(name: string): string {
+  if (/\[Placeholder:/i.test(name)) {
+    const inner = name.replace(/\[Placeholder:\s*/i, "").replace(/\]/g, "").trim();
+    return `${inner} · Name coming soon`;
+  }
+  return name;
+}
+
+/** Compute crisp 2-letter monogram ignoring symbols such as "&" */
 function getInitials(name: string): string {
   const cleaned = name
     .replace(/\[Placeholder:\s*/gi, "")
     .replace(/\]/g, "")
+    .replace(/&/g, " ")
     .trim();
-  const words = cleaned.split(/\s+/).filter(Boolean);
-  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-  return cleaned.slice(0, 2).toUpperCase() || "BC";
+  const alphaWords = cleaned
+    .split(/[^a-zA-Z]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0 && w.toLowerCase() !== "name" && w.toLowerCase() !== "soon");
+  if (alphaWords.length >= 2) {
+    return (alphaWords[0][0] + alphaWords[1][0]).toUpperCase();
+  }
+  if (alphaWords.length === 1) {
+    return alphaWords[0].slice(0, 2).toUpperCase();
+  }
+  return "BC";
 }
 
 function getCircularOffset(idx: number, active: number, total: number): number {
@@ -50,19 +82,19 @@ function getCircularOffset(idx: number, active: number, total: number): number {
 }
 
 export function TeamCastClient({ members }: { members: TeamMember[] }) {
-  const { reduceEffects, soundEnabled } = useCinematic();
+  const { reduceEffects } = useCinematic();
   const [groupFilter, setGroupFilter] = useState<FilterGroup>("all");
   const [activeIndex, setActiveIndex] = useState(0);
   const dragStartX = useRef<number | null>(null);
   const wheelLockRef = useRef<number>(0);
+
   const isCompactDesktop = useSyncExternalStore(
-    useCallback((cb: () => void) => {
-      window.addEventListener("resize", cb);
-      return () => window.removeEventListener("resize", cb);
-    }, []),
+    subscribeResize,
     () => window.innerWidth < 1280,
     () => false
   );
+  // Keep clean deterministic empty subscription reference unused-free
+  void emptySubscribe;
 
   const visibleMembers = useMemo(() => {
     if (groupFilter === "all") return members;
@@ -80,11 +112,10 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
   const selectMember = useCallback(
     (next: number) => {
       if (visibleMembers.length === 0) return;
-      if (soundEnabled) playUiTickSound();
       const wrapped = (next + visibleMembers.length) % visibleMembers.length;
       setActiveIndex(wrapped);
     },
-    [visibleMembers.length, soundEnabled]
+    [visibleMembers.length]
   );
 
   useEffect(() => {
@@ -109,21 +140,18 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
   };
 
   const onWheelStep = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(e.deltaX) < 16 && Math.abs(e.deltaY) < 16) return;
+    if (Math.abs(e.deltaX) < 16) return;
     const now = performance.now();
     if (now - wheelLockRef.current < 320) return;
-    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0;
-    if (Math.abs(delta) > 16) {
-      wheelLockRef.current = now;
-      selectMember(delta > 0 ? safeIndex + 1 : safeIndex - 1);
-    }
+    wheelLockRef.current = now;
+    selectMember(e.deltaX > 0 ? safeIndex + 1 : safeIndex - 1);
   };
 
   if (!focused) return null;
 
   return (
     <div className="flex flex-col gap-16">
-      {/* HIERARCHY FILTER CHIPS */}
+      {/* Hierarchy Filter Chips */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Team hierarchy filter">
           {HIERARCHY_TABS.map((tab) => {
@@ -135,7 +163,6 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => {
-                  if (soundEnabled) playUiTickSound();
                   setGroupFilter(tab.id);
                   setActiveIndex(0);
                 }}
@@ -151,14 +178,9 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
             );
           })}
         </div>
-
-        <span className="font-mono text-[11px] tracking-widest text-text-muted tabular-nums">
-          REEL POSITION {String(safeIndex + 1).padStart(2, "0")} /{" "}
-          {String(visibleMembers.length).padStart(2, "0")}
-        </span>
       </div>
 
-      {/* DESKTOP & TABLET CSS-3D SPOTLIGHT CAROUSEL (768px+, unclipped tall stage, 3 readable cards) */}
+      {/* DESKTOP & TABLET CSS-3D SPOTLIGHT CAROUSEL */}
       {!reduceEffects && (
         <div className="hidden md:block">
           <div
@@ -167,22 +189,22 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
             onPointerUp={onPointerUp}
             onWheel={onWheelStep}
             className="glass-metal relative flex flex-col justify-between overflow-hidden rounded-xl pt-8 pb-6"
-            style={{ minHeight: "clamp(700px, 86vh, 920px)" }}
+            style={{ minHeight: "clamp(700px, 84vh, 900px)" }}
           >
-            {/* Spotlight Cone Beam on Center Focused Card */}
+            {/* Spotlight Cone Beam */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-1/2 z-0 h-[560px] w-[420px] -translate-x-1/2 opacity-40"
+              className="pointer-events-none absolute top-0 left-1/2 z-0 h-[560px] w-[440px] -translate-x-1/2 opacity-40"
               style={{
                 background:
                   "conic-gradient(from 165deg at 50% -10%, transparent 0deg, rgba(224,101,47,0.34) 22deg, rgba(255,138,76,0.12) 40deg, transparent 58deg)",
               }}
             />
 
-            {/* Giant Outlined Background Section Title */}
+            {/* Giant Outlined Background Section Word */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-14 z-0 flex justify-center overflow-hidden px-6 select-none"
+              className="pointer-events-none absolute inset-x-0 top-12 z-0 flex justify-center overflow-hidden px-6 select-none"
             >
               <span
                 className="font-display text-[84px] font-bold uppercase leading-none tracking-[-0.05em] whitespace-nowrap opacity-15 lg:text-[132px]"
@@ -235,6 +257,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                   const scale = isFocused ? 1 : isVisible ? 0.8 : 0.65;
                   const opacity = isFocused ? 1 : isVisible ? 0.72 : 0;
                   const initials = getInitials(member.name);
+                  const displayName = formatMemberName(member.name);
 
                   return (
                     <article
@@ -256,34 +279,46 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                         pointerEvents: isVisible ? "auto" : "none",
                       }}
                       className={cn(
-                        "glass-metal flex w-[330px] min-h-[500px] flex-col justify-between rounded-xl p-6 xl:w-[420px] xl:min-h-[580px] xl:p-7",
+                        "glass-metal flex min-h-[500px] w-[330px] flex-col justify-between rounded-xl p-6 xl:min-h-[580px] xl:w-[420px] xl:p-7",
                         isFocused
                           ? "border-accent shadow-[0_24px_60px_-14px_rgba(224,101,47,0.42)]"
                           : "cursor-pointer border-border hover:border-accent-secondary"
                       )}
                     >
-                      {/* Card Top Credit Bar */}
-                      <div className="flex items-center justify-between border-b border-border pb-3 font-mono text-[11px] text-accent-secondary">
-                        <span>ID {"//"} {String(idx + 1).padStart(2, "0")}</span>
+                      {/* Light Sweep on Focused Card */}
+                      {isFocused && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-xl opacity-35"
+                          style={{
+                            background:
+                              "linear-gradient(125deg, rgba(255,138,76,0.16) 0%, transparent 45%, rgba(198,242,78,0.06) 100%)",
+                          }}
+                        />
+                      )}
+
+                      <div className="relative flex items-center justify-between border-b border-border pb-3">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-accent-secondary">
+                          {member.role}
+                        </span>
                         <Badge variant={isFocused ? "accent" : "neutral"}>
                           {member.working_group}
                         </Badge>
                       </div>
 
-                      {/* Full-Height Portrait or Glowing Hex Monogram Frame */}
-                      <div className="my-4 flex flex-1 flex-col items-center justify-center">
+                      <div className="relative my-4 flex flex-1 flex-col items-center justify-center">
                         {member.avatar_url ? (
-                          <div className="relative h-56 w-56 overflow-hidden rounded-lg border-2 border-accent shadow-[0_0_32px_rgba(224,101,47,0.3)]">
+                          <div className="relative h-52 w-52 overflow-hidden rounded-lg border-2 border-accent shadow-[0_0_32px_rgba(224,101,47,0.3)]">
                             <Image
                               src={member.avatar_url}
-                              alt={member.name}
+                              alt={displayName}
                               fill
-                              sizes="224px"
+                              sizes="208px"
                               className="object-cover"
                             />
                           </div>
                         ) : (
-                          <div className="relative flex h-48 w-48 items-center justify-center">
+                          <div className="relative flex h-44 w-44 items-center justify-center">
                             <svg
                               viewBox="0 0 120 120"
                               className="absolute inset-0 h-full w-full"
@@ -310,18 +345,13 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                         )}
                       </div>
 
-                      {/* Name, Role, Bio, Branch, Socials — Zero Clipping */}
-                      <div className="flex flex-col gap-3 border-t border-border pt-4">
-                        <div>
-                          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent-secondary">
-                            {member.role}
-                          </span>
-                          <h2 className="mt-1 font-display text-2xl font-bold leading-snug text-soft-white">
-                            {member.name}
-                          </h2>
-                        </div>
-
-                        <p className="text-sm leading-relaxed text-titanium">{member.bio}</p>
+                      <div className="relative flex flex-col gap-3 border-t border-border pt-4">
+                        <h2 className="font-display text-2xl font-bold leading-snug text-soft-white [text-wrap:balance]">
+                          {displayName}
+                        </h2>
+                        <p className="text-sm leading-relaxed text-titanium [text-wrap:pretty]">
+                          {member.bio}
+                        </p>
 
                         <div className="flex items-center justify-between pt-2">
                           <span className="font-mono text-[11px] text-text-muted">
@@ -333,7 +363,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                                 href={member.github_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                aria-label={`${member.name} GitHub`}
+                                aria-label={`${displayName} GitHub`}
                                 className="glass-metal-subtle rounded p-1.5 text-titanium hover:text-accent"
                               >
                                 <Code2 className="h-4 w-4" />
@@ -344,7 +374,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                                 href={member.linkedin_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                aria-label={`${member.name} LinkedIn`}
+                                aria-label={`${displayName} LinkedIn`}
                                 className="glass-metal-subtle rounded p-1.5 text-titanium hover:text-accent-secondary"
                               >
                                 <ExternalLink className="h-4 w-4" />
@@ -359,7 +389,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
               </div>
             </div>
 
-            {/* Bottom Carousel Navigation Controls */}
+            {/* Carousel Controls */}
             <div className="relative z-20 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 border-t border-border px-6 pt-5">
               <button
                 type="button"
@@ -377,7 +407,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                     key={m.id}
                     type="button"
                     onClick={() => selectMember(idx)}
-                    aria-label={`Focus ${m.name}`}
+                    aria-label={`Focus ${formatMemberName(m.name)}`}
                     className={cn(
                       "h-2.5 rounded-full transition-all cursor-pointer",
                       idx === safeIndex
@@ -402,7 +432,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
         </div>
       )}
 
-      {/* MOBILE SWIPEABLE SNAP CARD (>= 300x440, thumb controls, 0 horizontal scroll) */}
+      {/* MOBILE SWIPEABLE SNAP CARD */}
       <div className="md:hidden">
         <div
           onPointerDown={onPointerDown}
@@ -410,9 +440,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
           className="glass-metal hud-corners mx-auto flex min-h-[450px] w-full flex-col justify-between gap-5 rounded-xl p-6"
         >
           <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-accent-secondary">
-            <span>
-              {focused.role} {"//"} ID {String(safeIndex + 1).padStart(2, "0")}
-            </span>
+            <span>{focused.role}</span>
             <span>{focused.branch || "MEMBER"}</span>
           </div>
 
@@ -421,7 +449,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
               <div className="relative h-28 w-28 overflow-hidden rounded-full border-2 border-accent">
                 <Image
                   src={focused.avatar_url}
-                  alt={focused.name}
+                  alt={formatMemberName(focused.name)}
                   fill
                   sizes="112px"
                   className="object-cover"
@@ -435,7 +463,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
             <div>
               <Badge variant="secondary">{focused.working_group}</Badge>
               <h2 className="mt-2 font-display text-2xl font-bold text-soft-white">
-                {focused.name}
+                {formatMemberName(focused.name)}
               </h2>
             </div>
           </div>
@@ -456,7 +484,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                   key={m.id}
                   type="button"
                   onClick={() => selectMember(idx)}
-                  aria-label={`Select ${m.name}`}
+                  aria-label={`Select ${formatMemberName(m.name)}`}
                   className={cn(
                     "h-2 w-2 rounded-full transition-colors cursor-pointer",
                     idx === safeIndex ? "bg-accent" : "bg-border-strong"
@@ -475,7 +503,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
         </div>
       </div>
 
-      {/* LARGE CAST POSTER DIRECTORY SECTIONS (min 320px grid cards, hover lift, rim glow) */}
+      {/* CAST POSTER DIRECTORY SECTIONS (distinct spotlight angle per card) */}
       <div className="cv-auto flex flex-col gap-14">
         {GROUP_SECTIONS.map((group) => {
           const groupMembers = members.filter((m) => m.group_type === group.type);
@@ -492,85 +520,91 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                     {group.title}
                   </h2>
                 </div>
-                <span className="font-mono text-xs text-text-muted tabular-nums">
-                  {String(groupMembers.length).padStart(2, "0")} PROFILES
-                </span>
               </div>
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
-                {groupMembers.map((member, idx) => (
-                  <Reveal key={member.id} delay={idx * 0.05}>
-                    <TiltCard className="group flex h-full min-h-[280px] flex-col justify-between gap-6 p-7 transition-transform duration-300 hover:-translate-y-1">
-                      <div className="flex flex-col gap-5">
-                        <div className="flex items-start justify-between gap-3">
-                          {member.avatar_url ? (
-                            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-accent/70">
-                              <Image
-                                src={member.avatar_url}
-                                alt={member.name}
-                                fill
-                                sizes="64px"
-                                className="object-cover"
-                              />
-                            </div>
-                          ) : (
-                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-accent/70 bg-surface-secondary font-display text-lg font-bold text-accent shadow-[0_0_20px_rgba(224,101,47,0.22)]">
-                              {getInitials(member.name)}
-                            </div>
-                          )}
+                {groupMembers.map((member, idx) => {
+                  const displayName = formatMemberName(member.name);
+                  const initials = getInitials(member.name);
+                  const spotX = 20 + (idx % 3) * 30;
+                  return (
+                    <Reveal key={member.id} delay={idx * 0.05}>
+                      <TiltCard className="group relative flex h-full min-h-[290px] flex-col justify-between gap-6 p-7 transition-transform duration-300 hover:-translate-y-1.5">
+                        {/* Varying spotlight angle per card */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-lg opacity-45"
+                          style={{
+                            background: `radial-gradient(circle at ${spotX}% 0%, rgba(224, 101, 47, 0.2), transparent 55%)`,
+                          }}
+                        />
 
-                          <div className="flex flex-col items-end gap-1.5">
+                        <div className="relative flex flex-col gap-5">
+                          <div className="flex items-start justify-between gap-3">
+                            {member.avatar_url ? (
+                              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-accent/70">
+                                <Image
+                                  src={member.avatar_url}
+                                  alt={displayName}
+                                  fill
+                                  sizes="64px"
+                                  className="object-cover"
+                                />
+                              </div>
+                            ) : (
+                              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-accent/70 bg-surface-secondary font-display text-lg font-bold text-accent shadow-[0_0_20px_rgba(224,101,47,0.22)]">
+                                {initials}
+                              </div>
+                            )}
+
                             <Badge variant="secondary">{member.working_group}</Badge>
-                            <span className="font-mono text-[10px] text-text-muted">
-                              CAST {"//"} {String(idx + 1).padStart(2, "0")}
-                            </span>
+                          </div>
+
+                          <div>
+                            <h3 className="font-display text-2xl font-bold text-soft-white transition-colors group-hover:text-accent">
+                              {displayName}
+                            </h3>
+                            <p className="mt-1 font-mono text-xs font-medium text-accent-secondary">
+                              {member.role}
+                            </p>
+                          </div>
+
+                          <p className="text-sm leading-relaxed text-titanium">{member.bio}</p>
+                        </div>
+
+                        <div className="relative flex items-center justify-between border-t border-border pt-4">
+                          <span className="font-mono text-[11px] text-text-muted">
+                            {[member.branch, member.year_label].filter(Boolean).join(" · ")}
+                          </span>
+                          <div className="flex items-center gap-2.5">
+                            {member.github_url && (
+                              <a
+                                href={member.github_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${displayName} GitHub`}
+                                className="text-titanium hover:text-accent"
+                              >
+                                <Code2 className="h-4 w-4" />
+                              </a>
+                            )}
+                            {member.linkedin_url && (
+                              <a
+                                href={member.linkedin_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${displayName} LinkedIn`}
+                                className="text-titanium hover:text-accent-secondary"
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                              </a>
+                            )}
                           </div>
                         </div>
-
-                        <div>
-                          <h3 className="font-display text-2xl font-bold text-soft-white transition-colors group-hover:text-accent">
-                            {member.name}
-                          </h3>
-                          <p className="mt-1 font-mono text-xs font-medium text-accent-secondary">
-                            {member.role}
-                          </p>
-                        </div>
-
-                        <p className="text-sm leading-relaxed text-titanium">{member.bio}</p>
-                      </div>
-
-                      <div className="flex items-center justify-between border-t border-border pt-4">
-                        <span className="font-mono text-[11px] text-text-muted">
-                          {[member.branch, member.year_label].filter(Boolean).join(" · ")}
-                        </span>
-                        <div className="flex items-center gap-2.5">
-                          {member.github_url && (
-                            <a
-                              href={member.github_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`${member.name} GitHub`}
-                              className="text-titanium hover:text-accent"
-                            >
-                              <Code2 className="h-4 w-4" />
-                            </a>
-                          )}
-                          {member.linkedin_url && (
-                            <a
-                              href={member.linkedin_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`${member.name} LinkedIn`}
-                              className="text-titanium hover:text-accent-secondary"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </TiltCard>
-                  </Reveal>
-                ))}
+                      </TiltCard>
+                    </Reveal>
+                  );
+                })}
               </div>
             </section>
           );

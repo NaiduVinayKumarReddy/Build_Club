@@ -7,14 +7,13 @@ import { motion, AnimatePresence } from "motion/react";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Badge } from "@/components/ui/Badge";
-import { playUiTickSound } from "@/lib/audio/forge-audio";
 import type { GalleryItem } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 
 const CATEGORIES = ["all", "Studio Life", "Hackathons", "Hardware Builds", "Workshops"];
 
 export function GalleryClient({ items }: { items: GalleryItem[] }) {
-  const { reduceEffects, soundEnabled } = useCinematic();
+  const { reduceEffects } = useCinematic();
   const [category, setCategory] = useState("all");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -60,7 +59,6 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                 key={cat}
                 type="button"
                 onClick={() => {
-                  if (soundEnabled) playUiTickSound();
                   setCategory(cat);
                   setActiveIndex(null);
                 }}
@@ -76,9 +74,6 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
             );
           })}
         </div>
-        <span className="font-mono text-[11px] text-text-muted tabular-nums">
-          CONTACT SHEET // {String(filtered.length).padStart(2, "0")} STILLS
-        </span>
       </div>
 
       {filtered.length === 0 ? (
@@ -106,7 +101,6 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                 onMouseEnter={() => setHoveredId(item.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 onClick={() => {
-                  if (soundEnabled) playUiTickSound();
                   setActiveIndex(idx);
                 }}
                 className={cn(
@@ -126,9 +120,6 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent opacity-85 transition-opacity group-hover:opacity-95" />
 
                   <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
-                    <Badge variant="neutral">
-                      FRM {"//"} {String(idx + 1).padStart(2, "0")}
-                    </Badge>
                     <Badge variant="secondary">{item.category}</Badge>
                   </div>
 

@@ -22,14 +22,13 @@ export default async function ProjectsPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="BUILD ARCHIVE // PROTOTYPES & SYSTEMS"
-          serial={`PRJ // ${String(projects.length).padStart(2, "0")} VERIFIED`}
-          title="Hardware, Robotics & Software Shipped on Campus."
-          description="Every artifact documented here was conceived, wired, programmed, and tested inside BUILD CLUB at Vishnu Institute of Technology."
+          eyebrow="BUILD ARCHIVE"
+          title="Hardware, Robotics &amp; Software Shipped on Campus."
+          description="Every artifact documented here was conceived, wired, programmed, and tested inside BUILD CLUB."
         />
 
-        <section className="py-12 lg:py-16">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <section className="py-[clamp(48px,7vw,96px)]">
+          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             <ProjectsClient projects={projects} />
           </div>
         </section>

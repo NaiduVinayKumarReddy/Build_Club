@@ -4,10 +4,9 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowUpRight, EyeOff, Menu, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Magnetic } from "@/components/ui/Magnetic";
-import { playUiTickSound } from "@/lib/audio/forge-audio";
 import { cn } from "@/lib/utilities/cn";
 
 const PRIMARY_NAV = [
@@ -29,13 +28,7 @@ const EXTRA_MOBILE_NAV = [
 export function SiteHeader() {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const {
-    reduceEffects,
-    toggleReduceEffects,
-    soundEnabled,
-    toggleSound,
-    setCursorMode,
-  } = useCinematic();
+  const { reduceEffects, setCursorMode } = useCinematic();
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -57,18 +50,20 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border/90 bg-obsidian/92">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:h-[74px] lg:px-8">
-          {/* Brand Emblem */}
+      <header
+        className="sticky top-0 z-50 h-16 border-b border-border bg-[#0B0F0E]/92 lg:h-[72px]"
+        style={{ backdropFilter: "blur(8px)" }}
+      >
+        <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-[clamp(16px,4vw,48px)]">
+          {/* Logo */}
           <Link
             href="/"
             onMouseEnter={() => setCursorMode("link")}
             onMouseLeave={() => setCursorMode("default")}
-            onClick={() => playUiTickSound(soundEnabled)}
-            className="group flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-secondary"
+            className="group flex shrink-0 items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-secondary"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface transition-colors duration-150 group-hover:border-accent">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-border-strong bg-surface transition-colors duration-150 group-hover:border-accent">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
                   d="M12 2L21 7V17L12 22L3 17V7L12 2Z"
                   stroke="#E0652F"
@@ -82,18 +77,13 @@ export function SiteHeader() {
                 <circle cx="12" cy="12" r="2.2" fill="#C6F24E" />
               </svg>
             </div>
-            <div className="flex flex-col">
-              <span className="font-display text-base font-bold tracking-tight text-soft-white lg:text-lg">
-                BUILD CLUB
-              </span>
-              <span className="hidden font-mono text-[10px] uppercase tracking-widest text-titanium sm:block">
-                ATELIER // THE MAKERS&apos; STUDIO
-              </span>
-            </div>
+            <span className="font-display text-base font-bold tracking-tight text-soft-white lg:text-lg">
+              BUILD CLUB
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
             {PRIMARY_NAV.map((item) => {
               const active = isActive(item.href);
               return (
@@ -102,7 +92,6 @@ export function SiteHeader() {
                   href={item.href}
                   onMouseEnter={() => setCursorMode("link")}
                   onMouseLeave={() => setCursorMode("default")}
-                  onClick={() => playUiTickSound(soundEnabled)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative px-2.5 py-2 font-mono text-[11px] font-medium tracking-wider transition-colors duration-150 xl:px-3",
@@ -122,63 +111,18 @@ export function SiteHeader() {
             })}
           </nav>
 
-          {/* Right HUD Controls & CTA */}
-          <div className="flex items-center gap-2">
-            {/* REDUCE FX Accessibility Toggle */}
-            <button
-              type="button"
-              onClick={() => {
-                playUiTickSound(soundEnabled);
-                toggleReduceEffects();
-              }}
-              aria-pressed={reduceEffects}
-              title={
-                reduceEffects
-                  ? "Effects reduced — click to restore full cinematic effects"
-                  : "Reduce heavy effects, particles and parallax"
-              }
-              className={cn(
-                "hidden items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors md:inline-flex cursor-pointer",
-                reduceEffects
-                  ? "border-accent-secondary bg-accent-secondary/15 text-accent-secondary"
-                  : "border-border bg-surface text-titanium hover:border-border-strong hover:text-soft-white"
-              )}
-            >
-              {reduceEffects ? (
-                <EyeOff className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Sparkles className="h-3 w-3 text-accent" aria-hidden="true" />
-              )}
-              <span className="hidden xl:inline">
-                {reduceEffects ? "FX: REDUCED" : "REDUCE FX"}
-              </span>
-            </button>
-
-            {/* SOUND Toggle (muted by default) */}
-            <button
-              type="button"
-              onClick={toggleSound}
-              aria-label={soundEnabled ? "Mute workshop soundscape" : "Enable workshop soundscape"}
-              aria-pressed={soundEnabled}
-              title={soundEnabled ? "Sound enabled" : "Sound muted (click to enable)"}
-              className={cn(
-                "inline-flex h-9 w-9 items-center justify-center rounded border transition-colors cursor-pointer",
-                soundEnabled
-                  ? "border-accent-secondary bg-accent-secondary/15 text-accent-secondary"
-                  : "border-border bg-surface text-titanium hover:border-border-strong hover:text-soft-white"
-              )}
-            >
-              {soundEnabled ? (
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <VolumeX className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-
+          {/* Right Actions: CONTACT | JOIN US */}
+          <div className="flex shrink-0 items-center gap-4">
             <Link
               href="/contact"
-              onClick={() => playUiTickSound(soundEnabled)}
-              className="hidden font-mono text-[11px] tracking-wider text-titanium transition-colors hover:text-accent-secondary md:inline-block"
+              onMouseEnter={() => setCursorMode("link")}
+              onMouseLeave={() => setCursorMode("default")}
+              className={cn(
+                "hidden font-mono text-[11px] font-medium tracking-wider transition-colors md:inline-block",
+                isActive("/contact")
+                  ? "text-accent-secondary"
+                  : "text-titanium hover:text-soft-white"
+              )}
             >
               CONTACT
             </Link>
@@ -188,7 +132,6 @@ export function SiteHeader() {
                 href="/join"
                 onMouseEnter={() => setCursorMode("link")}
                 onMouseLeave={() => setCursorMode("default")}
-                onClick={() => playUiTickSound(soundEnabled)}
                 className="anamorphic-btn inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-obsidian transition-colors hover:bg-accent-hover"
               >
                 <span>JOIN US</span>
@@ -209,21 +152,16 @@ export function SiteHeader() {
         </div>
       </header>
 
-      {/* Industrial Full-Screen Mobile Drawer */}
+      {/* Full-Screen Cinematic Mobile Drawer with Staggered Link Reveals */}
       {drawerOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="atelier-grid fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-obsidian p-6 lg:hidden"
+          className="atelier-grid fixed inset-0 z-[60] flex flex-col justify-between overflow-y-auto bg-obsidian p-6 lg:hidden"
         >
           <div className="flex items-center justify-between border-b border-border pb-4">
-            <div className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-accent-secondary" />
-              <span className="font-mono text-xs tracking-wider text-accent-secondary">
-                ATELIER INDEX // THE MAKERS&apos; STUDIO
-              </span>
-            </div>
+            <span className="font-display text-lg font-bold text-soft-white">BUILD CLUB</span>
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
@@ -234,64 +172,47 @@ export function SiteHeader() {
             </button>
           </div>
 
-          <nav aria-label="Mobile links" className="my-5 grid grid-cols-1 gap-1.5">
+          <nav aria-label="Mobile links" className="my-6 grid grid-cols-1 gap-1.5">
             {[...PRIMARY_NAV, ...EXTRA_MOBILE_NAV].map((item, idx) => {
               const active = isActive(item.href);
               return (
-                <Link
+                <motion.div
                   key={item.href}
-                  href={item.href}
-                  onClick={() => setDrawerOpen(false)}
-                  className={cn(
-                    "flex items-center justify-between rounded border px-4 py-2.5 font-display text-xl font-bold tracking-tight transition-colors",
-                    active
-                      ? "border-accent bg-surface text-accent"
-                      : "border-transparent text-soft-white hover:border-border hover:bg-surface"
-                  )}
+                  initial={reduceEffects ? false : { opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{
+                    duration: 0.35,
+                    delay: idx * 0.035,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
                 >
-                  <span>
-                    <span className="mr-3 font-mono text-xs text-text-muted">
-                      {String(idx + 1).padStart(2, "0")}
-                      {" // "}
-                    </span>
-                    {item.label}
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
-                </Link>
+                  <Link
+                    href={item.href}
+                    onClick={() => setDrawerOpen(false)}
+                    className={cn(
+                      "flex items-center justify-between rounded border px-4 py-3 font-display text-xl font-bold tracking-tight transition-colors",
+                      active
+                        ? "border-accent bg-surface text-accent"
+                        : "border-transparent text-soft-white hover:border-border hover:bg-surface"
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    <ArrowUpRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                  </Link>
+                </motion.div>
               );
             })}
           </nav>
 
-          <div className="flex flex-col gap-3 border-t border-border pt-4">
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={toggleReduceEffects}
-                className="flex-1 rounded border border-border bg-surface py-2 font-mono text-[11px] uppercase text-titanium"
-              >
-                {reduceEffects ? "FX: REDUCED" : "REDUCE FX"}
-              </button>
-              <button
-                type="button"
-                onClick={toggleSound}
-                className="flex-1 rounded border border-border bg-surface py-2 font-mono text-[11px] uppercase text-titanium"
-              >
-                {soundEnabled ? "SOUND: ON" : "SOUND: MUTED"}
-              </button>
-            </div>
-
+          <div className="border-t border-border pt-4">
             <Link
               href="/join"
               onClick={() => setDrawerOpen(false)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded bg-accent py-3 font-mono text-xs font-bold uppercase tracking-wider text-obsidian"
+              className="inline-flex w-full items-center justify-center gap-2 rounded bg-accent py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-obsidian"
             >
-              <span>BECOME A MEMBER</span>
+              <span>JOIN US</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-
-            <p className="font-mono text-[11px] text-text-muted">
-              BUILD CLUB // STUDENT ENGINEERING ATELIER
-            </p>
           </div>
         </div>
       )}

@@ -1,44 +1,55 @@
 import React from "react";
-import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
+import { BuildCycleTimeline } from "@/components/about/BuildCycleTimeline";
 import { ImageMaskReveal, Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 
 export const metadata = {
   title: "About & Philosophy",
   description:
-    "Philosophy, engineering build cycle, and community culture of BUILD CLUB at Vishnu Institute of Technology.",
+    "Philosophy, engineering build cycle, and community culture of BUILD CLUB.",
 };
-
-const BUILD_CYCLE = [
-  { step: "01", label: "IDEA", note: "Spot a real friction point or wild hypothesis on campus." },
-  { step: "02", label: "DESIGN", note: "Draft schematics, CAD tolerances, and system boundaries." },
-  { step: "03", label: "PROTOTYPE", note: "Solder, machine, code, and wire the first physical loop." },
-  { step: "04", label: "TEST", note: "Run benchtop telemetry, load checks, and user feedback." },
-  { step: "05", label: "BREAK", note: "Discover where assumptions fail under real-world physics." },
-  { step: "06", label: "IMPROVE", note: "Iterate PCB revisions, firmware safety, and mechanics." },
-  { step: "07", label: "BUILD", note: "Ship working artifacts and document every lesson openly." },
-];
 
 const CHAPTERS = [
   {
-    chapter: "CHAPTER 01 // MISSION",
+    eyebrow: "MISSION",
     title: "Put real tools into curious hands early.",
-    body: "Give every Vishnu Institute of Technology student—from week-one freshmen to final-year leads—direct access to oscilloscopes, soldering stations, 3D fabrication rigs, and senior peer mentors.",
+    body: "Give every engineering student—from week-one freshmen to final-year leads—direct access to oscilloscopes, soldering stations, fabrication rigs, and senior peer mentors.",
   },
   {
-    chapter: "CHAPTER 02 // VISION",
+    eyebrow: "VISION",
     title: "A campus culture where prototypes outnumber slide decks.",
-    body: "Dissolve the artificial boundary between branches. Mechanical brackets, custom KiCad boards, ROS2 navigation stacks, and WebGL telemetry interfaces evolve together on one workbench.",
+    body: "Dissolve artificial boundaries between branches. Mechanical brackets, custom KiCad boards, ROS2 navigation stacks, and interactive telemetry evolve together on one workbench.",
   },
   {
-    chapter: "CHAPTER 03 // VALUES",
+    eyebrow: "VALUES",
     title: "Honest engineering logs & fearless experimentation.",
     body: "Document every blown trace, thermal drift, and kinematic stall alongside every working demo so subsequent cohorts accelerate from proven blueprints.",
+  },
+];
+
+const CULTURE_PILLARS = [
+  {
+    eyebrow: "DISCIPLINE",
+    title: "What Students Learn",
+    body: "PCB schematic capture, embedded systems, robotics kinematics, industrial CAD, TypeScript, WebGL, and disciplined engineering documentation.",
+    image: "/images/about-blueprint-sketch.webp",
+  },
+  {
+    eyebrow: "SYNERGY",
+    title: "How We Collaborate",
+    body: "Cross-branch squads formed around tangible prototypes—pairing electrical, mechanical, and software builders with zero rigid hierarchy.",
+    image: "/images/about-cnc-laser.webp",
+  },
+  {
+    eyebrow: "VERIFICATION",
+    title: "Built for Live Demos",
+    body: "Every sprint concludes on the floor with working hardware or deployed software inspected directly on benches and scopes.",
+    image: "/images/about-testing-rig.webp",
   },
 ];
 
@@ -49,36 +60,31 @@ export default function AboutPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="01 // PHILOSOPHY & IDENTITY"
-          serial="DOC // ATELIER-01"
+          eyebrow="PHILOSOPHY & IDENTITY"
           title="An engineering atelier built by students who prefer making over memorizing."
-          description="BUILD CLUB is an independent student technical community affiliated with Vishnu Institute of Technology, Bhimavaram—created so imagination turns into working artifacts."
+          description="BUILD CLUB is an independent student technical community created so imagination turns directly into working artifacts."
         />
 
         {/* Editorial Storytelling Split */}
-        <section className="relative border-b border-border py-14 lg:py-20">
-          <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        <section className="cv-auto relative border-b border-border py-[clamp(56px,9vw,120px)]">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-1 items-center gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <Reveal className="flex flex-col gap-5 lg:col-span-6">
               <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
                 WHY BUILD CLUB EXISTS
               </span>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-soft-white sm:text-4xl">
+              <h2 className="font-display text-[clamp(30px,4vw,48px)] font-bold leading-[1.06] tracking-tight text-soft-white [text-wrap:balance]">
                 Process over slide decks. Working benches over rigid silos.
               </h2>
-              <p className="text-base leading-relaxed text-titanium">
+              <p className="text-[clamp(15px,1.1vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
                 Classroom theory gives you equations; a shared workshop bench teaches you
                 tolerance stack-up, thermal limits, messy state machines, and how to debug when
                 an oscilloscope trace disagrees with your assumptions.
               </p>
-              <p className="text-base leading-relaxed text-titanium">
+              <p className="text-[clamp(15px,1.1vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
                 At BUILD CLUB, first-year students sit beside final-year builders across CSE,
                 ECE, EEE, Mechanical, Civil, and IT—learning hardware, firmware, software
                 architecture, and creative technology through real builds.
               </p>
-
-              <div className="border-t border-border pt-5 font-mono text-xs tracking-wider text-titanium">
-                Affiliated institution: Vishnu Institute of Technology, Bhimavaram
-              </div>
             </Reveal>
 
             <ImageMaskReveal className="glass-metal hud-corners overflow-hidden rounded-lg lg:col-span-6">
@@ -93,15 +99,15 @@ export default function AboutPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent" />
               </div>
               <div className="flex items-center justify-between border-t border-border px-5 py-3 font-mono text-[11px] text-titanium">
-                <span>VISHNU INSTITUTE OF TECHNOLOGY // BHIMAVARAM</span>
-                <span>ATELIER // STUDIO LAB</span>
+                <span>BUILD CLUB // OPEN FABRICATION BENCH</span>
+                <span>ATELIER LAB</span>
               </div>
             </ImageMaskReveal>
           </div>
         </section>
 
-        {/* Pinned-Feel Film Credits Chapters over Ambient Workshop Frame */}
-        <section className="relative overflow-hidden border-b border-border py-16 lg:py-24">
+        {/* Pinned Film-Credits Mission / Vision / Values */}
+        <section className="cv-auto relative overflow-hidden py-[clamp(56px,9vw,120px)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
             <CinematicImage
               src="/images/hero-workshop.webp"
@@ -113,30 +119,32 @@ export default function AboutPage() {
             <div className="absolute inset-0 bg-gradient-to-b from-obsidian via-obsidian/85 to-obsidian" />
           </div>
 
-          <div className="relative z-10 mx-auto grid max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-8 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <div className="lg:sticky lg:top-28 lg:col-span-4 lg:h-fit">
               <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                CREDITS // STUDIO CHARTER
+                STUDIO CHARTER
               </span>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-soft-white sm:text-4xl">
+              <h2 className="mt-2 font-display text-[clamp(30px,4vw,48px)] font-bold leading-[1.06] tracking-tight text-soft-white [text-wrap:balance]">
                 Mission, Vision &amp; Atelier Code.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-titanium">
-                Every cohort operates as an open multidisciplinary workshop inside VIT Bhimavaram.
+              <p className="mt-3 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
+                Every cohort operates as an open multidisciplinary workshop where builders ship together.
               </p>
             </div>
 
             <div className="flex flex-col gap-5 lg:col-span-8">
               {CHAPTERS.map((ch) => (
-                <Reveal key={ch.chapter}>
+                <Reveal key={ch.eyebrow}>
                   <TiltCard className="p-6 sm:p-8" maxTilt={3}>
                     <span className="font-mono text-xs uppercase tracking-widest text-accent">
-                      {ch.chapter}
+                      {ch.eyebrow}
                     </span>
                     <h3 className="mt-2 font-display text-2xl font-bold text-soft-white sm:text-3xl">
                       {ch.title}
                     </h3>
-                    <p className="mt-3 text-base leading-relaxed text-titanium">{ch.body}</p>
+                    <p className="mt-3 text-base leading-relaxed text-titanium [text-wrap:pretty]">
+                      {ch.body}
+                    </p>
                   </TiltCard>
                 </Reveal>
               ))}
@@ -144,85 +152,53 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Warm Concrete Contrast Section — THE BUILD CYCLE */}
-        <section className="border-b border-concrete-ink/15 bg-concrete py-14 text-concrete-ink lg:py-20">
-          <Reveal className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-concrete-muted">
-                  02 // THE KINETIC BUILD CYCLE
-                </span>
-                <h2 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-5xl">
-                  IDEA → DESIGN → PROTOTYPE → TEST → BREAK → IMPROVE → BUILD
-                </h2>
-              </div>
-            </div>
+        {/* Horizontal Pinned 7-Step Build Cycle Timeline (Vertical on Mobile) */}
+        <BuildCycleTimeline />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-7">
-              {BUILD_CYCLE.map((stage, idx) => (
-                <div
-                  key={stage.step}
-                  className="flex flex-col justify-between gap-4 rounded border border-concrete-ink/20 bg-soft-white p-4 shadow-sm"
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-accent">
-                        {stage.step}
-                      </span>
-                      {idx < BUILD_CYCLE.length - 1 && (
-                        <ArrowRight className="h-3.5 w-3.5 text-concrete-muted" aria-hidden="true" />
-                      )}
-                    </div>
-                    <h3 className="mt-2 font-display text-lg font-bold text-concrete-ink">
-                      {stage.label}
-                    </h3>
+        {/* Three Culture Pillars with Image Headers + Tilt */}
+        <section className="cv-auto py-[clamp(56px,9vw,120px)]">
+          <Reveal className="mx-auto flex max-w-[1360px] flex-col gap-10 px-[clamp(16px,4vw,48px)]">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {CULTURE_PILLARS.map((pillar) => (
+                <TiltCard key={pillar.title} className="overflow-hidden p-0">
+                  <div className="relative h-44 overflow-hidden">
+                    <CinematicImage
+                      src={pillar.image}
+                      alt={pillar.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/30 to-transparent" />
                   </div>
-                  <p className="text-xs leading-relaxed text-concrete-muted">{stage.note}</p>
-                </div>
+                  <div className="p-6">
+                    <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
+                      {pillar.eyebrow}
+                    </span>
+                    <h3 className="mt-2 font-display text-xl font-bold text-soft-white">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
+                      {pillar.body}
+                    </p>
+                  </div>
+                </TiltCard>
               ))}
             </div>
-          </Reveal>
-        </section>
 
-        {/* Three Pillars & Institutional Reference */}
-        <section className="py-14 lg:py-20">
-          <Reveal className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 sm:px-6 md:grid-cols-3 lg:px-8">
-            <TiltCard className="p-6">
-              <span className="font-mono text-xs text-accent">CULTURE // 01</span>
-              <h3 className="mt-2 font-display text-xl font-bold text-soft-white">
-                What Students Learn
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-titanium">
-                PCB schematic capture, embedded systems, robotics kinematics, industrial CAD,
-                modern TypeScript &amp; WebGL, and disciplined engineering documentation.
-              </p>
-            </TiltCard>
-
-            <TiltCard className="p-6">
-              <span className="font-mono text-xs text-accent-secondary">CULTURE // 02</span>
-              <h3 className="mt-2 font-display text-xl font-bold text-soft-white">
-                How We Collaborate
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-titanium">
-                Cross-branch squads formed around tangible prototypes—pairing electrical,
-                mechanical, and software builders with zero rigid hierarchy.
-              </p>
-            </TiltCard>
-
-            <TiltCard className="flex flex-col justify-between gap-4 p-6">
+            <div className="glass-metal hud-corners flex flex-wrap items-center justify-between gap-4 rounded-xl p-6 sm:p-8">
               <div>
-                <span className="font-mono text-xs text-accent-secondary">JOIN STUDIO</span>
-                <h3 className="mt-2 font-display text-xl font-bold text-soft-white">
-                  Ready for the next sprint?
+                <h3 className="font-display text-2xl font-bold text-soft-white">
+                  Ready for the next studio build cycle?
                 </h3>
-                <p className="mt-2 text-sm text-titanium">
-                  Open to learners from 1st through 4th year across every branch at VIT Bhimavaram.
+                <p className="mt-1 text-sm text-titanium">
+                  Open to learners from 1st through 4th year across every branch.
                 </p>
               </div>
-              <ButtonLink href="/join" variant="primary" size="md">
-                BECOME A BUILDER →
+              <ButtonLink href="/join" variant="primary" size="lg">
+                BECOME A MEMBER →
               </ButtonLink>
-            </TiltCard>
+            </div>
           </Reveal>
         </section>
       </main>

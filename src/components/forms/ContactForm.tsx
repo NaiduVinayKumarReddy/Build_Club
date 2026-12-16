@@ -5,11 +5,11 @@ import { AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
-import { playForgeStrikeSound } from "@/lib/audio/forge-audio";
+import { triggerForgeSparkBurst } from "@/components/cinematic/AmbientAtelierCanvas";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 
 export function ContactForm() {
-  const { soundEnabled, reduceEffects } = useCinematic();
+  const { reduceEffects } = useCinematic();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [topic, setTopic] = useState("General");
@@ -39,7 +39,7 @@ export function ContactForm() {
         if (json.fieldErrors) setFieldErrors(json.fieldErrors);
         return;
       }
-      if (soundEnabled) playForgeStrikeSound();
+      triggerForgeSparkBurst(0.8);
       setSentMode(json.mode);
       setName("");
       setEmail("");
@@ -69,7 +69,7 @@ export function ContactForm() {
             <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
           </div>
           <p className="mt-2 text-titanium">
-            Message delivered to BUILD CLUB coordinators at Vishnu Institute of Technology.
+            Message delivered to BUILD CLUB student organizers.
           </p>
           {sentMode === "demo" && (
             <span className="mt-2 block font-mono text-[11px] text-text-secondary">

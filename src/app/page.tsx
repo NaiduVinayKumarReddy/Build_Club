@@ -27,11 +27,11 @@ import {
   getPublishedTeam,
 } from "@/lib/data/repository";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 const DISCIPLINES = [
   {
-    code: "ACT // 01",
+    code: "DISCIPLINE · HARDWARE & CODE",
     title: "LEARN",
     description:
       "Discover practical engineering skills—embedded C++, KiCad PCB routing, Linux, CAD, and full-stack web architecture.",
@@ -41,7 +41,7 @@ const DISCIPLINES = [
     accentColor: "text-accent-secondary",
   },
   {
-    code: "ACT // 02",
+    code: "DISCIPLINE · FABRICATION",
     title: "BUILD",
     description:
       "Turn concepts into working prototypes—autonomous rovers, LoRa weather meshes, custom enclosures, and campus software.",
@@ -51,17 +51,17 @@ const DISCIPLINES = [
     accentColor: "text-accent",
   },
   {
-    code: "ACT // 03",
+    code: "DISCIPLINE · VALIDATION",
     title: "EXPERIMENT",
     description:
       "Test, fail, improve and repeat. A safe studio bench to stress-test ideas, debug failures, and publish build logs.",
-    footer: "R&D · SHADERS · SENSORS",
+    footer: "BENCHTESTING · SHADERS · SENSORS",
     image: "/images/activity-challenges.webp",
     Icon: FlaskConical,
     accentColor: "text-accent-secondary",
   },
   {
-    code: "ACT // 04",
+    code: "DISCIPLINE · TEAMS",
     title: "COLLABORATE",
     description:
       "Build with people from different branches—pairing CSE, ECE, EEE, Mechanical, Civil, and IT students on unified teams.",
@@ -96,39 +96,31 @@ export default async function HomePage() {
   const latestPosts = posts.slice(0, 2);
   const latestNotice = announcements[0] ?? null;
 
-  const openEventsCount = events.filter(
-    (e) => e.registration_status === "open" || e.registration_status === "closing_soon"
-  ).length;
-
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
       <main className="flex-1">
-        {/* ACT I // THE HAMMER STRIKE OPENING SCENE */}
-        <HammerStrikeHero
-          openEventsCount={openEventsCount}
-          projectsCount={projects.length}
-          hasReferenceHammer={hasReferenceHammer}
-        />
+        {/* THE HAMMER STRIKE */}
+        <HammerStrikeHero hasReferenceHammer={hasReferenceHammer} />
 
-        {/* WARM CONCRETE EDITORIAL MANIFESTO STRIP */}
+        {/* DARK CINEMATIC MANIFESTO STRIP */}
         <AtelierMarqueeStrip />
 
-        {/* ACT II // WHAT WE DO — FOUR UNIFIED CINEMATIC MACRO DISCIPLINES */}
-        <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-16 lg:py-24">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-4 sm:px-6 lg:px-8">
+        {/* WHAT WE DO — FOUR UNIFIED CINEMATIC MACRO DISCIPLINES */}
+        <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-[clamp(56px,9vw,120px)]">
+          <div className="mx-auto flex max-w-[1360px] flex-col gap-12 px-[clamp(16px,4vw,48px)]">
             <Reveal className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
               <div className="lg:col-span-7">
                 <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-                  SCENE 02 {"//"} WHAT WE DO
+                  WHAT WE DO
                 </span>
-                <h2 className="mt-2 font-display text-3xl font-bold leading-[1.04] tracking-tight text-soft-white sm:text-5xl">
+                <h2 className="mt-2 font-display text-[clamp(32px,4.5vw,64px)] font-bold leading-[1.04] tracking-tight text-soft-white [text-wrap:balance]">
                   Four disciplines inside one student fabrication studio.
                 </h2>
               </div>
               <div className="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end lg:text-right">
-                <p className="text-sm leading-relaxed text-titanium sm:text-base">
+                <p className="text-[clamp(15px,1.1vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
                   From peer-led soldering clinics to full-stack telemetry systems, every track
                   exists to move ideas off the whiteboard and onto the test bench.
                 </p>
@@ -147,13 +139,15 @@ export default async function HomePage() {
                 const Icon = item.Icon;
                 return (
                   <Reveal
-                    key={item.code}
+                    key={item.title}
                     delay={idx * 0.07}
                     className={idx % 2 === 1 ? "lg:translate-y-4" : undefined}
                   >
                     <TiltCard className="group relative flex h-full min-h-[290px] flex-col justify-between p-6">
-                      {/* Macro Engineering Image Layer with Directional Depth Scrim */}
-                      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+                      >
                         <CinematicImage
                           src={item.image}
                           alt=""
@@ -172,7 +166,7 @@ export default async function HomePage() {
 
                       <div className="relative z-10 flex flex-col gap-3">
                         <div className="flex items-center justify-between">
-                          <span className={`font-mono text-[11px] ${item.accentColor}`}>
+                          <span className={`font-mono text-[10px] ${item.accentColor}`}>
                             {item.code}
                           </span>
                           <Icon
@@ -183,7 +177,7 @@ export default async function HomePage() {
                         <h3 className="font-display text-2xl font-bold tracking-tight text-soft-white">
                           {item.title}
                         </h3>
-                        <p className="text-sm leading-relaxed text-titanium">
+                        <p className="text-sm leading-relaxed text-titanium [text-wrap:pretty]">
                           {item.description}
                         </p>
                       </div>
@@ -198,15 +192,15 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* ACT III // FEATURED ENGINEERING PROTOTYPES */}
-        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/75 py-16 lg:py-24">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-4 sm:px-6 lg:px-8">
+        {/* FEATURED ENGINEERING PROTOTYPES */}
+        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/75 py-[clamp(56px,9vw,120px)]">
+          <div className="mx-auto flex max-w-[1360px] flex-col gap-10 px-[clamp(16px,4vw,48px)]">
             <Reveal className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-                  SCENE 03 {"//"} BUILD ARCHIVE
+                  BUILD ARCHIVE
                 </span>
-                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-soft-white sm:text-5xl">
+                <h2 className="mt-2 font-display text-[clamp(32px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
                   Featured Engineering Prototypes
                 </h2>
               </div>
@@ -237,7 +231,7 @@ export default async function HomePage() {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-obsidian/80 via-transparent to-transparent" />
                       <div className="absolute top-4 left-4">
-                        <Badge variant="highlight">PRJ {"//"} 01 · {flagshipProject.status}</Badge>
+                        <Badge variant="highlight">{flagshipProject.status}</Badge>
                       </div>
                     </ImageMaskReveal>
                     <div className="flex flex-col gap-3 p-6 sm:p-8">
@@ -253,7 +247,7 @@ export default async function HomePage() {
                       <h3 className="font-display text-2xl font-bold text-soft-white sm:text-3xl">
                         {flagshipProject.title}
                       </h3>
-                      <p className="text-sm leading-relaxed text-titanium">
+                      <p className="text-sm leading-relaxed text-titanium [text-wrap:pretty]">
                         {flagshipProject.tagline}
                       </p>
                       <div className="flex flex-wrap gap-1.5 pt-2">
@@ -269,7 +263,7 @@ export default async function HomePage() {
               )}
 
               <div className="flex flex-col gap-6 lg:col-span-5">
-                {secondaryProjects.map((project, idx) => (
+                {secondaryProjects.map((project) => (
                   <Link
                     key={project.id}
                     href={`/projects/${project.slug}`}
@@ -287,7 +281,7 @@ export default async function HomePage() {
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent" />
                         <div className="absolute top-3 left-3">
-                          <Badge variant="secondary">PRJ {"//"} 0{idx + 2}</Badge>
+                          <Badge variant="secondary">{project.status}</Badge>
                         </div>
                       </div>
                       <div className="flex flex-1 flex-col justify-between gap-2 p-5">
@@ -314,16 +308,16 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* ACT IV // EVENT CONTROL ROOM PREVIEW */}
+        {/* UPCOMING ON THE BUILD FLOOR */}
         {featuredEvent && (
-          <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-16 lg:py-24">
-            <Reveal className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 sm:px-6 lg:px-8">
+          <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-[clamp(56px,9vw,120px)]">
+            <Reveal className="mx-auto flex max-w-[1360px] flex-col gap-8 px-[clamp(16px,4vw,48px)]">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-                    SCENE 04 {"//"} EVENTS CONTROL ROOM
+                    EVENTS SCHEDULE
                   </span>
-                  <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-soft-white sm:text-5xl">
+                  <h2 className="mt-2 font-display text-[clamp(32px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
                     Next on the Build Floor
                   </h2>
                 </div>
@@ -331,7 +325,7 @@ export default async function HomePage() {
                   href="/events"
                   className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
                 >
-                  <span>Browse all {events.length} sessions</span>
+                  <span>Browse all sessions</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -347,7 +341,6 @@ export default async function HomePage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-r from-obsidian/55 via-transparent to-obsidian/30" />
                   <div className="absolute top-4 left-4 flex gap-2">
-                    <Badge variant="accent">EVT {"//"} 01</Badge>
                     <Badge
                       variant={
                         featuredEvent.registration_status === "open"
@@ -365,12 +358,12 @@ export default async function HomePage() {
                 <div className="flex flex-col justify-between gap-6 p-6 sm:p-10 lg:col-span-6">
                   <div className="flex flex-col gap-4">
                     <span className="font-mono text-xs text-titanium">
-                      {featuredEvent.event_date_label} · {featuredEvent.category.toUpperCase()}
+                      {featuredEvent.category.toUpperCase()}
                     </span>
                     <h3 className="font-display text-2xl font-bold tracking-tight text-soft-white sm:text-4xl">
                       {featuredEvent.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-titanium sm:text-base">
+                    <p className="text-sm leading-relaxed text-titanium sm:text-base [text-wrap:pretty]">
                       {featuredEvent.summary}
                     </p>
 
@@ -438,22 +431,20 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* ACT V // OPEN LAB FLOOR, THE CAST & LOGBOOK */}
-        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/60 py-16 lg:py-24">
-          <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        {/* STUDIO BENCH, CAST & JOURNAL PREVIEW */}
+        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/60 py-[clamp(56px,9vw,120px)]">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-8 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <Reveal className="lg:col-span-5">
               <TiltCard className="flex h-full flex-col justify-between gap-6 p-6">
                 <div className="flex flex-col gap-4">
                   <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-                    SCENE 05 {"//"} THE MAKERS&apos; BENCH
+                    THE MAKERS&apos; BENCH
                   </span>
-                  <h2 className="font-display text-2xl font-bold tracking-tight text-soft-white sm:text-3xl">
+                  <h2 className="font-display text-2xl font-bold tracking-tight text-soft-white sm:text-3xl [text-wrap:balance]">
                     Hardware benches, open fabrication rigs, and student-led peer sprints.
                   </h2>
-                  <p className="text-sm leading-relaxed text-titanium">
-                    Open to learners and makers across every engineering discipline in
-                    Bhimavaram—bridging classroom theory with soldering irons, CAD benches, and
-                    production deployments.
+                  <p className="text-sm leading-relaxed text-titanium [text-wrap:pretty]">
+                    Open to learners and makers across every engineering discipline—bridging classroom theory with soldering irons, CAD benches, and real deployments.
                   </p>
                 </div>
 
@@ -474,7 +465,7 @@ export default async function HomePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <div>
                     <span className="font-mono text-[11px] uppercase text-accent-secondary">
-                      SCENE 06 {"//"} THE CAST
+                      THE CAST
                     </span>
                     <h3 className="font-display text-xl font-bold text-soft-white">
                       Coordinators &amp; Working Group Leads
@@ -496,9 +487,11 @@ export default async function HomePage() {
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-soft-white">
-                          {m.name}
+                          {m.role}
                         </p>
-                        <p className="truncate font-mono text-[10px] text-titanium">{m.role}</p>
+                        <p className="truncate font-mono text-[10px] text-titanium">
+                          {m.working_group}
+                        </p>
                       </div>
                       <Badge variant="neutral">{m.branch || "MEMBER"}</Badge>
                     </div>
@@ -510,7 +503,7 @@ export default async function HomePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <div>
                     <span className="font-mono text-[11px] uppercase text-accent-secondary">
-                      SCENE 07 {"//"} VISUAL ARCHIVE
+                      VISUAL ARCHIVE
                     </span>
                     <h3 className="font-display text-xl font-bold text-soft-white">
                       Inside the Workshop
@@ -520,7 +513,7 @@ export default async function HomePage() {
                     href="/gallery"
                     className="font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
                   >
-                    OPEN CONTACT SHEET →
+                    OPEN GALLERY →
                   </Link>
                 </div>
 
@@ -547,7 +540,7 @@ export default async function HomePage() {
               <Reveal delay={0.12} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="glass-metal-subtle rounded-lg p-5">
                   <span className="font-mono text-[10px] uppercase text-accent">
-                    SCENE 08 {"//"} JOURNAL LOGBOOK
+                    JOURNAL DISPATCHES
                   </span>
                   <div className="mt-3 flex flex-col gap-3">
                     {latestPosts.map((post) => (
@@ -570,7 +563,7 @@ export default async function HomePage() {
                 <div className="glass-metal-subtle flex flex-col justify-between rounded-lg p-5">
                   <div>
                     <span className="font-mono text-[10px] uppercase text-accent-secondary">
-                      SCENE 09 {"//"} LIVE NOTICE BOARD
+                      STUDIO BULLETINS
                     </span>
                     {latestNotice && (
                       <div className="mt-3">

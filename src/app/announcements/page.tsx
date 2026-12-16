@@ -22,14 +22,13 @@ export default async function AnnouncementsPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="BULLETIN BOARD // ANNOUNCEMENTS"
-          serial={`NOTICES // ${String(announcements.length).padStart(2, "0")} ACTIVE`}
-          title="Studio Notices & Workbench Schedules"
-          description="Priority announcements, cohort intake calls, and open workbench schedules at Vishnu Institute of Technology."
+          eyebrow="STUDIO BULLETINS"
+          title="Studio Notices &amp; Workbench Schedules"
+          description="Priority announcements, cohort intake calls, and open workbench schedules."
         />
 
-        <section className="py-12 lg:py-16">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <section className="py-[clamp(48px,7vw,96px)]">
+          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             <AnnouncementsClient items={announcements} />
           </div>
         </section>

@@ -5,17 +5,18 @@ export function PageBanner({
   eyebrow,
   title,
   description,
-  serial,
+  rightSlot,
   children,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   serial?: string;
+  rightSlot?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <section className="atelier-grid relative overflow-hidden border-b border-border bg-surface-secondary/75 py-14 lg:py-20">
+    <section className="atelier-grid relative overflow-hidden border-b border-border bg-surface-secondary/75 py-[clamp(48px,7vw,96px)]">
       {/* Subtle Copper Rim Atmospheric Glow */}
       <div
         aria-hidden="true"
@@ -25,38 +26,25 @@ export function PageBanner({
         }}
       />
 
-      <div className="relative z-10 mx-auto flex max-w-[1440px] flex-col gap-6 px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="h-2 w-2 rounded-full bg-accent-secondary shadow-[0_0_8px_#C6F24E]"
-              aria-hidden="true"
-            />
+      <div className="relative z-10 mx-auto flex max-w-[1360px] flex-col gap-6 px-[clamp(16px,4vw,48px)]">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className={rightSlot ? "flex flex-col gap-4 lg:col-span-7" : "flex max-w-4xl flex-col gap-4 lg:col-span-12"}>
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
               {eyebrow}
             </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden font-mono text-[10px] tracking-widest text-text-muted sm:inline">
-              16.54° N, 81.52° E
-            </span>
-            {serial && (
-              <span className="glass-metal-subtle rounded px-2.5 py-1 font-mono text-[11px] text-titanium tabular-nums">
-                {serial}
-              </span>
-            )}
-          </div>
-        </div>
 
-        <div className="flex max-w-4xl flex-col gap-3">
-          <LineMaskReveal>
-            <h1 className="font-display text-4xl font-bold leading-[0.98] tracking-[-0.035em] text-soft-white sm:text-5xl lg:text-[62px]">
-              {title}
-            </h1>
-          </LineMaskReveal>
-          <p className="max-w-2xl text-base leading-relaxed text-titanium sm:text-lg">
-            {description}
-          </p>
+            <LineMaskReveal>
+              <h1 className="font-display text-[clamp(34px,5vw,66px)] font-bold leading-[0.98] tracking-[-0.035em] text-soft-white [text-wrap:balance]">
+                {title}
+              </h1>
+            </LineMaskReveal>
+
+            <p className="max-w-2xl text-[clamp(15px,1.15vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
+              {description}
+            </p>
+          </div>
+
+          {rightSlot && <div className="lg:col-span-5">{rightSlot}</div>}
         </div>
 
         {children}

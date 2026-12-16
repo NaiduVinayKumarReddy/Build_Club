@@ -5,14 +5,14 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Reveal } from "@/components/motion/Reveal";
 import { Magnetic } from "@/components/ui/Magnetic";
-import { playUiTickSound } from "@/lib/audio/forge-audio";
 import { cn } from "@/lib/utilities/cn";
 
 export function SiteFooter() {
-  const { reduceEffects, soundEnabled } = useCinematic();
+  const { reduceEffects } = useCinematic();
   const footerRef = useRef<HTMLElement>(null);
   const [litWordmark, setLitWordmark] = useState(false);
 
@@ -39,26 +39,34 @@ export function SiteFooter() {
       ref={footerRef}
       className="cv-auto relative z-10 overflow-hidden border-t border-border bg-obsidian text-text-primary"
     >
-      {/* Rising Bottom-Edge Forge Ember Glow */}
+      {/* Rising Bottom-Edge Forge Ember Atmosphere */}
       {!reduceEffects && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-0 bottom-0 left-0 h-56 opacity-45"
-          style={{
-            background:
-              "radial-gradient(ellipse at 50% 105%, rgba(224,101,47,0.32) 0%, rgba(23,34,33,0.18) 45%, transparent 75%)",
-          }}
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-25">
+          <CinematicImage
+            src="/images/footer-embers.webp"
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover object-bottom mix-blend-lighten"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(11,15,14,0.92) 0%, rgba(11,15,14,0.55) 65%, rgba(224,101,47,0.22) 100%)",
+            }}
+          />
+        </div>
       )}
 
       {/* End-Credits Giant Outlined Wordmark + Next Build CTA */}
-      <div className="relative border-b border-border bg-surface-secondary/75 py-16 lg:py-20">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-4 sm:px-6 lg:px-8">
+      <div className="relative border-b border-border bg-surface-secondary/75 py-[clamp(48px,7vw,96px)]">
+        <div className="mx-auto flex max-w-[1360px] flex-col gap-10 px-[clamp(16px,4vw,48px)]">
           {/* Giant Outlined BUILD CLUB Title that Ignites Copper on Scroll */}
           <div aria-hidden="true" className="overflow-hidden select-none">
             <p
               className={cn(
-                "font-display text-[56px] font-bold uppercase leading-[0.88] tracking-[-0.04em] transition-all duration-700 sm:text-[104px] lg:text-[148px]",
+                "font-display text-[clamp(52px,11vw,152px)] font-bold uppercase leading-[0.88] tracking-[-0.04em] transition-all duration-700",
                 isLit ? "opacity-100" : "opacity-30"
               )}
               style={{
@@ -75,11 +83,7 @@ export function SiteFooter() {
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <Reveal className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-accent-secondary">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" />
-                <span>END CREDITS // POST-CREDITS SCENE</span>
-              </div>
-              <p className="font-display text-3xl font-bold leading-[0.98] tracking-tight text-soft-white sm:text-5xl">
+              <p className="font-display text-[clamp(28px,4vw,54px)] font-bold leading-[0.98] tracking-tight text-soft-white [text-wrap:balance]">
                 THE END? NO,
                 <br />
                 <span className="copper-edge-text text-accent">
@@ -92,7 +96,6 @@ export function SiteFooter() {
               <Link
                 href="/join"
                 data-cursor="ENTER"
-                onClick={() => playUiTickSound(soundEnabled)}
                 className="anamorphic-btn group inline-flex w-fit items-center gap-3 rounded border border-accent bg-accent px-8 py-4 font-mono text-xs font-bold uppercase tracking-widest text-obsidian transition-all hover:bg-accent-hover shadow-[0_12px_32px_-8px_rgba(224,101,47,0.5)]"
               >
                 <span>JOIN US</span>
@@ -107,7 +110,7 @@ export function SiteFooter() {
       </div>
 
       {/* Staggered Rolling Credits Directory */}
-      <div className="relative mx-auto grid max-w-[1440px] grid-cols-1 gap-10 px-4 py-12 sm:px-6 md:grid-cols-12 lg:px-8">
+      <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] py-12 md:grid-cols-12">
         <Reveal delay={0.02} className="flex flex-col gap-4 md:col-span-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface">
@@ -126,7 +129,7 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <p className="max-w-sm text-sm leading-relaxed text-titanium">
+          <p className="max-w-sm text-sm leading-relaxed text-titanium [text-wrap:pretty]">
             An independent student engineering community turning curiosity into working
             hardware, software, robotics, and experimental technology.
           </p>
@@ -147,7 +150,7 @@ export function SiteFooter() {
             Workshop Activities
           </Link>
           <Link href="/events" className="text-sm text-titanium transition-colors hover:text-accent">
-            Events Control Room
+            Events Schedule
           </Link>
           <Link href="/projects" className="text-sm text-titanium transition-colors hover:text-accent">
             Projects Archive
@@ -165,7 +168,7 @@ export function SiteFooter() {
             Visual Gallery
           </Link>
           <Link href="/journal" className="text-sm text-titanium transition-colors hover:text-accent">
-            Engineering Logbook
+            Engineering Journal
           </Link>
           <Link href="/announcements" className="text-sm text-titanium transition-colors hover:text-accent">
             Notices &amp; Bulletins
@@ -180,31 +183,19 @@ export function SiteFooter() {
 
         <Reveal delay={0.2} className="flex flex-col gap-2.5 md:col-span-3">
           <span className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
-            COORDINATES &amp; PORTAL
-          </span>
-          <span className="font-mono text-xs text-soft-white tabular-nums">
-            16.54° N, 81.52° E
+            WORKSHOP LOCATION
           </span>
           <span className="text-sm text-titanium">
-            Vishnupur, Bhimavaram, West Godavari, AP 534202
+            Vishnupur, Bhimavaram, West Godavari, Andhra Pradesh 534202
           </span>
-          <span className="font-mono text-xs text-text-muted">
-            [Placeholder: buildclub@vishnu.edu.in]
-          </span>
-          <Link
-            href="/admin/login"
-            className="mt-2 inline-flex w-fit items-center gap-1 rounded border border-border bg-surface px-3 py-1.5 font-mono text-[11px] text-titanium transition-colors hover:border-accent-secondary hover:text-accent-secondary"
-          >
-            COORDINATOR PORTAL →
-          </Link>
         </Reveal>
       </div>
 
       {/* Bottom Legal & Copyright Strip */}
       <div className="relative border-t border-border bg-surface-secondary/50 py-4">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 font-mono text-[11px] text-text-muted sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,48px)] font-mono text-[11px] text-text-muted">
           <span>© 2026 BUILD CLUB · THE FORGE FILM</span>
-          <span>Affiliated institution: Vishnu Institute of Technology, Bhimavaram</span>
+          <span>Bhimavaram, Andhra Pradesh</span>
         </div>
       </div>
     </footer>

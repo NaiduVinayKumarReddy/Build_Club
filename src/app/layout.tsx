@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, Manrope, Space_Grotesk } from "next/font/google";
 import "@/styles/globals.css";
 import { CinematicProvider } from "@/components/cinematic/CinematicProvider";
-import { LenisScroll } from "@/components/cinematic/LenisScroll";
-import { AmbientAtelierCanvas } from "@/components/cinematic/AmbientAtelierCanvas";
+import { DeferredCinematicSystems } from "@/components/cinematic/DeferredEffects";
 import { FilmOverlay } from "@/components/cinematic/FilmOverlay";
-import { LensCursor } from "@/components/cinematic/LensCursor";
-import { Preloader } from "@/components/cinematic/Preloader";
 import { PageTransition } from "@/components/cinematic/PageTransition";
 
 const spaceGrotesk = Space_Grotesk({
@@ -77,11 +74,8 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-background text-text-primary font-sans antialiased">
         <CinematicProvider>
-          <LenisScroll />
-          <AmbientAtelierCanvas />
+          <DeferredCinematicSystems />
           <FilmOverlay />
-          <LensCursor />
-          <Preloader />
           <div className="relative z-10">
             <PageTransition>{children}</PageTransition>
           </div>

@@ -6,11 +6,11 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
-import { playForgeStrikeSound } from "@/lib/audio/forge-audio";
+import { triggerForgeSparkBurst } from "@/components/cinematic/AmbientAtelierCanvas";
 import type { MembershipApplication } from "@/lib/types/domain";
 
 export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) {
-  const { soundEnabled, reduceEffects } = useCinematic();
+  const { reduceEffects } = useCinematic();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [rollNumber, setRollNumber] = useState("");
@@ -57,7 +57,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
         if (json.fieldErrors) setFieldErrors(json.fieldErrors);
         return;
       }
-      if (soundEnabled) playForgeStrikeSound();
+      triggerForgeSparkBurst(0.85);
       setResult({ application: json.application, mode: json.mode });
     } catch {
       setErrorMsg("Network error while submitting application. Please try again.");

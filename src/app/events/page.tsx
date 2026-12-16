@@ -22,14 +22,13 @@ export default async function EventsPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="CONTROL ROOM // EVENTS & REGISTRATIONS"
-          serial={`EVT // ${String(events.length).padStart(2, "0")} LOGGED`}
+          eyebrow="EVENTS & REGISTRATIONS"
           title="Workshops, Jams & Open Lab Sprints"
-          description="Browse upcoming sessions, inspect live seat telemetry, and reserve your workbench slot at Vishnu Institute of Technology."
+          description="Browse upcoming sessions, inspect live seat telemetry, and reserve your workbench slot."
         />
 
-        <section className="py-12 lg:py-16">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <section className="py-[clamp(48px,7vw,96px)]">
+          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             <EventsClient events={events} />
           </div>
         </section>

@@ -85,8 +85,8 @@ export function ImageMaskReveal({
 
   return (
     <motion.div
-      initial={{ clipPath: "inset(8% 0% 8% 0%)", opacity: 0.55 }}
-      whileInView={{ clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }}
+      initial={{ clipPath: "inset(6% 0% 6% 0%)" }}
+      whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
       viewport={{ once: true, amount: "some" }}
       transition={{
         duration: 0.72,

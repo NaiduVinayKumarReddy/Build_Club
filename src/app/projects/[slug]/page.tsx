@@ -41,7 +41,7 @@ export default async function ProjectDetailPage({
               <Badge variant="secondary">{project.category}</Badge>
               <Badge variant="highlight">{project.status}</Badge>
               <span className="font-mono text-[10px] tracking-widest text-text-muted">
-                PRODUCTION CASE {"//"} ATELIER ARCHIVE
+                ATELIER ARCHIVE
               </span>
             </div>
 
@@ -82,11 +82,11 @@ export default async function ProjectDetailPage({
               </div>
 
               {project.build_notes && (
-                <div className="rounded-lg border border-concrete-ink/20 bg-concrete p-6 text-concrete-ink shadow-xl">
+                <div className="glass-metal rounded-lg border-accent/35 p-6 text-soft-white shadow-xl">
                   <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent">
-                    02 {"//"} BENCH NOTES &amp; ITERATION LOG
+                    BENCH NOTES &amp; ITERATION LOG
                   </span>
-                  <p className="mt-2 text-sm leading-relaxed text-concrete-ink">
+                  <p className="mt-2 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
                     {project.build_notes}
                   </p>
                 </div>
@@ -163,7 +163,7 @@ export default async function ProjectDetailPage({
                     </ButtonLink>
                   ) : (
                     <span className="glass-metal-subtle rounded px-3 py-2 font-mono text-xs text-text-muted">
-                      [Placeholder: Repository URL]
+                      Repository link coming soon
                     </span>
                   )}
 
@@ -174,7 +174,7 @@ export default async function ProjectDetailPage({
                     </ButtonLink>
                   ) : (
                     <span className="glass-metal-subtle rounded px-3 py-2 font-mono text-xs text-text-muted">
-                      [Placeholder: Live Demo / Build Doc]
+                      Live demo &amp; docs coming soon
                     </span>
                   )}
                 </div>

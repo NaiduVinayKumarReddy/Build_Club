@@ -24,9 +24,8 @@ export default async function ActivitiesPage() {
       <SiteHeader />
 
       <main className="flex-1">
-        <PageBanner
-          eyebrow="WORKSHOP EXHIBITION // ACTIVITIES"
-          serial="TRK // 01–06"
+          <PageBanner
+          eyebrow="THE ENGINEERING WORKSHOP"
           title="Six active tracks inside the engineering workshop."
           description="Select any workshop discipline below to inspect its tooling, bench cadence, output deliverables, and connected student builds."
         />

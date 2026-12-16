@@ -3,21 +3,23 @@
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useCinematic } from "@/components/cinematic/CinematicProvider";
 
 export function AtelierMarqueeStrip() {
+  const { reduceEffects } = useCinematic();
   const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reduceEffects || !trackRef.current) return;
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
       if (trackRef.current) {
         gsap.fromTo(
           trackRef.current,
-          { xPercent: -3 },
+          { xPercent: -2.5 },
           {
-            xPercent: 3,
+            xPercent: 2.5,
             ease: "none",
             scrollTrigger: {
               trigger: trackRef.current,
@@ -31,19 +33,20 @@ export function AtelierMarqueeStrip() {
     });
 
     return () => ctx.revert();
-  }, []);
+  }, [reduceEffects]);
 
   return (
-    <div className="overflow-hidden border-y border-concrete-ink/15 bg-concrete py-5 text-concrete-ink">
+    <div className="overflow-hidden border-y border-copper/30 bg-[#121817] py-5 text-soft-white">
       <div
         ref={trackRef}
-        className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,48px)]"
       >
-        <p className="font-display text-lg font-bold tracking-tight sm:text-2xl">
-          THINK. EXPERIMENT. BUILD. BREAK. CREATE. REPEAT.
+        <p className="font-display text-lg font-bold tracking-tight text-soft-white sm:text-2xl">
+          THINK. EXPERIMENT. BUILD.{" "}
+          <span className="text-accent">BREAK. CREATE. REPEAT.</span>
         </p>
-        <span className="font-mono text-xs font-semibold uppercase tracking-widest text-concrete-muted">
-          01 // MANIFESTO — VISHNU INSTITUTE OF TECHNOLOGY
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-secondary">
+          THE MAKERS&apos; MANIFESTO
         </span>
       </div>
     </div>

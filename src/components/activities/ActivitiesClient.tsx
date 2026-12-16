@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Cpu,
   FlaskConical,
@@ -18,7 +18,6 @@ import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { Badge } from "@/components/ui/Badge";
-import { playUiTickSound } from "@/lib/audio/forge-audio";
 import type { ClubEvent, ClubProject } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 
@@ -140,50 +139,26 @@ export function ActivitiesClient({
   projects: ClubProject[];
   events: ClubEvent[];
 }) {
-  const { reduceEffects, soundEnabled } = useCinematic();
+  const { reduceEffects } = useCinematic();
   const [activeId, setActiveId] = useState<string>(TRACKS[0].id);
   const active = TRACKS.find((t) => t.id === activeId) ?? TRACKS[0];
 
-  const reelWrapperRef = useRef<HTMLDivElement>(null);
-  const reelStripRef = useRef<HTMLDivElement>(null);
+  const reelRef = useRef<HTMLDivElement>(null);
+  const dragInfo = useRef<{ down: boolean; startX: number; scrollLeft: number }>({
+    down: false,
+    startX: 0,
+    scrollLeft: 0,
+  });
 
-  useEffect(() => {
-    if (reduceEffects) return;
-    if (typeof window === "undefined" || window.innerWidth < 1024) return;
-    const wrapper = reelWrapperRef.current;
-    const strip = reelStripRef.current;
-    if (!wrapper || !strip) return;
-
-    gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
-      const distance = Math.max(0, strip.scrollWidth - wrapper.clientWidth);
-      if (distance <= 40) return;
-
-      gsap.to(strip, {
-        x: -distance,
-        ease: "none",
-        scrollTrigger: {
-          trigger: wrapper,
-          start: "top 16%",
-          end: `+=${Math.min(distance * 1.15, 1600)}`,
-          scrub: 0.9,
-          pin: true,
-          invalidateOnRefresh: true,
-        },
-      });
-    }, reelWrapperRef);
-
-    return () => ctx.revert();
-  }, [reduceEffects]);
-
-  const selectTrack = (id: string) => {
-    if (soundEnabled) playUiTickSound();
-    setActiveId(id);
+  const scrollReel = (dir: -1 | 1) => {
+    const el = reelRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 380, behavior: "smooth" });
   };
 
   return (
     <div className="flex flex-col gap-16">
-      {/* Interactive Exhibition Console (Preserved TRK-01..TRK-06 Selector + Active State) */}
+      {/* Interactive Exhibition Console */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-2.5 lg:col-span-5">
           {TRACKS.map((track) => {
@@ -192,7 +167,7 @@ export function ActivitiesClient({
               <button
                 key={track.id}
                 type="button"
-                onClick={() => selectTrack(track.id)}
+                onClick={() => setActiveId(track.id)}
                 className={cn(
                   "flex items-center justify-between gap-4 rounded-lg border p-4 text-left transition-all cursor-pointer",
                   isSelected
@@ -234,9 +209,9 @@ export function ActivitiesClient({
           })}
         </div>
 
-        {/* Active Track Cinema Exhibition Stage with Ken Burns & Rack Focus */}
+        {/* Active Track Cinema Exhibition Stage with Ken Burns & Copper Sweep */}
         <TiltCard className="flex flex-col justify-between lg:col-span-7" maxTilt={3.5}>
-          <div className="relative h-72 overflow-hidden sm:h-88">
+          <div className="relative h-72 overflow-hidden sm:h-96">
             <AnimatePresence mode="wait">
               <motion.div
                 key={active.id}
@@ -275,10 +250,7 @@ export function ActivitiesClient({
             <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/25 to-transparent" />
             <div className="absolute right-5 bottom-4 left-5 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <Badge variant="highlight">
-                  {active.code}
-                  {" // LIVE EXHIBITION"}
-                </Badge>
+                <Badge variant="highlight">{active.code}</Badge>
                 <h3 className="mt-2 font-display text-2xl font-bold text-soft-white sm:text-4xl">
                   {active.title}
                 </h3>
@@ -290,7 +262,7 @@ export function ActivitiesClient({
           </div>
 
           <div className="flex flex-col gap-5 p-6 sm:p-8">
-            <p className="text-sm leading-relaxed text-titanium sm:text-base">
+            <p className="text-sm leading-relaxed text-titanium sm:text-base [text-wrap:pretty]">
               {active.description}
             </p>
 
@@ -349,24 +321,55 @@ export function ActivitiesClient({
         </TiltCard>
       </div>
 
-      {/* HORIZONTAL FILM REEL — SCROLL-PINNED ON DESKTOP */}
-      <div
-        ref={reelWrapperRef}
-        className="overflow-hidden rounded-xl border border-border bg-surface-secondary/45 py-8"
-      >
-        <div className="mb-6 flex items-center justify-between px-6">
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-accent-secondary">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" />
-            <span>35MM WORKSHOP REEL {"//"} TRACKS 01–06</span>
+      {/* CLEAN DRAGGABLE + SNAP HORIZONTAL FILM REEL (ZERO CLIPPED EDGES) */}
+      <div className="glass-metal rounded-xl p-6 sm:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-accent-secondary">
+            <span>WORKSHOP TRACK REEL</span>
           </div>
-          <span className="font-mono text-[10px] text-text-muted">
-            {reduceEffects ? "STATIC FILMSTRIP" : "SCROLL TO SCRUB · CLICK FRAME TO INSPECT"}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scrollReel(-1)}
+              aria-label="Scroll reel left"
+              className="glass-metal-subtle rounded p-2 text-soft-white hover:border-accent cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollReel(1)}
+              aria-label="Scroll reel right"
+              className="glass-metal-subtle rounded p-2 text-soft-white hover:border-accent cursor-pointer"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div
-          ref={reelStripRef}
-          className="flex gap-6 px-6 overflow-x-auto lg:overflow-visible"
+          ref={reelRef}
+          onPointerDown={(e) => {
+            const el = reelRef.current;
+            if (!el) return;
+            dragInfo.current = {
+              down: true,
+              startX: e.clientX,
+              scrollLeft: el.scrollLeft,
+            };
+          }}
+          onPointerMove={(e) => {
+            const el = reelRef.current;
+            if (!dragInfo.current.down || !el) return;
+            el.scrollLeft = dragInfo.current.scrollLeft - (e.clientX - dragInfo.current.startX);
+          }}
+          onPointerUp={() => {
+            dragInfo.current.down = false;
+          }}
+          onPointerLeave={() => {
+            dragInfo.current.down = false;
+          }}
+          className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 select-none"
         >
           {TRACKS.map((track) => {
             const isSelected = track.id === active.id;
@@ -374,31 +377,31 @@ export function ActivitiesClient({
               <button
                 key={track.id}
                 type="button"
-                onClick={() => selectTrack(track.id)}
+                onClick={() => setActiveId(track.id)}
                 className={cn(
-                  "group relative w-[320px] shrink-0 overflow-hidden rounded-lg border text-left transition-all cursor-pointer sm:w-[400px]",
+                  "group relative w-[290px] shrink-0 snap-start overflow-hidden rounded-lg border text-left transition-all cursor-pointer sm:w-[360px]",
                   isSelected
                     ? "border-accent shadow-[0_14px_34px_-12px_rgba(224,101,47,0.45)]"
                     : "border-border hover:border-accent-secondary"
                 )}
               >
-                <div className="relative h-52 overflow-hidden">
+                <div className="relative h-48 overflow-hidden">
                   <CinematicImage
                     src={track.image}
                     alt={track.title}
                     fill
-                    sizes="400px"
+                    sizes="360px"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/35 to-transparent" />
-                  <div className="absolute top-3 left-3 flex items-center gap-2">
+                  <div className="absolute top-3 left-3">
                     <Badge variant={isSelected ? "accent" : "neutral"}>{track.code}</Badge>
                   </div>
                   <div className="absolute right-4 bottom-3 left-4">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-accent-secondary">
                       {track.subtitle}
                     </p>
-                    <h3 className="font-display text-xl font-bold text-soft-white">
+                    <h3 className="font-display text-lg font-bold text-soft-white">
                       {track.title}
                     </h3>
                   </div>
@@ -414,7 +417,7 @@ export function ActivitiesClient({
         <div className="glass-metal hud-corners rounded-lg p-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <span className="font-mono text-xs uppercase text-accent-secondary">
-              ACTIVE PROJECT BUILDS ({projects.length})
+              ACTIVE PROJECT BUILDS
             </span>
             <Link href="/projects" className="font-mono text-xs text-accent hover:underline">
               VIEW ALL →
@@ -442,10 +445,10 @@ export function ActivitiesClient({
         <div className="glass-metal hud-corners rounded-lg p-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <span className="font-mono text-xs uppercase text-accent-secondary">
-              UPCOMING &amp; ONGOING SESSIONS ({events.length})
+              UPCOMING &amp; ONGOING SESSIONS
             </span>
             <Link href="/events" className="font-mono text-xs text-accent hover:underline">
-              CONTROL ROOM →
+              SCHEDULE →
             </Link>
           </div>
           <div className="mt-4 flex flex-col gap-3">
@@ -463,9 +466,7 @@ export function ActivitiesClient({
                     {ev.category} · {ev.registered_count}/{ev.capacity} seats
                   </p>
                 </div>
-                <Badge
-                  variant={ev.registration_status === "open" ? "success" : "warning"}
-                >
+                <Badge variant={ev.registration_status === "open" ? "success" : "warning"}>
                   {ev.registration_status.replace("_", " ")}
                 </Badge>
               </Link>

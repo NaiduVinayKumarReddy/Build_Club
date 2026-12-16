@@ -14,10 +14,10 @@ const AmbientAtelierCanvas = dynamic(
     ),
   { ssr: false }
 );
-const RoboticsSensorCursor = dynamic(
+const SensorNodeCursor = dynamic(
   () =>
-    import("@/components/cinematic/RoboticsSensorCursor").then(
-      (m) => m.RoboticsSensorCursor
+    import("@/components/cinematic/SensorNodeCursor").then(
+      (m) => m.SensorNodeCursor
     ),
   { ssr: false }
 );
@@ -51,7 +51,7 @@ export function DeferredCinematicSystems() {
     <>
       <LenisScroll />
       <AmbientAtelierCanvas />
-      <RoboticsSensorCursor />
+      <SensorNodeCursor />
     </>
   );
 }

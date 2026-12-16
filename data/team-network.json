@@ -1,0 +1,908 @@
+{
+  "width": 1000,
+  "height": 760,
+  "positions": {
+    "bc-01": {
+      "x": 0,
+      "y": 0
+    },
+    "bc-02": {
+      "x": 0.118,
+      "y": -0.2137
+    },
+    "bc-03": {
+      "x": -0.1386,
+      "y": 0.2234
+    },
+    "bc-04": {
+      "x": -0.009,
+      "y": -0.4794
+    },
+    "bc-05": {
+      "x": 0.4643,
+      "y": -0.2327
+    },
+    "bc-06": {
+      "x": 0.4537,
+      "y": 0.2318
+    },
+    "bc-07": {
+      "x": -0.0043,
+      "y": 0.4654
+    },
+    "bc-08": {
+      "x": -0.4709,
+      "y": 0.2321
+    },
+    "bc-09": {
+      "x": -0.461,
+      "y": -0.2014
+    },
+    "bc-10": {
+      "x": -0.224,
+      "y": -0.6182
+    },
+    "bc-11": {
+      "x": -0.1274,
+      "y": -0.7794
+    },
+    "bc-12": {
+      "x": -0.2594,
+      "y": -0.7857
+    },
+    "bc-13": {
+      "x": -0.0933,
+      "y": -0.6396
+    },
+    "bc-14": {
+      "x": -0.0001,
+      "y": -0.8182
+    },
+    "bc-15": {
+      "x": 0.1306,
+      "y": -0.84
+    },
+    "bc-16": {
+      "x": 0.1306,
+      "y": -0.6566
+    },
+    "bc-17": {
+      "x": 0.2593,
+      "y": -0.5972
+    },
+    "bc-18": {
+      "x": 0.2328,
+      "y": -0.7483
+    },
+    "bc-19": {
+      "x": 0.4897,
+      "y": -0.4848
+    },
+    "bc-20": {
+      "x": 0.5767,
+      "y": -0.5937
+    },
+    "bc-21": {
+      "x": 0.7396,
+      "y": -0.5179
+    },
+    "bc-22": {
+      "x": 0.6118,
+      "y": -0.4158
+    },
+    "bc-23": {
+      "x": 0.7413,
+      "y": -0.3641
+    },
+    "bc-24": {
+      "x": 0.86,
+      "y": -0.3005
+    },
+    "bc-25": {
+      "x": 0.6805,
+      "y": -0.1884
+    },
+    "bc-26": {
+      "x": 0.8089,
+      "y": -0.1544
+    },
+    "bc-27": {
+      "x": 0.8414,
+      "y": 0.2153
+    },
+    "bc-28": {
+      "x": 0.6884,
+      "y": 0.0958
+    },
+    "bc-29": {
+      "x": 0.7375,
+      "y": 0.3046
+    },
+    "bc-30": {
+      "x": 0.8234,
+      "y": 0.4146
+    },
+    "bc-31": {
+      "x": 0.5746,
+      "y": 0.378
+    },
+    "bc-32": {
+      "x": 0.6935,
+      "y": 0.4411
+    },
+    "bc-33": {
+      "x": 0.6139,
+      "y": 0.5624
+    },
+    "bc-34": {
+      "x": 0.492,
+      "y": 0.5064
+    },
+    "bc-35": {
+      "x": 0.2025,
+      "y": 0.6533
+    },
+    "bc-36": {
+      "x": 0.1816,
+      "y": 0.7962
+    },
+    "bc-37": {
+      "x": 0.0436,
+      "y": 0.6595
+    },
+    "bc-38": {
+      "x": -0.0214,
+      "y": 0.8213
+    },
+    "bc-39": {
+      "x": -0.1488,
+      "y": 0.7828
+    },
+    "bc-40": {
+      "x": -0.2282,
+      "y": 0.5742
+    },
+    "bc-41": {
+      "x": -0.5821,
+      "y": 0.5292
+    },
+    "bc-42": {
+      "x": -0.7451,
+      "y": 0.4914
+    },
+    "bc-43": {
+      "x": -0.671,
+      "y": 0.3048
+    },
+    "bc-44": {
+      "x": -0.8033,
+      "y": 0.3231
+    },
+    "bc-45": {
+      "x": -0.8567,
+      "y": 0.1907
+    },
+    "bc-46": {
+      "x": -0.7266,
+      "y": -0.1139
+    },
+    "bc-47": {
+      "x": -0.8068,
+      "y": -0.2418
+    },
+    "bc-48": {
+      "x": -0.7373,
+      "y": -0.3752
+    },
+    "bc-49": {
+      "x": -0.4967,
+      "y": -0.4206
+    },
+    "bc-50": {
+      "x": -0.6141,
+      "y": -0.5024
+    }
+  },
+  "edges": [
+    {
+      "source": "bc-01",
+      "target": "bc-02",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-01",
+      "target": "bc-03",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-01",
+      "target": "bc-04",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-02",
+      "target": "bc-04",
+      "kind": "router"
+    },
+    {
+      "source": "bc-03",
+      "target": "bc-04",
+      "kind": "router"
+    },
+    {
+      "source": "bc-01",
+      "target": "bc-05",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-02",
+      "target": "bc-05",
+      "kind": "router"
+    },
+    {
+      "source": "bc-03",
+      "target": "bc-05",
+      "kind": "router"
+    },
+    {
+      "source": "bc-01",
+      "target": "bc-06",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-02",
+      "target": "bc-06",
+      "kind": "router"
+    },
+    {
+      "source": "bc-03",
+      "target": "bc-06",
+      "kind": "router"
+    },
+    {
+      "source": "bc-01",
+      "target": "bc-07",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-02",
+      "target": "bc-07",
+      "kind": "router"
+    },
+    {
+      "source": "bc-03",
+      "target": "bc-07",
+      "kind": "router"
+    },
+    {
+      "source": "bc-01",
+      "target": "bc-08",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-02",
+      "target": "bc-08",
+      "kind": "router"
+    },
+    {
+      "source": "bc-03",
+      "target": "bc-08",
+      "kind": "router"
+    },
+    {
+      "source": "bc-01",
+      "target": "bc-09",
+      "kind": "backbone"
+    },
+    {
+      "source": "bc-02",
+      "target": "bc-09",
+      "kind": "router"
+    },
+    {
+      "source": "bc-03",
+      "target": "bc-09",
+      "kind": "router"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-10",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-10",
+      "target": "bc-11",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-10",
+      "target": "bc-12",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-11",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-11",
+      "target": "bc-12",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-12",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-12",
+      "target": "bc-13",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-12",
+      "target": "bc-14",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-13",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-13",
+      "target": "bc-14",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-14",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-14",
+      "target": "bc-15",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-14",
+      "target": "bc-16",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-15",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-15",
+      "target": "bc-16",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-16",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-16",
+      "target": "bc-17",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-16",
+      "target": "bc-18",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-17",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-17",
+      "target": "bc-18",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-04",
+      "target": "bc-18",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-18",
+      "target": "bc-10",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-18",
+      "target": "bc-11",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-19",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-19",
+      "target": "bc-20",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-19",
+      "target": "bc-21",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-20",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-20",
+      "target": "bc-21",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-21",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-21",
+      "target": "bc-22",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-21",
+      "target": "bc-23",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-22",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-22",
+      "target": "bc-23",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-23",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-23",
+      "target": "bc-24",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-23",
+      "target": "bc-25",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-24",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-24",
+      "target": "bc-25",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-25",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-25",
+      "target": "bc-26",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-25",
+      "target": "bc-19",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-05",
+      "target": "bc-26",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-26",
+      "target": "bc-19",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-27",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-27",
+      "target": "bc-28",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-27",
+      "target": "bc-29",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-28",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-28",
+      "target": "bc-29",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-29",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-29",
+      "target": "bc-30",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-29",
+      "target": "bc-31",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-30",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-30",
+      "target": "bc-31",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-31",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-31",
+      "target": "bc-32",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-31",
+      "target": "bc-33",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-32",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-32",
+      "target": "bc-33",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-33",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-33",
+      "target": "bc-34",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-33",
+      "target": "bc-27",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-06",
+      "target": "bc-34",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-34",
+      "target": "bc-27",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-07",
+      "target": "bc-35",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-35",
+      "target": "bc-36",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-35",
+      "target": "bc-37",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-07",
+      "target": "bc-36",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-36",
+      "target": "bc-37",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-07",
+      "target": "bc-37",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-37",
+      "target": "bc-38",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-37",
+      "target": "bc-39",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-07",
+      "target": "bc-38",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-38",
+      "target": "bc-39",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-07",
+      "target": "bc-39",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-39",
+      "target": "bc-40",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-39",
+      "target": "bc-35",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-07",
+      "target": "bc-40",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-40",
+      "target": "bc-35",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-08",
+      "target": "bc-41",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-41",
+      "target": "bc-42",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-41",
+      "target": "bc-43",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-08",
+      "target": "bc-42",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-42",
+      "target": "bc-43",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-08",
+      "target": "bc-43",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-43",
+      "target": "bc-44",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-43",
+      "target": "bc-45",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-08",
+      "target": "bc-44",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-44",
+      "target": "bc-45",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-08",
+      "target": "bc-45",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-45",
+      "target": "bc-41",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-45",
+      "target": "bc-42",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-09",
+      "target": "bc-46",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-46",
+      "target": "bc-47",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-46",
+      "target": "bc-48",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-09",
+      "target": "bc-47",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-47",
+      "target": "bc-48",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-09",
+      "target": "bc-48",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-48",
+      "target": "bc-49",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-48",
+      "target": "bc-50",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-09",
+      "target": "bc-49",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-49",
+      "target": "bc-50",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-09",
+      "target": "bc-50",
+      "kind": "domain"
+    },
+    {
+      "source": "bc-50",
+      "target": "bc-46",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-50",
+      "target": "bc-47",
+      "kind": "mesh"
+    },
+    {
+      "source": "bc-10",
+      "target": "bc-19",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-15",
+      "target": "bc-28",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-16",
+      "target": "bc-24",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-13",
+      "target": "bc-35",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-14",
+      "target": "bc-20",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-17",
+      "target": "bc-36",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-21",
+      "target": "bc-32",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-26",
+      "target": "bc-29",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-27",
+      "target": "bc-39",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-31",
+      "target": "bc-49",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-41",
+      "target": "bc-46",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-42",
+      "target": "bc-47",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-48",
+      "target": "bc-33",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-40",
+      "target": "bc-12",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-37",
+      "target": "bc-18",
+      "kind": "bridge"
+    },
+    {
+      "source": "bc-43",
+      "target": "bc-50",
+      "kind": "bridge"
+    }
+  ]
+}

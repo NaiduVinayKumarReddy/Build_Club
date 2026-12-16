@@ -20,6 +20,8 @@ const manifest = {
   heroVideos: videos,
   heroKeyframe: probe("hero-keyframe.webp"),
   heroDepth: probe("hero-depth.webp"),
+  heroLoopMobile: probe("hero-loop-mobile.mp4"),
+  heroKeyframeMobile: probe("hero-keyframe-mobile.webp"),
 };
 
 fs.mkdirSync(path.dirname(outFile), { recursive: true });

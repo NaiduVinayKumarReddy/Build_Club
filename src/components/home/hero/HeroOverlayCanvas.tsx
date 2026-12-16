@@ -15,6 +15,7 @@ import type { HeroPointerRef } from "./HeroMediaCanvas";
 
 interface HeroOverlayCanvasProps {
   active: boolean;
+  isMobile: boolean;
   dprMax: number;
   allowPostprocessing: boolean;
   allowChromaticAberration: boolean;
@@ -24,9 +25,6 @@ interface HeroOverlayCanvasProps {
   onSparkBurst?: () => void;
 }
 
-/**
- * Generates a soft round radial-gradient glow sprite texture for sparks & DoF dust motes.
- */
 function createRadialSpriteTexture(softness = 1.0): THREE.CanvasTexture {
   const size = 64;
   const canvas = document.createElement("canvas");
@@ -35,15 +33,13 @@ function createRadialSpriteTexture(softness = 1.0): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
   if (ctx) {
     const cx = size / 2;
-    const grad = ctx.createRadialGradient(cx, cx, 0, cx, cx, cx);
+    const grad = canvas.getContext("2d")!.createRadialGradient(cx, cx, 0, cx, cx, cx);
     if (softness > 1.2) {
-      // Soft DoF bokeh dust mote
       grad.addColorStop(0, "rgba(255, 244, 228, 0.7)");
       grad.addColorStop(0.45, "rgba(255, 196, 150, 0.32)");
       grad.addColorStop(0.85, "rgba(232, 103, 42, 0.08)");
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
     } else {
-      // Hot spark core with soft additive falloff
       grad.addColorStop(0, "rgba(255, 255, 255, 1)");
       grad.addColorStop(0.28, "rgba(255, 215, 170, 0.92)");
       grad.addColorStop(0.62, "rgba(255, 120, 42, 0.45)");
@@ -72,6 +68,7 @@ interface SparkState {
 }
 
 function OverlayEffects({
+  isMobile,
   particleScale,
   pointerRef,
   allowPostprocessing,
@@ -79,6 +76,7 @@ function OverlayEffects({
   burstSignal,
   onSparkBurst,
 }: {
+  isMobile: boolean;
   particleScale: number;
   pointerRef: React.RefObject<HeroPointerRef>;
   allowPostprocessing: boolean;
@@ -90,7 +88,6 @@ function OverlayEffects({
   const dustRef = useRef<THREE.InstancedMesh>(null);
   const hazeRef = useRef<THREE.Mesh>(null);
   const hazeMatRef = useRef<THREE.ShaderMaterial | null>(null);
-  const bloomIntensityRef = useRef<number>(0.6);
   const onSparkBurstRef = useRef(onSparkBurst);
   useEffect(() => {
     onSparkBurstRef.current = onSparkBurst;
@@ -101,10 +98,15 @@ function OverlayEffects({
   const colHotWhite = useMemo(() => new THREE.Color("#FFF6E5"), []);
   const colForge = useMemo(() => new THREE.Color("#FF7A28"), []);
   const colDeepRed = useMemo(() => new THREE.Color("#7A1606"), []);
-  const caOffset = useMemo(() => new THREE.Vector2(0.00045, 0.00025), []);
+  const caOffset = useMemo(() => new THREE.Vector2(0.00042, 0.00022), []);
 
-  const sparkCount = Math.max(18, Math.round(68 * particleScale));
-  const dustCount = Math.max(10, Math.round(28 * particleScale));
+  // Enforce mobile <= 60 total particles (sparks + dust)
+  const sparkCount = isMobile
+    ? Math.min(40, Math.max(18, Math.round(40 * particleScale)))
+    : Math.max(20, Math.round(64 * particleScale));
+  const dustCount = isMobile
+    ? Math.min(16, Math.max(8, Math.round(16 * particleScale)))
+    : Math.max(10, Math.round(28 * particleScale));
 
   const textures = useMemo(() => {
     return {
@@ -125,7 +127,7 @@ function OverlayEffects({
     const dustMat = new THREE.MeshBasicMaterial({
       map: textures.dustTex,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.14,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -180,7 +182,7 @@ function OverlayEffects({
         void main() {
           vec2 p = vUv * vec2(2.8, 1.8) + vec2(uTime * 0.035, -uTime * 0.02);
           float n = fbm(p);
-          float mask = smoothstep(0.18, 0.88, vUv.x) * smoothstep(0.05, 0.72, 1.0 - abs(vUv.y - 0.52));
+          float mask = smoothstep(0.15, 0.88, vUv.x) * smoothstep(0.05, 0.72, 1.0 - abs(vUv.y - 0.52));
           vec3 col = mix(vec3(0.08, 0.16, 0.18), vec3(0.92, 0.41, 0.16), n * 0.65 + uFlash * 0.35);
           float alpha = n * mask * (0.095 + uFlash * 0.14);
           gl_FragColor = vec4(col, alpha);
@@ -203,13 +205,12 @@ function OverlayEffects({
     };
   }, [textures, materials]);
 
-  // Burst physics state — spawned strictly from gripper/PCB contact point (x ~ 0.92, y ~ -0.62)
   const sparkPoolRef = useRef<SparkState[]>(
-    Array.from({ length: 68 }, (_, i) => ({
+    Array.from({ length: 64 }, (_, i) => ({
       active: false,
       age: 0,
       life: 0.7 + (i % 5) * 0.18,
-      x: 0.92,
+      x: 0.9,
       y: -0.62,
       z: 0,
       vx: 0,
@@ -220,23 +221,25 @@ function OverlayEffects({
     }))
   );
 
-  const nextBurstAtRef = useRef<number>(0.9);
+  const nextBurstAtRef = useRef<number>(1.0);
   const lastSignalRef = useRef<number>(burstSignal);
 
   const spawnBurst = (countToSpawn: number) => {
     const pool = sparkPoolRef.current;
+    const originX = isMobile ? 0.08 : 0.86;
+    const originY = isMobile ? -0.78 : -0.62;
     let spawned = 0;
+
     for (let i = 0; i < sparkCount && spawned < countToSpawn; i++) {
       const s = pool[i];
       if (s.active && s.age < s.life * 0.7) continue;
-      const angle = (Math.random() * 1.45 - 0.15) * Math.PI; // upward & outward cone
-      const speed = 1.4 + Math.random() * 2.9;
+      const angle = (Math.random() * 1.45 - 0.15) * Math.PI;
+      const speed = 1.4 + Math.random() * 2.85;
       s.active = true;
       s.age = 0;
       s.life = 0.55 + Math.random() * 0.75;
-      // Contact point aligned to gripper/PCB in right-center third
-      s.x = 0.88 + (Math.random() - 0.5) * 0.18;
-      s.y = -0.64 + (Math.random() - 0.5) * 0.08;
+      s.x = originX + (Math.random() - 0.5) * 0.16;
+      s.y = originY + (Math.random() - 0.5) * 0.08;
       s.z = (Math.random() - 0.5) * 0.35;
       s.vx = Math.cos(angle) * speed * 0.85;
       s.vy = Math.abs(Math.sin(angle)) * speed * 1.05 + 0.35;
@@ -245,7 +248,6 @@ function OverlayEffects({
       spawned += 1;
     }
     if (spawned > 0) {
-      bloomIntensityRef.current = 1.05;
       if (hazeMatRef.current) {
         hazeMatRef.current.uniforms.uFlash.value = 1.0;
       }
@@ -261,7 +263,7 @@ function OverlayEffects({
         z: ((i * 19) % 100) / 100 * 2.8 - 1.4,
         speed: 0.1 + (i % 5) * 0.03,
         phase: i * 0.93,
-        scale: 0.075 + (i % 4) * 0.045, // larger soft bokeh dust motes
+        scale: 0.042 + (i % 4) * 0.025,
       })),
     []
   );
@@ -270,17 +272,16 @@ function OverlayEffects({
     const t = state.clock.elapsedTime;
     const dt = Math.min(0.05, delta);
 
-    // Trigger burst when external intro signal increments or periodic timer fires
+    // Burst every 3-5s or when intro signal fires
     if (burstSignal !== lastSignalRef.current) {
       lastSignalRef.current = burstSignal;
-      spawnBurst(Math.min(sparkCount, 30));
-      nextBurstAtRef.current = t + 2.4 + Math.random() * 1.4;
+      spawnBurst(Math.min(sparkCount, 28));
+      nextBurstAtRef.current = t + 3.0 + Math.random() * 1.8;
     } else if (t >= nextBurstAtRef.current) {
       spawnBurst(Math.min(sparkCount, 22));
-      nextBurstAtRef.current = t + 2.5 + Math.random() * 1.7;
+      nextBurstAtRef.current = t + 3.0 + Math.random() * 2.0;
     }
 
-    // Mouse-parallax drift <= 2 deg
     const mx = THREE.MathUtils.clamp(pointerRef.current?.x ?? 0, -1, 1);
     const my = THREE.MathUtils.clamp(pointerRef.current?.y ?? 0, -1, 1);
     state.camera.rotation.y = THREE.MathUtils.lerp(
@@ -294,18 +295,11 @@ function OverlayEffects({
       1 - Math.exp(-4 * dt)
     );
 
-    // Update volumetric haze uniforms
     if (hazeMatRef.current) {
       hazeMatRef.current.uniforms.uTime.value = t;
       hazeMatRef.current.uniforms.uFlash.value *= Math.exp(-4.8 * dt);
     }
-    bloomIntensityRef.current = THREE.MathUtils.lerp(
-      bloomIntensityRef.current,
-      0.6,
-      1 - Math.exp(-6 * dt)
-    );
 
-    // Update spark bursts with gravity, air drag, velocity stretch, flicker & color curve
     if (sparksRef.current) {
       const pool = sparkPoolRef.current;
       for (let i = 0; i < sparkCount; i++) {
@@ -328,7 +322,6 @@ function OverlayEffects({
           continue;
         }
 
-        // Air drag + gravity
         const drag = Math.exp(-1.9 * dt);
         s.vx *= drag;
         s.vy = s.vy * drag - 3.6 * dt;
@@ -338,7 +331,6 @@ function OverlayEffects({
         s.y += s.vy * dt;
         s.z += s.vz * dt;
 
-        // Motion stretch along velocity vector
         const speed = Math.hypot(s.vx, s.vy);
         const angle = Math.atan2(s.vy, s.vx) - Math.PI / 2;
         const flicker = 0.72 + 0.28 * Math.sin(t * 42 + s.flickerPhase);
@@ -351,7 +343,6 @@ function OverlayEffects({
         dummy.updateMatrix();
         sparksRef.current.setMatrixAt(i, dummy.matrix);
 
-        // Hot-white -> Forge Orange -> Deep Red color-over-life curve
         if (lifeNorm < 0.22) {
           tempColor.lerpColors(colHotWhite, colForge, lifeNorm / 0.22);
         } else {
@@ -366,7 +357,6 @@ function OverlayEffects({
       }
     }
 
-    // Soft DoF-blurred dust motes
     if (dustRef.current) {
       for (let i = 0; i < dustCount; i++) {
         const d = dustSeeds[i];
@@ -384,18 +374,15 @@ function OverlayEffects({
 
   return (
     <>
-      {/* Drifting Volumetric FBM Haze Layer */}
       <mesh ref={hazeRef} position={[0, 0, -1.2]}>
         <planeGeometry args={[12, 7]} />
       </mesh>
 
-      {/* Instanced Soft Additive Sparks */}
       <instancedMesh ref={sparksRef} args={[undefined, undefined, sparkCount]}>
         <planeGeometry args={[1, 1]} />
         <primitive object={materials.sparkMat} attach="material" />
       </instancedMesh>
 
-      {/* Depth-Blurred Dust Motes */}
       <instancedMesh ref={dustRef} args={[undefined, undefined, dustCount]}>
         <planeGeometry args={[1, 1]} />
         <primitive object={materials.dustMat} attach="material" />
@@ -407,7 +394,7 @@ function OverlayEffects({
             mipmapBlur
             luminanceThreshold={0.85}
             luminanceSmoothing={0.22}
-            intensity={0.62}
+            intensity={0.6}
           />
           {allowChromaticAberration ? (
             <ChromaticAberration
@@ -429,6 +416,7 @@ function OverlayEffects({
 
 export function HeroOverlayCanvas({
   active,
+  isMobile,
   dprMax,
   allowPostprocessing,
   allowChromaticAberration,
@@ -452,6 +440,7 @@ export function HeroOverlayCanvas({
     >
       <Suspense fallback={null}>
         <OverlayEffects
+          isMobile={isMobile}
           particleScale={particleScale}
           pointerRef={pointerRef}
           allowPostprocessing={allowPostprocessing}

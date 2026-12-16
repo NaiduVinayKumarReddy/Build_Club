@@ -2,5 +2,7 @@
   "heroLoop": null,
   "heroVideos": [],
   "heroKeyframe": "/assets/hero-keyframe.webp",
-  "heroDepth": "/assets/hero-depth.webp"
+  "heroDepth": "/assets/hero-depth.webp",
+  "heroLoopMobile": null,
+  "heroKeyframeMobile": "/assets/hero-keyframe-mobile.webp"
 }

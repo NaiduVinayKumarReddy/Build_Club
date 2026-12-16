@@ -9,8 +9,15 @@ function probe(filename) {
   return fs.existsSync(path.join(assetsDir, filename)) ? `/assets/${filename}` : null;
 }
 
+const videos = [
+  probe("hero-loop.mp4"),
+  probe("hero-loop-2.mp4"),
+  probe("hero-loop-3.mp4"),
+].filter(Boolean);
+
 const manifest = {
-  heroLoop: probe("hero-loop.mp4"),
+  heroLoop: videos[0] ?? null,
+  heroVideos: videos,
   heroKeyframe: probe("hero-keyframe.webp"),
   heroDepth: probe("hero-depth.webp"),
 };

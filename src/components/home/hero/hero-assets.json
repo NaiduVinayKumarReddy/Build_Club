@@ -1,5 +1,6 @@
 {
   "heroLoop": null,
+  "heroVideos": [],
   "heroKeyframe": "/assets/hero-keyframe.webp",
   "heroDepth": "/assets/hero-depth.webp"
 }

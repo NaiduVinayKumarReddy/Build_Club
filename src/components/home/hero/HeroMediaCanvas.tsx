@@ -25,26 +25,33 @@ interface HeroMediaCanvasProps {
   active: boolean;
   dprMax: number;
   allowPostprocessing: boolean;
+  allowDepthBlur: boolean;
+  allowChromaticAberration: boolean;
   particleScale: number;
   pointerRef: React.RefObject<HeroPointerRef>;
+  onPlacementBurst?: () => void;
 }
 
 /**
- * Depth-parallax shader plane using hero-keyframe.webp + hero-depth.webp.
- * Max displacement capped to +/-0.02 UV with smooth idle breathing drift.
+ * Motion Stack B + C:
+ * Full-screen R3F depth-parallax + rack-focus + 3-layer articulated arm sway +
+ * handheld micro-shake + slow 20s ping-pong dolly + highlight halation & teal/orange grade.
  */
-function DepthParallaxPlane({
+function DepthRackFocusPlane({
   keyframeSrc,
   depthSrc,
   pointerRef,
+  allowDepthBlur,
 }: {
   keyframeSrc: string;
   depthSrc: string;
   pointerRef: React.RefObject<HeroPointerRef>;
+  allowDepthBlur: boolean;
 }) {
   const { viewport } = useThree();
   const meshRef = useRef<THREE.Mesh>(null);
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
+  const loadStartRef = useRef<number | null>(null);
 
   useEffect(() => {
     const loader = new THREE.TextureLoader();
@@ -63,6 +70,11 @@ function DepthParallaxPlane({
         uDepthMap: { value: depthTex },
         uOffset: { value: new THREE.Vector2(0, 0) },
         uScale: { value: new THREE.Vector2(1, 1) },
+        uTime: { value: 0 },
+        uDolly: { value: 1.06 },
+        uFocusDist: { value: 0.15 },
+        uBlurAmount: { value: allowDepthBlur ? 1.0 : 0.0 },
+        uResolution: { value: new THREE.Vector2(1440, 900) },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -76,14 +88,90 @@ function DepthParallaxPlane({
         uniform sampler2D uDepthMap;
         uniform vec2 uOffset;
         uniform vec2 uScale;
+        uniform float uTime;
+        uniform float uDolly;
+        uniform float uFocusDist;
+        uniform float uBlurAmount;
+        uniform vec2 uResolution;
         varying vec2 vUv;
 
+        vec2 rotateAround(vec2 p, vec2 pivot, float angle) {
+          float s = sin(angle);
+          float c = cos(angle);
+          vec2 d = p - pivot;
+          return pivot + vec2(d.x * c - d.y * s, d.x * s + d.y * c);
+        }
+
+        vec3 gradeAndHalation(vec2 uv, float coc) {
+          vec3 base = texture2D(uColorMap, uv).rgb;
+          if (uBlurAmount > 0.01 && coc > 0.0008) {
+            vec2 px = coc / uResolution;
+            vec3 acc = base;
+            acc += texture2D(uColorMap, clamp(uv + vec2(px.x, 0.0), 0.002, 0.998)).rgb;
+            acc += texture2D(uColorMap, clamp(uv - vec2(px.x, 0.0), 0.002, 0.998)).rgb;
+            acc += texture2D(uColorMap, clamp(uv + vec2(0.0, px.y), 0.002, 0.998)).rgb;
+            acc += texture2D(uColorMap, clamp(uv - vec2(0.0, px.y), 0.002, 0.998)).rgb;
+            acc += texture2D(uColorMap, clamp(uv + px * 0.72, 0.002, 0.998)).rgb;
+            acc += texture2D(uColorMap, clamp(uv - px * 0.72, 0.002, 0.998)).rgb;
+            acc += texture2D(uColorMap, clamp(uv + vec2(px.x, -px.y) * 0.72, 0.002, 0.998)).rgb;
+            acc += texture2D(uColorMap, clamp(uv + vec2(-px.x, px.y) * 0.72, 0.002, 0.998)).rgb;
+            base = acc / 9.0;
+          }
+
+          // Subtle highlight halation on hot sparks/servo rings
+          float luma = dot(base, vec3(0.299, 0.587, 0.114));
+          if (luma > 0.68) {
+            vec2 hStep = vec2(6.0) / uResolution;
+            vec3 bleed = (
+              texture2D(uColorMap, clamp(uv + hStep, 0.002, 0.998)).rgb +
+              texture2D(uColorMap, clamp(uv - hStep, 0.002, 0.998)).rgb
+            ) * 0.5;
+            base += max(vec3(0.0), bleed - 0.58) * vec3(0.45, 0.22, 0.08);
+          }
+
+          // +9% readability lift, slight mid desaturation, teal shadows & orange highlights
+          base *= 1.09;
+          float gray = dot(base, vec3(0.299, 0.587, 0.114));
+          base = mix(vec3(gray), base, 0.92);
+          float shadowMask = 1.0 - smoothstep(0.05, 0.42, gray);
+          float hiMask = smoothstep(0.45, 0.95, gray);
+          base += shadowMask * vec3(-0.012, 0.015, 0.022);
+          base += hiMask * vec3(0.04, 0.015, -0.012);
+          // Crushed-but-not-clipped contrast curve
+          base = smoothstep(-0.02, 1.02, base);
+          return base;
+        }
+
         void main() {
-          // Cover crop + slight 1.07 zoom so parallax edges never expose seams
-          vec2 centered = (vUv - 0.5) * uScale * 0.93 + 0.5;
-          float depth = texture2D(uDepthMap, centered).r;
-          vec2 parallaxUv = clamp(centered - uOffset * (depth - 0.25), 0.002, 0.998);
-          gl_FragColor = texture2D(uColorMap, parallaxUv);
+          // Cover framing shifted slightly right/down to keep full arm + gripper readable in right-center third
+          vec2 frameUv = (vUv - vec2(0.56, 0.48)) * uScale / uDolly + vec2(0.54, 0.48);
+
+          // Handheld camera micro-shake (+/- 0.3px equivalent in UV)
+          vec2 shake = vec2(
+            sin(uTime * 1.9) * 0.00025 + cos(uTime * 3.1) * 0.00014,
+            cos(uTime * 2.3) * 0.00025 + sin(uTime * 2.7) * 0.00014
+          );
+
+          vec2 sampleUv = clamp(frameUv + shake, 0.002, 0.998);
+          float depth = texture2D(uDepthMap, sampleUv).r;
+
+          // Split into 3 depth bands (bg < 0.24, mid 0.24..0.72, fg > 0.72)
+          float midMask = smoothstep(0.18, 0.3, depth) * (1.0 - smoothstep(0.68, 0.8, depth));
+          float fgMask = smoothstep(0.68, 0.8, depth);
+          float layerSpeed = mix(0.25, 0.65, midMask);
+          layerSpeed = mix(layerSpeed, 1.15, fgMask);
+
+          // Slow robotic arm mid-layer rotational sway (max 0.6 deg = 0.0104 rad over 8s sine)
+          float swayAngle = sin(uTime * (6.2831853 / 8.0)) * 0.0104 * midMask;
+          vec2 swayedUv = rotateAround(sampleUv, vec2(0.76, 0.36), swayAngle);
+          swayedUv.y += sin(uTime * (6.2831853 / 8.0) + 0.8) * 0.0022 * midMask;
+
+          vec2 parallaxUv = clamp(swayedUv - uOffset * (depth - 0.22) * layerSpeed, 0.002, 0.998);
+
+          // Depth-based circle of confusion for rack focus pull
+          float coc = abs(depth - uFocusDist) * 14.0 * uBlurAmount;
+          vec3 finalCol = gradeAndHalation(parallaxUv, coc);
+          gl_FragColor = vec4(finalCol, 1.0);
         }
       `,
       depthWrite: false,
@@ -100,18 +188,37 @@ function DepthParallaxPlane({
       colorTex.dispose();
       depthTex.dispose();
     };
-  }, [keyframeSrc, depthSrc]);
+  }, [keyframeSrc, depthSrc, allowDepthBlur]);
 
   useFrame((state, delta) => {
     const mat = materialRef.current;
     if (!mat) return;
     const dt = Math.min(0.05, delta);
     const t = state.clock.elapsedTime;
+    if (loadStartRef.current === null) {
+      loadStartRef.current = t;
+    }
+    const sinceLoad = Math.max(0, t - loadStartRef.current);
+
+    // Rack focus pull from background (0.15) to gripper/PCB plane (0.78) over 1.6s expo.out, then breathe
+    const rackP = Math.min(1, sinceLoad / 1.6);
+    const rackEase = rackP === 1 ? 1 : 1 - Math.pow(2, -10 * rackP);
+    const targetFocus = 0.15 + rackEase * 0.63 + Math.sin(t * 0.65) * 0.035;
+    mat.uniforms.uFocusDist.value = targetFocus;
+
+    // Subtle blur breath (stronger during initial rack pull, settled crisp focus afterwards)
+    const introBlurBoost = (1 - rackEase) * 1.45;
+    mat.uniforms.uBlurAmount.value = allowDepthBlur ? 0.42 + introBlurBoost : 0;
+
+    // Slow ping-pong dolly-in (1.06 -> 1.12 over 20s)
+    const dollyWave = 0.5 - 0.5 * Math.cos((t / 20.0) * Math.PI * 2.0);
+    mat.uniforms.uDolly.value = 1.06 + dollyWave * 0.06;
+    mat.uniforms.uTime.value = t;
+
     const px = THREE.MathUtils.clamp(pointerRef.current?.x ?? 0, -1, 1);
     const py = THREE.MathUtils.clamp(pointerRef.current?.y ?? 0, -1, 1);
-
-    const targetX = px * 0.016 + Math.sin(t * 0.45) * 0.004;
-    const targetY = py * 0.014 + Math.cos(t * 0.38) * 0.003;
+    const targetX = px * 0.015 + Math.sin(t * 0.42) * 0.004;
+    const targetY = py * 0.013 + Math.cos(t * 0.36) * 0.003;
 
     const offset = mat.uniforms.uOffset.value as THREE.Vector2;
     offset.x = THREE.MathUtils.lerp(
@@ -133,6 +240,9 @@ function DepthParallaxPlane({
     } else {
       scale.set(viewAspect / imgAspect, 1);
     }
+
+    const res = mat.uniforms.uResolution.value as THREE.Vector2;
+    res.set(state.size.width, state.size.height);
   });
 
   return (
@@ -143,16 +253,22 @@ function DepthParallaxPlane({
 }
 
 /**
- * Procedural 6-axis industrial robotic arm fallback (rendered when hero-keyframe/hero-loop are absent).
+ * Motion Stack D:
+ * Procedural 6-axis industrial robotic arm with IK-style pick-and-place cycle
+ * (reach down -> pick chip -> place on PCB -> retract) + synced spark burst.
  */
 function ProceduralRoboticArmFallback({
   pointerRef,
   particleScale,
   allowPostprocessing,
+  allowChromaticAberration,
+  onPlacementBurst,
 }: {
   pointerRef: React.RefObject<HeroPointerRef>;
   particleScale: number;
   allowPostprocessing: boolean;
+  allowChromaticAberration: boolean;
+  onPlacementBurst?: () => void;
 }) {
   const turretRef = useRef<THREE.Group>(null);
   const shoulderRef = useRef<THREE.Group>(null);
@@ -163,61 +279,81 @@ function ProceduralRoboticArmFallback({
   const sparksRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const caOffset = useMemo(() => new THREE.Vector2(0.0005, 0.0003), []);
+  const lastCycleRef = useRef<number>(-1);
+  const onBurstRef = useRef(onPlacementBurst);
+  useEffect(() => {
+    onBurstRef.current = onPlacementBurst;
+  }, [onPlacementBurst]);
 
-  const normalMap = useMemo(() => {
+  const { normalMap, roughnessMap } = useMemo(() => {
     const size = 128;
-    const data = new Uint8Array(size * size * 4);
+    const nData = new Uint8Array(size * size * 4);
+    const rData = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       const streak = Math.sin(y * 0.72) * 16 + ((y * 37) % 21) - 10;
+      const rBand = Math.sin(y * 0.55) * 18 + ((y * 19) % 25);
       for (let x = 0; x < size; x++) {
         const idx = (y * size + x) * 4;
         const grain = ((x * 13 + y * 29) % 13) - 6;
-        data[idx] = Math.max(0, Math.min(255, 128 + grain));
-        data[idx + 1] = Math.max(0, Math.min(255, 128 + streak));
-        data[idx + 2] = 250;
-        data[idx + 3] = 255;
+        nData[idx] = Math.max(0, Math.min(255, 128 + grain));
+        nData[idx + 1] = Math.max(0, Math.min(255, 128 + streak));
+        nData[idx + 2] = 250;
+        nData[idx + 3] = 255;
+        const rVal = Math.max(70, Math.min(210, Math.round(135 + rBand + grain)));
+        rData[idx] = rVal;
+        rData[idx + 1] = rVal;
+        rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
       }
     }
-    const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
-    tex.needsUpdate = true;
-    return tex;
+    const nTex = new THREE.DataTexture(nData, size, size, THREE.RGBAFormat);
+    nTex.wrapS = THREE.RepeatWrapping;
+    nTex.wrapT = THREE.RepeatWrapping;
+    nTex.repeat.set(3, 3);
+    nTex.needsUpdate = true;
+
+    const rTex = new THREE.DataTexture(rData, size, size, THREE.RGBAFormat);
+    rTex.wrapS = THREE.RepeatWrapping;
+    rTex.wrapT = THREE.RepeatWrapping;
+    rTex.repeat.set(4, 4);
+    rTex.needsUpdate = true;
+    return { normalMap: nTex, roughnessMap: rTex };
   }, []);
 
   const mats = useMemo(() => {
     return {
       anodized: new THREE.MeshStandardMaterial({
-        color: "#1B2027",
+        color: "#20262E",
         metalness: 0.9,
-        roughness: 0.25,
+        roughness: 0.3,
+        roughnessMap,
         normalMap,
-        normalScale: new THREE.Vector2(0.35, 0.35),
+        normalScale: new THREE.Vector2(0.36, 0.36),
         envMapIntensity: 1.35,
       }),
       machined: new THREE.MeshStandardMaterial({
-        color: "#697380",
+        color: "#7E8894",
         metalness: 0.94,
-        roughness: 0.2,
+        roughness: 0.22,
+        roughnessMap,
         envMapIntensity: 1.4,
       }),
       bench: new THREE.MeshStandardMaterial({
-        color: "#0D1116",
-        metalness: 0.78,
-        roughness: 0.38,
+        color: "#11161D",
+        metalness: 0.82,
+        roughness: 0.36,
         normalMap,
-        normalScale: new THREE.Vector2(0.25, 0.25),
+        normalScale: new THREE.Vector2(0.26, 0.26),
       }),
       forgeGlow: new THREE.MeshStandardMaterial({
         color: "#E8672A",
         emissive: new THREE.Color("#FF6B2B"),
-        emissiveIntensity: 2.3,
-        roughness: 0.26,
+        emissiveIntensity: 2.35,
+        roughness: 0.25,
       }),
       pcb: new THREE.MeshStandardMaterial({
-        color: "#0E2218",
-        metalness: 0.4,
+        color: "#0F241A",
+        metalness: 0.42,
         roughness: 0.38,
       }),
       limeLed: new THREE.MeshStandardMaterial({
@@ -227,31 +363,32 @@ function ProceduralRoboticArmFallback({
         roughness: 0.18,
       }),
       spark: new THREE.MeshBasicMaterial({
-        color: new THREE.Color("#FF8A4C"),
+        color: new THREE.Color("#FF9852"),
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
     };
-  }, [normalMap]);
+  }, [normalMap, roughnessMap]);
 
   useEffect(() => {
     return () => {
       normalMap.dispose();
+      roughnessMap.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [normalMap, mats]);
+  }, [normalMap, roughnessMap, mats]);
 
-  const sparkCount = Math.max(16, Math.round(56 * particleScale));
+  const sparkCount = Math.max(16, Math.round(52 * particleScale));
   const sparkSeeds = useMemo(
     () =>
-      Array.from({ length: 56 }, (_, i) => ({
-        x: ((i * 19) % 100) / 100 * 1.4 - 0.7,
-        z: ((i * 29) % 100) / 100 * 1.0 - 0.5,
-        speed: 0.5 + (i % 7) * 0.11,
+      Array.from({ length: 52 }, (_, i) => ({
+        x: ((i * 19) % 100) / 100 * 1.1 - 0.55,
+        z: ((i * 29) % 100) / 100 * 0.8 - 0.4,
+        speed: 0.55 + (i % 7) * 0.12,
         phase: i * 0.43,
-        scale: 0.45 + (i % 4) * 0.25,
+        scale: 0.45 + (i % 4) * 0.24,
       })),
     []
   );
@@ -274,31 +411,40 @@ function ProceduralRoboticArmFallback({
     );
     state.camera.lookAt(0.75, -0.15, 0);
 
-    const cycle = (Math.sin(t * 0.9) + 1) * 0.5;
-    if (turretRef.current) turretRef.current.rotation.y = Math.sin(t * 0.45) * 0.25 - 0.2;
-    if (shoulderRef.current) shoulderRef.current.rotation.z = -0.34 + cycle * 0.24;
-    if (elbowRef.current) elbowRef.current.rotation.z = 0.9 - cycle * 0.32;
+    // 4-phase IK pick-place-retract loop (6s per cycle)
+    const cyclePhase = (t % 6) / 6;
+    const cycleIdx = Math.floor(t / 6);
+    if (cyclePhase >= 0.48 && lastCycleRef.current !== cycleIdx) {
+      lastCycleRef.current = cycleIdx;
+      onBurstRef.current?.();
+    }
+
+    const reach = Math.sin(cyclePhase * Math.PI);
+    if (turretRef.current) turretRef.current.rotation.y = Math.sin(t * 0.52) * 0.22 - 0.18;
+    if (shoulderRef.current) shoulderRef.current.rotation.z = -0.38 + reach * 0.3;
+    if (elbowRef.current) elbowRef.current.rotation.z = 0.96 - reach * 0.4;
     if (wristRef.current) {
-      wristRef.current.rotation.z = -0.56 + cycle * 0.12;
-      wristRef.current.rotation.y = t * 0.6;
+      wristRef.current.rotation.z = -0.58 + reach * 0.12;
+      wristRef.current.rotation.y = t * 0.55;
     }
     if (gripperLRef.current && gripperRRef.current) {
-      const pinch = 0.07 + (1 - cycle) * 0.035;
+      const pinch = cyclePhase > 0.52 && cyclePhase < 0.78 ? 0.105 : 0.068;
       gripperLRef.current.position.x = -pinch;
       gripperRRef.current.position.x = pinch;
     }
 
     if (sparksRef.current) {
+      const burstWindow = Math.max(0, 1 - Math.abs(cyclePhase - 0.52) * 5.2);
       for (let i = 0; i < sparkCount; i++) {
         const s = sparkSeeds[i];
-        const age = ((t * s.speed + s.phase) % 2.2) / 2.2;
-        const y = -1.1 + age * 2.5;
-        const x = 1.05 + s.x * 0.45 + Math.sin(t * 2 + s.phase) * 0.15;
-        const z = s.z * 0.45;
-        const fade = Math.sin(age * Math.PI) * s.scale;
+        const age = ((t * s.speed + s.phase) % 1.4) / 1.4;
+        const y = -1.16 + age * 2.1;
+        const x = 1.05 + s.x * 0.4 + Math.sin(t * 2.2 + s.phase) * 0.14;
+        const z = s.z * 0.4;
+        const fade = Math.sin(age * Math.PI) * s.scale * (0.25 + burstWindow * 0.95);
         dummy.position.set(x, y, z);
-        dummy.rotation.set(0, 0, t * 2 + s.phase);
-        dummy.scale.set(fade * 0.7, fade * 1.8, fade);
+        dummy.rotation.set(0, 0, t * 2.2 + s.phase);
+        dummy.scale.set(fade * 0.6, fade * 1.5, fade);
         dummy.updateMatrix();
         sparksRef.current.setMatrixAt(i, dummy.matrix);
       }
@@ -308,11 +454,11 @@ function ProceduralRoboticArmFallback({
 
   return (
     <>
-      <fogExp2 attach="fog" args={["#07090B", 0.045]} />
-      <Environment preset="warehouse" environmentIntensity={0.78}>
+      <fogExp2 attach="fog" args={["#07090B", 0.042]} />
+      <Environment preset="warehouse" environmentIntensity={0.85}>
         <Lightformer
           form="rect"
-          intensity={3.2}
+          intensity={3.4}
           color="#FF8A4C"
           position={[5, 2.5, 3]}
           rotation={[0, -Math.PI / 3, 0]}
@@ -320,10 +466,10 @@ function ProceduralRoboticArmFallback({
         />
       </Environment>
 
-      <ambientLight intensity={0.28} color="#8BA6B0" />
-      <directionalLight position={[4.5, 6.5, 4.5]} intensity={1.9} color="#FFF2E6" />
-      <pointLight position={[2.8, 1.8, 2.4]} intensity={5.4} distance={10} color="#E8672A" />
-      <pointLight position={[-3.2, 2.2, -1.8]} intensity={2.5} distance={9} color="#285866" />
+      <ambientLight intensity={0.32} color="#8BA6B0" />
+      <directionalLight position={[4.5, 6.5, 4.5]} intensity={2.0} color="#FFF2E6" />
+      <pointLight position={[2.8, 1.8, 2.4]} intensity={5.6} distance={10} color="#E8672A" />
+      <pointLight position={[-3.2, 2.2, -1.8]} intensity={2.8} distance={9} color="#285866" />
       <ContactShadows position={[0.85, -1.36, 0]} opacity={0.55} scale={9} blur={2.4} far={4} />
 
       <group position={[0.95, -1.32, 0]}>
@@ -331,7 +477,6 @@ function ProceduralRoboticArmFallback({
           <boxGeometry args={[3.5, 0.16, 2.2]} />
         </mesh>
 
-        {/* PCB & Lime Status LEDs */}
         <group position={[0.25, 0.04, 0.1]}>
           <mesh material={mats.pcb}>
             <boxGeometry args={[1.45, 0.05, 1.05]} />
@@ -346,7 +491,6 @@ function ProceduralRoboticArmFallback({
           ))}
         </group>
 
-        {/* 6-Axis Articulated Robotic Arm */}
         <group position={[-0.95, 0.02, -0.15]}>
           <mesh material={mats.anodized} position={[0, 0.14, 0]}>
             <cylinderGeometry args={[0.38, 0.48, 0.28, 28]} />
@@ -410,14 +554,18 @@ function ProceduralRoboticArmFallback({
       {allowPostprocessing && (
         <EffectComposer multisampling={0}>
           <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.22} intensity={0.6} />
-          <ChromaticAberration
-            blendFunction={BlendFunction.NORMAL}
-            offset={caOffset}
-            radialModulation
-            modulationOffset={0.25}
-          />
-          <Noise opacity={0.022} blendFunction={BlendFunction.SOFT_LIGHT} />
-          <Vignette eskil={false} offset={0.22} darkness={0.55} />
+          {allowChromaticAberration ? (
+            <ChromaticAberration
+              blendFunction={BlendFunction.NORMAL}
+              offset={caOffset}
+              radialModulation
+              modulationOffset={0.3}
+            />
+          ) : (
+            <></>
+          )}
+          <Noise opacity={0.02} blendFunction={BlendFunction.SOFT_LIGHT} />
+          <Vignette eskil={false} offset={0.22} darkness={0.52} />
         </EffectComposer>
       )}
     </>
@@ -431,8 +579,11 @@ export function HeroMediaCanvas({
   active,
   dprMax,
   allowPostprocessing,
+  allowDepthBlur,
+  allowChromaticAberration,
   particleScale,
   pointerRef,
+  onPlacementBurst,
 }: HeroMediaCanvasProps) {
   return (
     <Canvas
@@ -448,21 +599,24 @@ export function HeroMediaCanvas({
         antialias: mode === "procedural",
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.05,
+        toneMappingExposure: 1.08,
       }}
     >
       <Suspense fallback={null}>
         {mode === "depth" && keyframeSrc && depthSrc ? (
-          <DepthParallaxPlane
+          <DepthRackFocusPlane
             keyframeSrc={keyframeSrc}
             depthSrc={depthSrc}
             pointerRef={pointerRef}
+            allowDepthBlur={allowDepthBlur}
           />
         ) : (
           <ProceduralRoboticArmFallback
             pointerRef={pointerRef}
             particleScale={particleScale}
             allowPostprocessing={allowPostprocessing}
+            allowChromaticAberration={allowChromaticAberration}
+            onPlacementBurst={onPlacementBurst}
           />
         )}
       </Suspense>

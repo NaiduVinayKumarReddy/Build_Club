@@ -1,0 +1,212 @@
+/* Scoped strictly under .bc-hero — zero global selectors */
+
+.bc-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.bc-hero .bc-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(243, 241, 234, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(243, 241, 234, 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@media (max-width: 767px) {
+  .bc-hero .bc-hero-grid {
+    background-size: 36px 36px;
+  }
+}
+
+.bc-hero .bc-hero-corners {
+  position: relative;
+}
+
+.bc-hero .bc-hero-corners::before,
+.bc-hero .bc-hero-corners::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: rgba(243, 241, 234, 0.35);
+}
+
+.bc-hero .bc-hero-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+}
+
+.bc-hero .bc-hero-corners::after {
+  right: -1px;
+  bottom: -1px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+}
+
+/* Forge Blueprint Headline Glow + Single Post-Reveal Pulse */
+.bc-hero .bc-hero-blueprint-text {
+  color: #E8672A;
+  text-shadow:
+    0 0 32px rgba(232, 103, 42, 0.45),
+    0 0 6px rgba(255, 138, 76, 0.42);
+}
+
+.bc-hero .bc-hero-glow-once {
+  animation: bcHeroGlowPulse 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.95s 1 both;
+}
+
+@keyframes bcHeroGlowPulse {
+  0% {
+    text-shadow:
+      0 0 28px rgba(232, 103, 42, 0.35),
+      0 0 4px rgba(255, 138, 76, 0.3);
+  }
+  45% {
+    text-shadow:
+      0 0 58px rgba(255, 138, 76, 0.9),
+      0 0 18px rgba(232, 103, 42, 0.85);
+  }
+  100% {
+    text-shadow:
+      0 0 32px rgba(232, 103, 42, 0.45),
+      0 0 6px rgba(255, 138, 76, 0.42);
+  }
+}
+
+/* Slow CSS Ken Burns fallback when still image has no depth shader */
+.bc-hero .bc-hero-kenburns {
+  animation: bcHeroKenBurns 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes bcHeroKenBurns {
+  0% {
+    transform: scale(1.06) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+/* Volumetric God-Rays & Pulsing Rim Light */
+.bc-hero .bc-hero-godrays {
+  background:
+    conic-gradient(
+      from 215deg at 78% 12%,
+      transparent 0deg,
+      rgba(255, 138, 76, 0.14) 16deg,
+      transparent 34deg,
+      rgba(232, 103, 42, 0.1) 52deg,
+      transparent 74deg
+    );
+  filter: blur(22px);
+  animation: bcHeroRimPulse 6.5s ease-in-out infinite;
+}
+
+@keyframes bcHeroRimPulse {
+  0%,
+  100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 0.82;
+  }
+}
+
+/* Anamorphic Horizontal Lens Flare Streak */
+.bc-hero .bc-hero-flare {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(232, 103, 42, 0.12) 32%,
+    rgba(255, 170, 120, 0.48) 50%,
+    rgba(232, 103, 42, 0.12) 68%,
+    transparent 100%
+  );
+  filter: blur(2px);
+  animation: bcHeroFlareDrift 7s ease-in-out infinite;
+}
+
+@keyframes bcHeroFlareDrift {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scaleX(0.94);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scaleX(1.04);
+  }
+}
+
+/* REC Indicator Blink */
+.bc-hero .bc-hero-rec-dot {
+  animation: bcHeroRecBlink 1.3s steps(2, start) infinite;
+}
+
+@keyframes bcHeroRecBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+/* Primary CTA Shine Sweep */
+.bc-hero .bc-hero-cta-primary {
+  position: relative;
+  overflow: hidden;
+  background-color: #E8672A;
+  color: #07090B;
+  box-shadow: 0 12px 32px -8px rgba(232, 103, 42, 0.58);
+}
+
+.bc-hero .bc-hero-cta-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 12%,
+    rgba(255, 255, 255, 0.3) 48%,
+    rgba(255, 138, 76, 0.5) 52%,
+    transparent 88%
+  );
+  transform: translateX(-130%);
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.bc-hero .bc-hero-cta-primary:hover {
+  background-color: #FF8A4C;
+}
+
+.bc-hero .bc-hero-cta-primary:hover::after {
+  transform: translateX(130%);
+}
+
+/* Focus Rings in Lime */
+.bc-hero a:focus-visible,
+.bc-hero button:focus-visible {
+  outline: 2px solid #B6F23A;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-hero .bc-hero-kenburns,
+  .bc-hero .bc-hero-godrays,
+  .bc-hero .bc-hero-flare,
+  .bc-hero .bc-hero-rec-dot,
+  .bc-hero .bc-hero-glow-once {
+    animation: none !important;
+  }
+  .bc-hero .bc-hero-cta-primary::after {
+    display: none !important;
+  }
+}

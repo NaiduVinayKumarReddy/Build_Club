@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import React from "react";
 import Link from "next/link";
 import {
@@ -12,7 +10,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
-import { HammerStrikeHero } from "@/components/home/HammerStrikeHero";
+import { RoboticsHero } from "@/components/home/hero/RoboticsHero";
 import { AtelierMarqueeStrip } from "@/components/home/AtelierScrollStory";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
@@ -80,10 +78,6 @@ export default async function HomePage() {
     getPublishedAnnouncements(),
   ]);
 
-  const hasReferenceHammer = fs.existsSync(
-    path.join(process.cwd(), "public", "reference", "hammer.png")
-  );
-
   const featuredEvent = events.find((e) => e.featured) ?? events[0] ?? null;
   const flagshipProject = projects.find((p) => p.featured) ?? projects[0] ?? null;
   const secondaryProjects = projects
@@ -98,8 +92,8 @@ export default async function HomePage() {
       <SiteHeader />
 
       <main className="flex-1">
-        {/* THE HAMMER STRIKE */}
-        <HammerStrikeHero hasReferenceHammer={hasReferenceHammer} />
+        {/* ROBOTICS + IoT HERO */}
+        <RoboticsHero />
 
         {/* DARK CINEMATIC MANIFESTO STRIP */}
         <AtelierMarqueeStrip />

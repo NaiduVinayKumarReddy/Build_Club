@@ -4,13 +4,19 @@
   "private": true,
   "description": "BUILD CLUB — The Makers' Studio at Vishnu Institute of Technology, Bhimavaram",
   "scripts": {
+    "hero:manifest": "node scripts/hero-assets-manifest.mjs",
+    "predev": "npm run hero:manifest",
     "dev": "next dev",
+    "prebuild": "npm run hero:manifest",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/postprocessing": "3.2.2",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.100.0",
     "gsap": "^3.14.0",
@@ -18,6 +24,7 @@
     "lucide-react": "^1.0.0",
     "motion": "^12.0.0",
     "next": "^16.0.0",
+    "postprocessing": "6.39.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "sharp": "^0.35.6",

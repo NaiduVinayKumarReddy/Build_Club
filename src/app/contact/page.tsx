@@ -9,9 +9,9 @@ import { ContactForm } from "@/components/forms/ContactForm";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Contact — Enter the Workshop",
+  title: "Contact — BUILD CLUB",
   description:
-    "Contact BUILD CLUB for workshops, collaborations, and workbench inquiries.",
+    "Contact BUILD CLUB for workshops, collaborations, and general questions.",
 };
 
 export default function ContactPage() {
@@ -21,23 +21,23 @@ export default function ContactPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="STUDIO DESK"
-          title="Connect with BUILD CLUB"
-          description="Questions about joining, proposing a technical clinic, or collaborating across departments."
+          eyebrow="CONTACT US"
+          title="Get in Touch with BUILD CLUB"
+          description="Questions about joining, proposing a workshop, or collaborating across departments."
         />
 
-        <section className="py-[clamp(48px,7vw,96px)]">
+        <section className="py-[clamp(36px,4.5vw,64px)]">
           <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <div className="flex flex-col gap-5 lg:col-span-5">
               <TiltCard className="p-6" maxTilt={3.5}>
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  ATELIER DESK
+                  WORKSHOP DESK
                 </span>
                 <p className="mt-2 font-display text-xl font-bold text-soft-white">
-                  BUILD CLUB — The Makers&apos; Studio
+                  BUILD CLUB — VIT Bhimavaram
                 </p>
                 <p className="mt-2 text-sm text-titanium [text-wrap:pretty]">
-                  Independent student engineering community for hardware, robotics, software, and experimental fabrication.
+                  Student engineering community for hardware, robotics, software, and hands-on building.
                 </p>
               </TiltCard>
 

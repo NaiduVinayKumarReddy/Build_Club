@@ -94,13 +94,13 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
           <div className="flex items-center gap-2 text-accent-secondary">
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             <span className="font-mono text-xs font-semibold uppercase tracking-widest">
-              SIGNAL RECEIVED // DOSSIER LOGGED
+              APPLICATION SUBMITTED
             </span>
           </div>
           <Sparkles className="h-5 w-5 text-accent" aria-hidden="true" />
         </div>
         <h3 className="font-display text-2xl font-bold text-soft-white">
-          Welcome to the bench queue, {result.application.full_name}.
+          Thanks for applying, {result.application.full_name}.
         </h3>
         <p className="text-sm leading-relaxed text-titanium">
           Your application for the{" "}

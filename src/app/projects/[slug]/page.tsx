@@ -34,14 +34,14 @@ export default async function ProjectDetailPage({
               className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>BACK TO BUILD ARCHIVE</span>
+              <span>BACK TO PROJECTS</span>
             </Link>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <Badge variant="secondary">{project.category}</Badge>
               <Badge variant="highlight">{project.status}</Badge>
               <span className="font-mono text-[10px] tracking-widest text-text-muted">
-                ATELIER ARCHIVE
+                STUDENT PROJECT
               </span>
             </div>
 
@@ -60,7 +60,10 @@ export default async function ProjectDetailPage({
         <section className="py-12 lg:py-16">
           <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="flex flex-col gap-8 lg:col-span-8">
-              <div className="glass-metal hud-corners relative h-72 overflow-hidden rounded-lg sm:h-[470px]">
+              <div
+                data-sensor="scan"
+                className="glass-metal hud-corners relative h-72 overflow-hidden rounded-lg sm:h-[470px]"
+              >
                 <CinematicImage
                   src={project.cover_image}
                   alt={project.title}
@@ -74,7 +77,7 @@ export default async function ProjectDetailPage({
 
               <div>
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  01 {"//"} SYSTEM ARCHITECTURE
+                  01 {"//"} PROJECT OVERVIEW
                 </span>
                 <p className="mt-3 text-base leading-relaxed text-titanium">
                   {project.description}
@@ -84,7 +87,7 @@ export default async function ProjectDetailPage({
               {project.build_notes && (
                 <div className="glass-metal rounded-lg border-accent/35 p-6 text-soft-white shadow-xl">
                   <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent">
-                    BENCH NOTES &amp; ITERATION LOG
+                    BUILD NOTES &amp; LESSONS LEARNED
                   </span>
                   <p className="mt-2 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
                     {project.build_notes}
@@ -95,12 +98,13 @@ export default async function ProjectDetailPage({
               {project.gallery_images.length > 1 && (
                 <div className="flex flex-col gap-3">
                   <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    03 {"//"} PRODUCTION STILLS
+                    03 {"//"} PROJECT PHOTOS
                   </span>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {project.gallery_images.map((img, i) => (
                       <div
                         key={img + i}
+                        data-sensor="scan"
                         className="glass-metal relative h-56 overflow-hidden rounded"
                       >
                         <CinematicImage
@@ -121,7 +125,7 @@ export default async function ProjectDetailPage({
             <aside className="flex flex-col gap-6 lg:col-span-4">
               <div className="glass-metal hud-corners rounded-lg p-6">
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  PRODUCTION CREDITS
+                  PROJECT TEAM
                 </span>
                 <ul className="mt-3 space-y-2 text-sm text-soft-white">
                   {project.contributors.map((c, idx) => (
@@ -140,7 +144,7 @@ export default async function ProjectDetailPage({
 
               <div className="glass-metal hud-corners rounded-lg p-6">
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  HARDWARE &amp; SOFTWARE STACK
+                  TOOLS &amp; TECHNOLOGY
                 </span>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {project.technologies.map((tech) => (

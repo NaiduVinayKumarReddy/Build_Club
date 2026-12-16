@@ -39,11 +39,11 @@ const TRACKS: TrackItem[] = [
     id: "clinics",
     code: "TRK-01",
     title: "Learning Clinics",
-    subtitle: "Peer-Led Technical Foundations",
+    subtitle: "Beginner-Friendly Tech Workshops",
     description:
-      "Hands-on workshops where senior student builders teach schematic capture, microcontroller bring-up, Linux tooling, and modern full-stack engineering directly at the bench.",
+      "Hands-on workshops where senior student builders teach circuit design, microcontrollers, Linux tools, and modern web development right at the workbench.",
     tools: ["KiCad 8", "ESP-IDF", "TypeScript", "Git"],
-    deliverable: "Working breadboard or deployed microservice per clinic",
+    deliverable: "A working breadboard circuit or live web app",
     image: "/images/activity-clinics.webp",
     progress: 88,
     iconName: "grad",
@@ -51,12 +51,12 @@ const TRACKS: TrackItem[] = [
   {
     id: "cycles",
     code: "TRK-02",
-    title: "Studio Build Cycles",
-    subtitle: "Multi-Week Squad Prototypes",
+    title: "Team Build Sprints",
+    subtitle: "4-to-6 Week Group Projects",
     description:
-      "Cross-branch teams commit to 4-to-6 week sprint cycles to design, machine, wire, and test real hardware and software systems from first sketch to campus demo.",
+      "Cross-branch teams commit to 4-to-6 week sprints to design, build, wire, and test real hardware and software systems from first sketch to campus demo.",
     tools: ["ROS2", "Fusion 360", "Next.js", "3D Printing"],
-    deliverable: "Tested physical or software prototype in the Build Archive",
+    deliverable: "Tested hardware or software project for Our Projects",
     image: "/images/activity-cycles.webp",
     progress: 94,
     iconName: "cpu",
@@ -65,11 +65,11 @@ const TRACKS: TrackItem[] = [
     id: "challenges",
     code: "TRK-03",
     title: "Prototype Challenges",
-    subtitle: "24-Hour Build Sprints & Jams",
+    subtitle: "24-Hour Build Jams",
     description:
-      "Time-boxed hardware and code jams challenging student squads to move from problem statement to working live demonstration without relying on slide-only pitches.",
+      "Fast-paced hardware and coding jams challenging student teams to turn a problem statement into a working live demo—no slide-only pitches.",
     tools: ["Oscilloscopes", "Benchtop PSUs", "LoRa", "React"],
-    deliverable: "Live bench demonstration at Demo Floor",
+    deliverable: "Live working demo at the end of the jam",
     image: "/images/activity-challenges.webp",
     progress: 76,
     iconName: "flask",
@@ -78,11 +78,11 @@ const TRACKS: TrackItem[] = [
     id: "openlabs",
     code: "TRK-04",
     title: "Open Lab Sessions",
-    subtitle: "Unstructured Bench & Shader Hours",
+    subtitle: "Open Workbench & Coding Hours",
     description:
-      "Drop-in studio hours for soldering, calibrating sensors, experimenting with Three.js / GLSL shaders, and debugging thorny systems problems with peers.",
+      "Drop-in workshop hours for soldering, calibrating sensors, experimenting with Three.js / GLSL graphics, and debugging tough problems with peers.",
     tools: ["Three.js", "GLSL", "WebSerial", "Hot Air Rework"],
-    deliverable: "Weekly experiment logs and lab bench notes",
+    deliverable: "Weekly experiment notes and working test setups",
     image: "/images/activity-openlab.webp",
     progress: 82,
     iconName: "layers",
@@ -91,11 +91,11 @@ const TRACKS: TrackItem[] = [
     id: "collab",
     code: "TRK-05",
     title: "Collaborative Engineering",
-    subtitle: "Cross-Department Squad Formation",
+    subtitle: "Cross-Department Teams",
     description:
-      "Pairing Mechanical, ECE, EEE, CSE, Civil, and IT students on the same workbench so mechanical assemblies, PCBs, and cloud telemetry evolve as one product.",
+      "Pairing Mechanical, ECE, EEE, CSE, Civil, and IT students on the same workbench so mechanical frames, PCBs, and cloud dashboards work together as one product.",
     tools: ["CAD Assemblies", "CAN/UART", "PostgreSQL", "MQTT"],
-    deliverable: "Unified multidisciplinary system build",
+    deliverable: "Complete multi-branch engineering project",
     image: "/images/activity-collab.webp",
     progress: 90,
     iconName: "users",
@@ -104,11 +104,11 @@ const TRACKS: TrackItem[] = [
     id: "demos",
     code: "TRK-06",
     title: "Technical Demonstrations",
-    subtitle: "Build Log Reviews & Showcases",
+    subtitle: "Project Reviews & Showcases",
     description:
-      "Open studio critiques where builders walk through schematics, BOM costs, failed iterations, and live code before publishing to the Engineering Logbook.",
-    tools: ["Architecture Reviews", "BOM Audits", "Technical Writing"],
-    deliverable: "Published case study & open-source repository",
+      "Open workshop reviews where teams walk through schematics, parts lists, mistakes they fixed, and live code before sharing their build with the club.",
+    tools: ["Design Reviews", "Parts Lists", "Project Docs"],
+    deliverable: "Published project overview & source repository",
     image: "/images/activity-demos.webp",
     progress: 72,
     iconName: "term",
@@ -256,7 +256,7 @@ export function ActivitiesClient({
                 </h3>
               </div>
               <span className="font-mono text-xs text-accent-secondary tabular-nums">
-                STUDIO ENGAGEMENT: {active.progress}%
+                ACTIVITY FOCUS: {active.progress}%
               </span>
             </div>
           </div>
@@ -268,7 +268,7 @@ export function ActivitiesClient({
 
             <div>
               <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase text-text-muted">
-                <span>BENCH CADENCE &amp; COHORT OUTPUT</span>
+                <span>WHAT YOU&apos;LL LEARN</span>
                 <span className="text-accent-secondary tabular-nums">{active.progress}%</span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-obsidian">
@@ -282,7 +282,7 @@ export function ActivitiesClient({
             <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
               <div>
                 <span className="block font-mono text-[10px] uppercase text-text-muted">
-                  TOOLING &amp; STACK
+                  TOOLS &amp; TECHNOLOGY
                 </span>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {active.tools.map((tool) => (
@@ -294,7 +294,7 @@ export function ActivitiesClient({
               </div>
               <div>
                 <span className="block font-mono text-[10px] uppercase text-text-muted">
-                  OUTPUT DELIVERABLE
+                  WHAT YOU BUILD
                 </span>
                 <p className="mt-1.5 text-sm font-medium text-soft-white">
                   {active.deliverable}
@@ -307,7 +307,7 @@ export function ActivitiesClient({
                 href="/events"
                 className="anamorphic-btn inline-flex items-center gap-1.5 rounded bg-accent px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-obsidian hover:bg-accent-hover"
               >
-                <span>BROWSE RELATED SESSIONS</span>
+                <span>VIEW UPCOMING EVENTS</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
               <Link
@@ -325,7 +325,7 @@ export function ActivitiesClient({
       <div className="glass-metal rounded-xl p-6 sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-accent-secondary">
-            <span>WORKSHOP TRACK REEL</span>
+            <span>ALL WORKSHOP ACTIVITIES</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -413,11 +413,11 @@ export function ActivitiesClient({
       </div>
 
       {/* Live Connected Projects & Sessions */}
-      <div className="grid grid-cols-1 gap-6 border-t border-border pt-10 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 border-t border-border pt-8 lg:grid-cols-2">
         <div className="glass-metal hud-corners rounded-lg p-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <span className="font-mono text-xs uppercase text-accent-secondary">
-              ACTIVE PROJECT BUILDS
+              CURRENT PROJECTS
             </span>
             <Link href="/projects" className="font-mono text-xs text-accent hover:underline">
               VIEW ALL →
@@ -445,7 +445,7 @@ export function ActivitiesClient({
         <div className="glass-metal hud-corners rounded-lg p-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <span className="font-mono text-xs uppercase text-accent-secondary">
-              UPCOMING &amp; ONGOING SESSIONS
+              UPCOMING EVENTS
             </span>
             <Link href="/events" className="font-mono text-xs text-accent hover:underline">
               SCHEDULE →

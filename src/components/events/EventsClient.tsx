@@ -10,10 +10,10 @@ import type { ClubEvent, EventLifecycleStatus } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 
 const STATUS_TABS: Array<{ id: "all" | EventLifecycleStatus; label: string }> = [
-  { id: "all", label: "ALL SESSIONS" },
+  { id: "all", label: "ALL EVENTS" },
   { id: "upcoming", label: "UPCOMING" },
   { id: "ongoing", label: "ONGOING" },
-  { id: "past", label: "PAST ARCHIVE" },
+  { id: "past", label: "PAST EVENTS" },
 ];
 
 function EventCountdown({ startsAt }: { startsAt: string | null }) {
@@ -140,7 +140,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search sessions..."
+              placeholder="Search events..."
               aria-label="Search events"
               className="w-full rounded border border-border bg-surface-secondary py-2 pr-3 pl-9 font-mono text-xs text-soft-white placeholder:text-text-muted focus:border-accent-secondary focus:outline-none"
             />
@@ -153,10 +153,10 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
         <div className="glass-metal flex flex-col items-center gap-3 rounded-lg p-12 text-center">
           <CalendarX2 className="h-9 w-9 text-text-muted" aria-hidden="true" />
           <h2 className="font-display text-xl font-bold text-soft-white">
-            No matching sessions in control log
+            No matching events found
           </h2>
           <p className="text-sm text-titanium">
-            Reset your filters or search query to inspect all BUILD CLUB events.
+            Reset your filters or search query to view all BUILD CLUB events.
           </p>
         </div>
       ) : (
@@ -230,7 +230,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
 
                     <div className="glass-metal-subtle mt-1 rounded p-3">
                       <div className="flex items-center justify-between font-mono text-[10px]">
-                        <span className="text-text-muted">WORKBENCH SEATS</span>
+                        <span className="text-text-muted">AVAILABLE SEATS</span>
                         <span className="text-accent-secondary tabular-nums">
                           {ev.registered_count} / {ev.capacity} REGISTERED
                         </span>
@@ -262,7 +262,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                   />
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="truncate font-mono text-[11px] text-text-muted">
-                      TICKET ADMIT {"//"} {ev.venue}
+                      VENUE {"//"} {ev.venue}
                     </span>
                     <Link
                       href={`/events/${ev.slug}${ev.registration_status === "open" || ev.registration_status === "closing_soon" ? "#register" : ""}`}
@@ -271,8 +271,8 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                       <span>
                         {ev.registration_status === "open" ||
                         ev.registration_status === "closing_soon"
-                          ? "RESERVE BENCH SLOT"
-                          : "INSPECT ARCHIVE"}
+                          ? "REGISTER NOW"
+                          : "VIEW DETAILS"}
                       </span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>

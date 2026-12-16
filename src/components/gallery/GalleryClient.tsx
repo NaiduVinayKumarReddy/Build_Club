@@ -69,7 +69,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                     : "glass-metal-subtle text-titanium hover:text-soft-white"
                 )}
               >
-                {cat === "all" ? "ALL FRAMES" : cat}
+                {cat === "all" ? "ALL PHOTOS" : cat}
               </button>
             );
           })}
@@ -80,10 +80,10 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
         <div className="glass-metal flex flex-col items-center gap-3 rounded-lg p-12 text-center">
           <ImageOff className="h-9 w-9 text-text-muted" aria-hidden="true" />
           <h2 className="font-display text-xl font-bold text-soft-white">
-            No visual artifacts in this category
+            No photos in this category
           </h2>
           <p className="text-sm text-titanium">
-            Switch to ALL FRAMES or upload media from the Admin Gallery workspace.
+            Switch to ALL PHOTOS to view everything in the gallery.
           </p>
         </div>
       ) : (

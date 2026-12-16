@@ -17,12 +17,11 @@ const PRIMARY_NAV = [
   { href: "/projects", label: "PROJECTS" },
   { href: "/team", label: "TEAM" },
   { href: "/gallery", label: "GALLERY" },
-  { href: "/journal", label: "JOURNAL" },
 ];
 
 const EXTRA_MOBILE_NAV = [
-  { href: "/announcements", label: "ANNOUNCEMENTS" },
   { href: "/contact", label: "CONTACT" },
+  { href: "/announcements", label: "ANNOUNCEMENTS" },
 ];
 
 export function SiteHeader() {

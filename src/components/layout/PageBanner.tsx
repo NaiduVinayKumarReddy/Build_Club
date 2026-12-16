@@ -16,7 +16,7 @@ export function PageBanner({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="atelier-grid relative overflow-hidden border-b border-border bg-surface-secondary/75 py-[clamp(48px,7vw,96px)]">
+    <section className="atelier-grid relative overflow-hidden border-b border-border bg-surface-secondary/75 py-[clamp(36px,4.5vw,64px)]">
       {/* Subtle Copper Rim Atmospheric Glow */}
       <div
         aria-hidden="true"

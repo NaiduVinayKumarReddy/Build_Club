@@ -8,7 +8,7 @@ export function TiltCard({
   children,
   className,
   maxTilt = 6,
-  glare = true,
+  glare = false,
   hudCorners = true,
 }: {
   children: React.ReactNode;
@@ -17,10 +17,11 @@ export function TiltCard({
   glare?: boolean;
   hudCorners?: boolean;
 }) {
+  void glare;
   const { reduceEffects } = useCinematic();
   const cardRef = useRef<HTMLDivElement>(null);
   const [transform, setTransform] = useState("perspective(900px) rotateX(0deg) rotateY(0deg)");
-  const [glarePos, setGlarePos] = useState({ x: 50, y: 50, active: false });
+  const [active, setActive] = useState(false);
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduceEffects || e.pointerType === "touch") return;
@@ -34,22 +35,23 @@ export function TiltCard({
     setTransform(
       `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(2px)`
     );
-    setGlarePos({ x: px * 100, y: py * 100, active: true });
+    if (!active) setActive(true);
   };
 
   const handleLeave = () => {
     setTransform("perspective(900px) rotateX(0deg) rotateY(0deg) translateZ(0px)");
-    setGlarePos((prev) => ({ ...prev, active: false }));
+    setActive(false);
   };
 
   return (
     <div
       ref={cardRef}
+      data-sensor="3d"
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
       style={{
         transform: reduceEffects ? undefined : transform,
-        transition: glarePos.active
+        transition: active
           ? "transform 90ms ease-out"
           : "transform 450ms cubic-bezier(0.16, 1, 0.3, 1)",
       }}
@@ -59,16 +61,6 @@ export function TiltCard({
         className
       )}
     >
-      {glare && !reduceEffects && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
-          style={{
-            opacity: glarePos.active ? 1 : 0,
-            background: `radial-gradient(280px circle at ${glarePos.x}% ${glarePos.y}%, rgba(255, 138, 76, 0.16), rgba(198, 242, 78, 0.05) 38%, transparent 72%)`,
-          }}
-        />
-      )}
       {children}
     </div>
   );

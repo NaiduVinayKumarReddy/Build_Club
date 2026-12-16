@@ -64,7 +64,7 @@ export function ContactForm() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-mono text-xs font-bold tracking-widest text-accent-secondary">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>SIGNAL RECEIVED // TRANSMISSION LOGGED</span>
+              <span>MESSAGE SENT</span>
             </div>
             <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
           </div>

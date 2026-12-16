@@ -8,9 +8,9 @@ import { getPublishedProjects } from "@/lib/data/repository";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Projects — The Build Archive",
+  title: "Projects — Our Projects",
   description:
-    "Curated archive of student hardware, robotics, IoT, creative technology, and software systems built at BUILD CLUB.",
+    "Student hardware, robotics, IoT, creative technology, and software projects built at BUILD CLUB.",
 };
 
 export default async function ProjectsPage() {
@@ -22,12 +22,12 @@ export default async function ProjectsPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="BUILD ARCHIVE"
-          title="Hardware, Robotics &amp; Software Shipped on Campus."
-          description="Every artifact documented here was conceived, wired, programmed, and tested inside BUILD CLUB."
+          eyebrow="OUR PROJECTS"
+          title="Hardware, Robotics &amp; Software Built on Campus."
+          description="Every project here was designed, wired, programmed, and tested by students inside BUILD CLUB."
         />
 
-        <section className="py-[clamp(48px,7vw,96px)]">
+        <section className="py-[clamp(36px,4.5vw,64px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             <ProjectsClient projects={projects} />
           </div>

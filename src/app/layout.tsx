@@ -34,13 +34,13 @@ export const metadata: Metadata = {
     template: "%s | BUILD CLUB — VIT Bhimavaram",
   },
   description:
-    "BUILD BEYOND THE BLUEPRINT. Student engineering atelier at Vishnu Institute of Technology, Bhimavaram — hardware, electronics, robotics, software, and experimental fabrication.",
+    "BUILD BEYOND THE BLUEPRINT. Student engineering workshop at Vishnu Institute of Technology, Bhimavaram — hardware, electronics, robotics, software, and hands-on building.",
   keywords: [
     "BUILD CLUB",
     "Vishnu Institute of Technology",
     "Bhimavaram",
     "The Forge Film",
-    "Engineering Atelier",
+    "Engineering Workshop",
     "Hardware",
     "Robotics",
     "Software",
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "BUILD CLUB — The Forge Film | Vishnu Institute of Technology",
     description:
-      "Ideas don't build themselves. We do. Hardware, robotics, software, and experimental engineering at VIT Bhimavaram.",
+      "Ideas don't build themselves. We do. Hardware, robotics, software, and hands-on engineering at VIT Bhimavaram.",
     images: [{ url: "/images/og-forge-film.webp", width: 1280, height: 720 }],
     type: "website",
   },
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "BUILD CLUB — The Forge Film | VIT Bhimavaram",
     description:
-      "Student engineering atelier at Vishnu Institute of Technology, Bhimavaram.",
+      "Student engineering workshop at Vishnu Institute of Technology, Bhimavaram.",
     images: ["/images/og-forge-film.webp"],
   },
 };

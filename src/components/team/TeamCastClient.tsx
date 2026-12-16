@@ -20,10 +20,10 @@ import { cn } from "@/lib/utilities/cn";
 type FilterGroup = "all" | "faculty" | "leadership" | "executive";
 
 const HIERARCHY_TABS: Array<{ id: FilterGroup; label: string }> = [
-  { id: "all", label: "ALL CAST" },
-  { id: "faculty", label: "INSTITUTIONAL ADVISOR" },
-  { id: "leadership", label: "CORE LEADS" },
-  { id: "executive", label: "BUILDERS & EXEC" },
+  { id: "all", label: "ALL MEMBERS" },
+  { id: "faculty", label: "FACULTY ADVISOR" },
+  { id: "leadership", label: "CLUB LEADS" },
+  { id: "executive", label: "DOMAIN LEADS" },
 ];
 
 const GROUP_SECTIONS: Array<{
@@ -31,10 +31,10 @@ const GROUP_SECTIONS: Array<{
   eyebrow: string;
   title: string;
 }> = [
-  { type: "faculty", eyebrow: "INSTITUTIONAL ADVISOR", title: "Faculty Coordinator" },
-  { type: "leadership", eyebrow: "CORE LEADS", title: "Atelier Leads" },
+  { type: "faculty", eyebrow: "FACULTY ADVISOR", title: "Faculty Coordinator" },
+  { type: "leadership", eyebrow: "CLUB LEADS", title: "Club Leads" },
   { type: "executive", eyebrow: "TECHNICAL & DESIGN LEADS", title: "Domain Leads" },
-  { type: "working_group", eyebrow: "BUILDERS & OPS", title: "Operations & Mentors" },
+  { type: "working_group", eyebrow: "OPERATIONS & MENTORS", title: "Operations & Mentors" },
 ];
 
 const emptySubscribe = () => () => {};
@@ -150,7 +150,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
   if (!focused) return null;
 
   return (
-    <div className="flex flex-col gap-16">
+    <div className="flex flex-col gap-10">
       {/* Hierarchy Filter Chips */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Team hierarchy filter">
@@ -185,11 +185,12 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
         <div className="hidden md:block">
           <div
             data-cursor="DRAG"
+            data-sensor="3d"
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
             onWheel={onWheelStep}
-            className="glass-metal relative flex flex-col justify-between overflow-hidden rounded-xl pt-8 pb-6"
-            style={{ minHeight: "clamp(700px, 84vh, 900px)" }}
+            className="glass-metal relative flex flex-col justify-between overflow-hidden rounded-xl pt-6 pb-5"
+            style={{ minHeight: "clamp(620px, 76vh, 760px)" }}
           >
             {/* Spotlight Cone Beam */}
             <div
@@ -234,7 +235,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
               style={{ perspective: "1450px" }}
             >
               <div
-                className="relative h-[620px] w-full"
+                className="relative h-[540px] w-full"
                 style={{ transformStyle: "preserve-3d" }}
               >
                 {visibleMembers.map((member, idx) => {
@@ -279,7 +280,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                         pointerEvents: isVisible ? "auto" : "none",
                       }}
                       className={cn(
-                        "glass-metal flex min-h-[500px] w-[330px] flex-col justify-between rounded-xl p-6 xl:min-h-[580px] xl:w-[420px] xl:p-7",
+                        "glass-metal flex min-h-[470px] w-[330px] flex-col justify-between rounded-xl p-6 xl:min-h-[510px] xl:w-[420px] xl:p-7",
                         isFocused
                           ? "border-accent shadow-[0_24px_60px_-14px_rgba(224,101,47,0.42)]"
                           : "cursor-pointer border-border hover:border-accent-secondary"
@@ -504,7 +505,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
       </div>
 
       {/* CAST POSTER DIRECTORY SECTIONS (distinct spotlight angle per card) */}
-      <div className="cv-auto flex flex-col gap-14">
+      <div className="cv-auto flex flex-col gap-10">
         {GROUP_SECTIONS.map((group) => {
           const groupMembers = members.filter((m) => m.group_type === group.type);
           if (groupMembers.length === 0) return null;

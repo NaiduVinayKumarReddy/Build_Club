@@ -37,7 +37,7 @@ export default async function EventDetailPage({
               className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>RETURN TO EVENT CONTROL ROOM</span>
+              <span>BACK TO EVENTS</span>
             </Link>
 
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -115,7 +115,7 @@ export default async function EventDetailPage({
             <div className="flex flex-col gap-8 lg:col-span-7">
               <div>
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  01 // SESSION BRIEFING
+                  01 // ABOUT THIS EVENT
                 </span>
                 <p className="mt-3 text-base leading-relaxed text-titanium">
                   {event.description}
@@ -125,7 +125,7 @@ export default async function EventDetailPage({
               {event.schedule.length > 0 && (
                 <div>
                   <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    02 // RUN SHEET &amp; SCHEDULE
+                    02 // EVENT SCHEDULE
                   </span>
                   <div className="mt-3 flex flex-col gap-3">
                     {event.schedule.map((slot) => (
@@ -151,7 +151,7 @@ export default async function EventDetailPage({
               {event.requirements.length > 0 && (
                 <div>
                   <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    03 // BENCH PREREQUISITES
+                    03 // WHAT TO BRING &amp; ELIGIBILITY
                   </span>
                   <p className="mt-2 text-sm font-medium text-soft-white">
                     Eligibility: {event.eligibility}
@@ -169,7 +169,7 @@ export default async function EventDetailPage({
               <div className="sticky top-24 flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
                 <div>
                   <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    RESERVE WORKBENCH SLOT
+                    REGISTER NOW
                   </span>
                   <h2 className="mt-1 font-display text-2xl font-bold text-soft-white">
                     Event Registration

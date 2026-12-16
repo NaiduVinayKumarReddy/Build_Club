@@ -11,43 +11,43 @@ const CYCLE_STEPS = [
   {
     step: "01",
     label: "IDEA",
-    note: "Spot a friction point or wild hardware hypothesis inside the lab.",
+    note: "Spot a real problem or hardware idea worth exploring in the workshop.",
     image: "/images/about-blueprint-sketch.webp",
   },
   {
     step: "02",
     label: "DESIGN",
-    note: "Draft KiCad schematics, CAD tolerances, and mechanical boundaries.",
+    note: "Draft KiCad schematics, CAD models, and mechanical dimensions.",
     image: "/images/journal-hero-logbook.webp",
   },
   {
     step: "03",
     label: "PROTOTYPE",
-    note: "Mill brackets, solder boards, and wire the first physical loop.",
+    note: "Cut parts, solder boards, and wire the first working prototype.",
     image: "/images/about-cnc-laser.webp",
   },
   {
     step: "04",
     label: "TEST",
-    note: "Run oscilloscope checks, thermal load traces, and field telemetry.",
+    note: "Run oscilloscope checks, load tests, and sensor readings.",
     image: "/images/about-testing-rig.webp",
   },
   {
     step: "05",
     label: "BREAK",
-    note: "Push real-world limits and find where assumptions crack.",
+    note: "Push real-world limits to find out where things fail.",
     image: "/images/macro-soldering.webp",
   },
   {
     step: "06",
     label: "IMPROVE",
-    note: "Revise PCB copper planes, tolerances, and embedded safety loops.",
+    note: "Fix PCB layouts, mechanical fits, and embedded code.",
     image: "/images/macro-esp32.webp",
   },
   {
     step: "07",
     label: "BUILD",
-    note: "Ship verified systems and publish every lesson cleanly.",
+    note: "Finish working systems and share what you learned.",
     image: "/images/activity-demos.webp",
   },
 ];
@@ -102,16 +102,16 @@ export function BuildCycleTimeline() {
   return (
     <section
       ref={wrapperRef}
-      className="relative overflow-hidden border-y border-border bg-[#0E1312] py-[clamp(48px,7vw,96px)]"
+      className="relative overflow-hidden border-y border-border bg-[#0E1312] py-[clamp(40px,5vw,68px)]"
     >
       <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-              THE KINETIC BUILD CYCLE
+              HOW WE BUILD
             </span>
             <h2 className="mt-2 font-display text-[clamp(30px,4vw,52px)] font-bold leading-[1.02] tracking-tight text-soft-white [text-wrap:balance]">
-              From spark to shipped machine in seven steps.
+              From first idea to finished project in seven steps.
             </h2>
           </div>
 

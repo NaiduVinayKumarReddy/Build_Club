@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Activities — The Engineering Workshop",
   description:
-    "Interactive technical exhibition of BUILD CLUB learning clinics, studio build cycles, prototype challenges, and open lab sessions.",
+    "Explore BUILD CLUB hands-on workshops, team build sprints, prototype jams, and open lab hours.",
 };
 
 export default async function ActivitiesPage() {
@@ -25,12 +25,12 @@ export default async function ActivitiesPage() {
 
       <main className="flex-1">
           <PageBanner
-          eyebrow="THE ENGINEERING WORKSHOP"
+          eyebrow="OUR WORKSHOP"
           title="Six active tracks inside the engineering workshop."
-          description="Select any workshop discipline below to inspect its tooling, bench cadence, output deliverables, and connected student builds."
+          description="Select any track below to see the tools we use, what you'll learn, and active student projects."
         />
 
-        <section className="py-12 lg:py-16">
+        <section className="py-10 lg:py-12">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <ActivitiesClient projects={projects} events={events} />
           </div>

@@ -58,7 +58,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                     : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
                 )}
               >
-                {cat === "all" ? "ALL BUILDS" : cat}
+                {cat === "all" ? "ALL PROJECTS" : cat}
               </button>
             );
           })}
@@ -73,7 +73,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter by stack or rig..."
+            placeholder="Search by tool or technology..."
             aria-label="Search projects"
             className="w-full rounded border border-border bg-surface-secondary py-2 pr-3 pl-9 font-mono text-xs text-soft-white placeholder:text-text-muted focus:border-accent-secondary focus:outline-none"
           />
@@ -84,10 +84,10 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
         <div className="glass-metal flex flex-col items-center gap-3 rounded-lg p-12 text-center">
           <FolderGit2 className="h-9 w-9 text-text-muted" aria-hidden="true" />
           <h2 className="font-display text-xl font-bold text-soft-white">
-            No matching builds in archive
+            No matching projects found
           </h2>
           <p className="text-sm text-titanium">
-            Reset category or search filters to view all student prototypes.
+            Reset category or search filters to view all student projects.
           </p>
         </div>
       ) : (
@@ -112,7 +112,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                   <Badge variant="highlight">{flagship.status}</Badge>
                 </div>
                 <div className="absolute bottom-4 left-4 hidden font-mono text-[10px] tracking-widest text-titanium/90 sm:block">
-                  ATELIER ARCHIVE // BUILD LOG VERIFIED
+                  BUILD CLUB // VERIFIED STUDENT PROJECT
                 </div>
               </Link>
 
@@ -130,7 +130,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
 
                   <div className="glass-metal-subtle mt-2 rounded p-3.5">
                     <span className="block font-mono text-[10px] uppercase text-text-muted">
-                      TECHNICAL STACK
+                      TOOLS &amp; TECHNOLOGY
                     </span>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {flagship.technologies.map((tech) => (
@@ -150,7 +150,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                     href={`/projects/${flagship.slug}`}
                     className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-accent-secondary hover:text-accent"
                   >
-                    <span>READ BUILD LOG</span>
+                    <span>VIEW PROJECT DETAILS</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -214,7 +214,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                       href={`/projects/${proj.slug}`}
                       className="shrink-0 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
                     >
-                      INSPECT →
+                      VIEW DETAILS →
                     </Link>
                   </div>
                 </TiltCard>

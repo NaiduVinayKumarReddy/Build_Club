@@ -227,8 +227,279 @@
 
 /* REDUCE FX Mode */
 .reduce-effects .film-grain-layer,
-.reduce-effects .anamorphic-btn::after {
+.reduce-effects .anamorphic-btn::after,
+.reduce-effects .sensor-cursor-root {
   display: none !important;
+}
+
+/* =========================================================
+   ROBOTICS / IOT SENSOR CURSOR (Compact, Precision, Zero-Lag)
+   ========================================================= */
+.sensor-cursor-root {
+  transition: opacity 140ms ease;
+  will-change: transform;
+}
+
+.sensor-reticle {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%) rotate(var(--sensor-tilt, 0deg)) scale(1);
+  transition:
+    width 160ms var(--ease-cinema),
+    height 160ms var(--ease-cinema),
+    transform 110ms var(--ease-cinema);
+}
+
+.sensor-reticle[data-pressed="true"] {
+  transform: translate(-50%, -50%) rotate(var(--sensor-tilt, 0deg)) scale(0.76);
+}
+
+.sensor-core-point {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: #FF8A4C;
+  box-shadow: 0 0 6px rgba(255, 138, 76, 0.75);
+  transform: translate(-50%, -50%);
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+/* Four compact mechanical corner brackets */
+.sensor-bracket {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-color: rgba(45, 212, 191, 0.58);
+  border-style: solid;
+  border-width: 0;
+  transition: border-color 150ms ease, width 150ms ease, height 150ms ease;
+}
+.sensor-bracket-tl {
+  top: 0;
+  left: 0;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+.sensor-bracket-tr {
+  top: 0;
+  right: 0;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+.sensor-bracket-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+.sensor-bracket-br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+/* Four subtle directional markers (N / S / E / W) */
+.sensor-tick {
+  position: absolute;
+  background: rgba(183, 192, 186, 0.45);
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.sensor-tick-n {
+  top: -2px;
+  left: 50%;
+  width: 1px;
+  height: 3px;
+  transform: translateX(-50%);
+}
+.sensor-tick-s {
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  height: 3px;
+  transform: translateX(-50%);
+}
+.sensor-tick-e {
+  right: -2px;
+  top: 50%;
+  width: 3px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+.sensor-tick-w {
+  left: -2px;
+  top: 50%;
+  width: 3px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+/* Tiny teal & orange status LEDs */
+.sensor-led {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 9999px;
+  transition: transform 150ms ease, opacity 150ms ease, box-shadow 150ms ease;
+}
+.sensor-led-teal {
+  top: 2px;
+  right: 2px;
+  background: #2DD4BF;
+  opacity: 0.72;
+}
+.sensor-led-orange {
+  bottom: 2px;
+  left: 2px;
+  background: #E0652F;
+  opacity: 0.72;
+}
+
+/* Very subtle scanning beam */
+.sensor-scan-beam {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 2px;
+  height: 1px;
+  opacity: 0.16;
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.85), rgba(255, 138, 76, 0.65), transparent);
+  animation: sensorBeamSweep 2.6s ease-in-out infinite;
+}
+
+/* Button hover: small orange activation pulse */
+.sensor-cursor-root[data-sensor-state="button"] .sensor-reticle {
+  width: 22px;
+  height: 22px;
+  animation: sensorOrangePulse 1s ease-in-out infinite;
+}
+.sensor-cursor-root[data-sensor-state="button"] .sensor-bracket {
+  border-color: rgba(255, 138, 76, 0.92);
+}
+.sensor-cursor-root[data-sensor-state="button"] .sensor-led-orange {
+  opacity: 1;
+  transform: scale(1.25);
+  box-shadow: 0 0 6px rgba(255, 138, 76, 0.9);
+}
+.sensor-cursor-root[data-sensor-state="button"] .sensor-tick {
+  background: rgba(255, 138, 76, 0.72);
+}
+
+/* Navigation links: subtle teal focus indicator */
+.sensor-cursor-root[data-sensor-state="nav"] .sensor-reticle {
+  width: 26px;
+  height: 26px;
+}
+.sensor-cursor-root[data-sensor-state="nav"] .sensor-bracket {
+  width: 6px;
+  height: 6px;
+  border-color: rgba(45, 212, 191, 0.88);
+}
+.sensor-cursor-root[data-sensor-state="nav"] .sensor-core-point {
+  background: #2DD4BF;
+  box-shadow: 0 0 6px rgba(45, 212, 191, 0.8);
+}
+.sensor-cursor-root[data-sensor-state="nav"] .sensor-led-teal {
+  opacity: 1;
+  transform: scale(1.25);
+  box-shadow: 0 0 6px rgba(45, 212, 191, 0.85);
+}
+
+/* Project & Gallery images: scanning animation */
+.sensor-cursor-root[data-sensor-state="scan"] .sensor-reticle {
+  width: 32px;
+  height: 32px;
+}
+.sensor-cursor-root[data-sensor-state="scan"] .sensor-bracket {
+  width: 7px;
+  height: 7px;
+  border-color: rgba(45, 212, 191, 0.9);
+}
+.sensor-cursor-root[data-sensor-state="scan"] .sensor-bracket-tr,
+.sensor-cursor-root[data-sensor-state="scan"] .sensor-bracket-bl {
+  border-color: rgba(224, 101, 47, 0.9);
+}
+.sensor-cursor-root[data-sensor-state="scan"] .sensor-scan-beam {
+  opacity: 0.88;
+  height: 1.5px;
+  animation: sensorBeamScan 1.15s ease-in-out infinite;
+}
+
+/* 3D objects: subtle interactive axis response */
+.sensor-cursor-root[data-sensor-state="3d"] .sensor-reticle {
+  width: 28px;
+  height: 28px;
+}
+.sensor-cursor-root[data-sensor-state="3d"] .sensor-tick {
+  background: rgba(45, 212, 191, 0.72);
+}
+.sensor-cursor-root[data-sensor-state="3d"] .sensor-bracket-tl,
+.sensor-cursor-root[data-sensor-state="3d"] .sensor-bracket-br {
+  border-color: rgba(255, 138, 76, 0.85);
+}
+
+/* Click electronic ripple */
+.sensor-click-ripple {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid rgba(45, 212, 191, 0.85);
+  transform: translate(-50%, -50%) scale(0.75);
+  animation: sensorRipple 280ms var(--ease-cinema) forwards;
+}
+.sensor-click-ripple[data-mode="button"] {
+  border-color: rgba(255, 138, 76, 0.92);
+}
+
+@keyframes sensorBeamSweep {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.1;
+  }
+  50% {
+    transform: translateY(18px);
+    opacity: 0.24;
+  }
+}
+
+@keyframes sensorBeamScan {
+  0% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(26px);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+}
+
+@keyframes sensorOrangePulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px rgba(224, 101, 47, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(255, 138, 76, 0.7));
+  }
+}
+
+@keyframes sensorRipple {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,9 +10,9 @@ import { getClubSettings } from "@/lib/data/repository";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Join Us — Enter the Workshop",
+  title: "Join Us — BUILD CLUB",
   description:
-    "Apply to join BUILD CLUB — The Makers' Studio.",
+    "Apply to join BUILD CLUB at Vishnu Institute of Technology.",
 };
 
 export default async function JoinPage() {
@@ -27,12 +27,12 @@ export default async function JoinPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="MEMBERSHIP"
-          title="Step onto the workshop floor."
-          description="Open to students across every engineering branch and year. Curiosity and willingness to build matter more than prior awards."
+          eyebrow="JOIN US"
+          title="Join the BUILD CLUB Workshop."
+          description="Open to students from every branch and year. Curiosity and willingness to build matter more than prior experience."
         />
 
-        <section className="relative overflow-hidden py-[clamp(48px,7vw,96px)]">
+        <section className="relative overflow-hidden py-[clamp(36px,4.5vw,64px)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-20">
             <CinematicImage
               src="/images/og-forge-film.webp"
@@ -77,7 +77,7 @@ export default async function JoinPage() {
             <div className="glass-metal hud-corners rounded-lg p-6 sm:p-8 lg:col-span-8">
               <div className="mb-6 border-b border-border pb-4">
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  APPLICATION DOSSIER
+                  JOIN BUILD CLUB
                 </span>
                 <h2 className="mt-1 font-display text-2xl font-bold text-soft-white">
                   Membership Application

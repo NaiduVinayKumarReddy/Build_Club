@@ -305,7 +305,7 @@ export function HammerStrikeHero({
       >
         <div className="flex max-w-2xl flex-col items-start">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent-secondary">
-            ATELIER // THE FORGE STRIKE
+            WORKSHOP // BUILD CLUB
           </p>
 
           <h1 className="mt-3 font-display text-[clamp(44px,6.8vw,108px)] font-bold leading-[0.94] tracking-[-0.04em] text-soft-white [text-wrap:balance]">

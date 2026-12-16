@@ -20,7 +20,6 @@ import { ImageMaskReveal, Reveal } from "@/components/motion/Reveal";
 import { Badge } from "@/components/ui/Badge";
 import {
   getPublishedAnnouncements,
-  getPublishedBlogPosts,
   getPublishedEvents,
   getPublishedGallery,
   getPublishedProjects,
@@ -31,41 +30,41 @@ export const revalidate = 30;
 
 const DISCIPLINES = [
   {
-    code: "DISCIPLINE · HARDWARE & CODE",
+    code: "TRACK · HARDWARE & CODE",
     title: "LEARN",
     description:
-      "Discover practical engineering skills—embedded C++, KiCad PCB routing, Linux, CAD, and full-stack web architecture.",
-    footer: "CLINICS · PEER MENTORSHIP",
+      "Learn practical engineering skills—embedded C++, KiCad PCB design, Linux, CAD, and full-stack web development.",
+    footer: "WORKSHOPS · PEER MENTORSHIP",
     image: "/images/macro-soldering.webp",
     Icon: Terminal,
     accentColor: "text-accent-secondary",
   },
   {
-    code: "DISCIPLINE · FABRICATION",
+    code: "TRACK · PROTOTYPING",
     title: "BUILD",
     description:
-      "Turn concepts into working prototypes—autonomous rovers, LoRa weather meshes, custom enclosures, and campus software.",
+      "Turn ideas into working prototypes—autonomous rovers, LoRa weather nodes, custom enclosures, and campus software.",
     footer: "HARDWARE · FIRMWARE · CODE",
     image: "/images/macro-esp32.webp",
     Icon: Cpu,
     accentColor: "text-accent",
   },
   {
-    code: "DISCIPLINE · VALIDATION",
+    code: "TRACK · TESTING",
     title: "EXPERIMENT",
     description:
-      "Test, fail, improve and repeat. A safe studio bench to stress-test ideas, debug failures, and publish build logs.",
-    footer: "BENCHTESTING · SHADERS · SENSORS",
+      "Test, fail, improve, and try again. A hands-on space to stress-test ideas, debug issues, and share what works.",
+    footer: "TESTING · GRAPHICS · SENSORS",
     image: "/images/activity-challenges.webp",
     Icon: FlaskConical,
     accentColor: "text-accent-secondary",
   },
   {
-    code: "DISCIPLINE · TEAMS",
+    code: "TRACK · TEAMWORK",
     title: "COLLABORATE",
     description:
-      "Build with people from different branches—pairing CSE, ECE, EEE, Mechanical, Civil, and IT students on unified teams.",
-    footer: "CROSS-BRANCH SQUADS",
+      "Build with students from different branches—pairing CSE, ECE, EEE, Mechanical, Civil, and IT on shared teams.",
+    footer: "CROSS-BRANCH TEAMS",
     image: "/images/activity-collab.webp",
     Icon: Users,
     accentColor: "text-accent",
@@ -73,12 +72,11 @@ const DISCIPLINES = [
 ];
 
 export default async function HomePage() {
-  const [events, projects, team, gallery, posts, announcements] = await Promise.all([
+  const [events, projects, team, gallery, announcements] = await Promise.all([
     getPublishedEvents(),
     getPublishedProjects(),
     getPublishedTeam(),
     getPublishedGallery(),
-    getPublishedBlogPosts(),
     getPublishedAnnouncements(),
   ]);
 
@@ -93,7 +91,6 @@ export default async function HomePage() {
     .slice(0, 2);
   const previewTeam = team.slice(0, 4);
   const previewGallery = gallery.slice(0, 3);
-  const latestPosts = posts.slice(0, 2);
   const latestNotice = announcements[0] ?? null;
 
   return (
@@ -108,27 +105,27 @@ export default async function HomePage() {
         <AtelierMarqueeStrip />
 
         {/* WHAT WE DO — FOUR UNIFIED CINEMATIC MACRO DISCIPLINES */}
-        <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-[clamp(56px,9vw,120px)]">
-          <div className="mx-auto flex max-w-[1360px] flex-col gap-12 px-[clamp(16px,4vw,48px)]">
+        <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-[clamp(44px,5.5vw,76px)]">
+          <div className="mx-auto flex max-w-[1360px] flex-col gap-9 px-[clamp(16px,4vw,48px)]">
             <Reveal className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
               <div className="lg:col-span-7">
                 <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
                   WHAT WE DO
                 </span>
                 <h2 className="mt-2 font-display text-[clamp(32px,4.5vw,64px)] font-bold leading-[1.04] tracking-tight text-soft-white [text-wrap:balance]">
-                  Four disciplines inside one student fabrication studio.
+                  Four ways we learn and build together.
                 </h2>
               </div>
               <div className="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end lg:text-right">
                 <p className="text-[clamp(15px,1.1vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
-                  From peer-led soldering clinics to full-stack telemetry systems, every track
-                  exists to move ideas off the whiteboard and onto the test bench.
+                  From hands-on soldering workshops to full hardware and software systems,
+                  every activity helps you turn ideas into real working projects.
                 </p>
                 <Link
                   href="/activities"
                   className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
                 >
-                  <span>Inspect full activity reel</span>
+                  <span>Explore all activities</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -192,23 +189,23 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* FEATURED ENGINEERING PROTOTYPES */}
-        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/75 py-[clamp(56px,9vw,120px)]">
-          <div className="mx-auto flex max-w-[1360px] flex-col gap-10 px-[clamp(16px,4vw,48px)]">
+        {/* FEATURED STUDENT PROJECTS */}
+        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/75 py-[clamp(44px,5.5vw,76px)]">
+          <div className="mx-auto flex max-w-[1360px] flex-col gap-8 px-[clamp(16px,4vw,48px)]">
             <Reveal className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-                  BUILD ARCHIVE
+                  OUR PROJECTS
                 </span>
                 <h2 className="mt-2 font-display text-[clamp(32px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
-                  Featured Engineering Prototypes
+                  Featured Student Projects
                 </h2>
               </div>
               <Link
                 href="/projects"
                 className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent hover:text-accent-hover"
               >
-                <span>Open complete archive</span>
+                <span>View all projects</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Reveal>
@@ -297,7 +294,7 @@ export default async function HomePage() {
                           </p>
                         </div>
                         <span className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] text-accent-secondary">
-                          Inspect engineering specs →
+                          View Project Details →
                         </span>
                       </div>
                     </TiltCard>
@@ -308,24 +305,24 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* UPCOMING ON THE BUILD FLOOR */}
+        {/* UPCOMING EVENTS */}
         {featuredEvent && (
-          <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-[clamp(56px,9vw,120px)]">
+          <section className="cv-auto relative z-10 border-b border-border bg-obsidian py-[clamp(44px,5.5vw,76px)]">
             <Reveal className="mx-auto flex max-w-[1360px] flex-col gap-8 px-[clamp(16px,4vw,48px)]">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-                    EVENTS SCHEDULE
+                    EVENTS
                   </span>
                   <h2 className="mt-2 font-display text-[clamp(32px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
-                    Next on the Build Floor
+                    Upcoming Events
                   </h2>
                 </div>
                 <Link
                   href="/events"
                   className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
                 >
-                  <span>Browse all sessions</span>
+                  <span>View all events</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -369,7 +366,7 @@ export default async function HomePage() {
 
                     <div className="glass-metal-subtle rounded p-4">
                       <div className="flex items-center justify-between font-mono text-[11px]">
-                        <span className="text-titanium">BENCH CAPACITY TELEMETRY</span>
+                        <span className="text-titanium">AVAILABLE SEATS</span>
                         <span className="text-accent-secondary tabular-nums">
                           {featuredEvent.registered_count} / {featuredEvent.capacity} SEATS
                         </span>
@@ -416,13 +413,13 @@ export default async function HomePage() {
                       href={`/events/${featuredEvent.slug}#register`}
                       className="anamorphic-btn inline-flex items-center justify-center rounded bg-accent px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-obsidian hover:bg-accent-hover"
                     >
-                      RESERVE BENCH SLOT
+                      REGISTER NOW
                     </Link>
                     <Link
                       href={`/events/${featuredEvent.slug}`}
                       className="glass-metal-subtle inline-flex items-center justify-center rounded px-6 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-soft-white hover:border-accent-secondary"
                     >
-                      INSPECT SCHEDULE
+                      VIEW DETAILS
                     </Link>
                   </div>
                 </div>
@@ -431,27 +428,28 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* STUDIO BENCH, CAST & JOURNAL PREVIEW */}
-        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/60 py-[clamp(56px,9vw,120px)]">
+        {/* WORKSHOP, TEAM, GALLERY & ANNOUNCEMENTS PREVIEW */}
+        <section className="cv-auto relative z-10 border-b border-border bg-surface-secondary/60 py-[clamp(44px,5.5vw,76px)]">
           <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-8 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <Reveal className="lg:col-span-5">
               <TiltCard className="flex h-full flex-col justify-between gap-6 p-6">
                 <div className="flex flex-col gap-4">
                   <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-                    THE MAKERS&apos; BENCH
+                    THE WORKSHOP
                   </span>
                   <h2 className="font-display text-2xl font-bold tracking-tight text-soft-white sm:text-3xl [text-wrap:balance]">
-                    Hardware benches, open fabrication rigs, and student-led peer sprints.
+                    Shared workbenches, tools, and student-led build sessions.
                   </h2>
                   <p className="text-sm leading-relaxed text-titanium [text-wrap:pretty]">
-                    Open to learners and makers across every engineering discipline—bridging classroom theory with soldering irons, CAD benches, and real deployments.
+                    Open to students from every engineering branch—connecting classroom
+                    concepts with soldering irons, CAD, and real software and hardware projects.
                   </p>
                 </div>
 
                 <div className="relative h-56 overflow-hidden rounded border border-border">
                   <CinematicImage
                     src="/images/campus-studio.webp"
-                    alt="Students collaborating inside the engineering studio"
+                    alt="Students collaborating inside the engineering workshop"
                     fill
                     sizes="(max-width: 1024px) 100vw, 40vw"
                     className="object-cover"
@@ -465,7 +463,7 @@ export default async function HomePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <div>
                     <span className="font-mono text-[11px] uppercase text-accent-secondary">
-                      THE CAST
+                      OUR TEAM
                     </span>
                     <h3 className="font-display text-xl font-bold text-soft-white">
                       Coordinators &amp; Working Group Leads
@@ -475,7 +473,7 @@ export default async function HomePage() {
                     href="/team"
                     className="font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
                   >
-                    ENTER CAST CAROUSEL →
+                    MEET OUR TEAM →
                   </Link>
                 </div>
 
@@ -503,7 +501,7 @@ export default async function HomePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <div>
                     <span className="font-mono text-[11px] uppercase text-accent-secondary">
-                      VISUAL ARCHIVE
+                      GALLERY
                     </span>
                     <h3 className="font-display text-xl font-bold text-soft-white">
                       Inside the Workshop
@@ -537,33 +535,11 @@ export default async function HomePage() {
                 </div>
               </Reveal>
 
-              <Reveal delay={0.12} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="glass-metal-subtle rounded-lg p-5">
-                  <span className="font-mono text-[10px] uppercase text-accent">
-                    JOURNAL DISPATCHES
-                  </span>
-                  <div className="mt-3 flex flex-col gap-3">
-                    {latestPosts.map((post) => (
-                      <Link
-                        key={post.id}
-                        href={`/journal/${post.slug}`}
-                        className="group flex flex-col gap-0.5 border-b border-border pb-2.5 last:border-b-0 last:pb-0"
-                      >
-                        <span className="font-mono text-[10px] text-text-muted">
-                          {post.category} · {post.reading_time_minutes} MIN READ
-                        </span>
-                        <span className="font-display text-sm font-bold text-soft-white group-hover:text-accent">
-                          {post.title}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-
+              <Reveal delay={0.12}>
                 <div className="glass-metal-subtle flex flex-col justify-between rounded-lg p-5">
                   <div>
                     <span className="font-mono text-[10px] uppercase text-accent-secondary">
-                      STUDIO BULLETINS
+                      ANNOUNCEMENTS
                     </span>
                     {latestNotice && (
                       <div className="mt-3">
@@ -581,7 +557,7 @@ export default async function HomePage() {
                     href="/announcements"
                     className="mt-3 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-accent-secondary hover:text-accent"
                   >
-                    <span>All studio notices</span>
+                    <span>View all announcements</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>

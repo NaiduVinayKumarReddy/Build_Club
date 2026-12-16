@@ -8,9 +8,9 @@ import { getPublishedEvents } from "@/lib/data/repository";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Events Control Room",
+  title: "Events & Workshops",
   description:
-    "Explore workshops, build jams, open lab nights, and registration availability at BUILD CLUB, Vishnu Institute of Technology.",
+    "Explore workshops, build jams, open lab sessions, and available seats at BUILD CLUB, Vishnu Institute of Technology.",
 };
 
 export default async function EventsPage() {
@@ -23,11 +23,11 @@ export default async function EventsPage() {
       <main className="flex-1">
         <PageBanner
           eyebrow="EVENTS & REGISTRATIONS"
-          title="Workshops, Jams & Open Lab Sprints"
-          description="Browse upcoming sessions, inspect live seat telemetry, and reserve your workbench slot."
+          title="Workshops, Jams & Open Lab Sessions"
+          description="Browse upcoming events, check available seats, and register online."
         />
 
-        <section className="py-[clamp(48px,7vw,96px)]">
+        <section className="py-[clamp(36px,4.5vw,64px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             <EventsClient events={events} />
           </div>

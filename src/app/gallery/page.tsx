@@ -8,8 +8,8 @@ import { getPublishedGallery } from "@/lib/data/repository";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Gallery — The Visual Archive",
-  description: "Exhibition visual archive of BUILD CLUB build sessions, hardware rigs, and workshops.",
+  title: "Gallery — BUILD CLUB",
+  description: "Photos from BUILD CLUB build nights, hardware projects, and workshops.",
 };
 
 export default async function GalleryPage() {
@@ -21,12 +21,12 @@ export default async function GalleryPage() {
 
       <main className="flex-1">
         <PageBanner
-          eyebrow="VISUAL ARCHIVE"
+          eyebrow="GALLERY"
           title="Inside the Workshop"
-          description="Captured frames from late-night build jams, PCB clinics, rover calibrations, and demo sessions."
+          description="Photos from build nights, PCB workshops, robotics testing, and project demos."
         />
 
-        <section className="py-[clamp(48px,7vw,96px)]">
+        <section className="py-[clamp(36px,4.5vw,64px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             <GalleryClient items={items} />
           </div>

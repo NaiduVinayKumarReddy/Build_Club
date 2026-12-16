@@ -60,8 +60,8 @@ export function SiteFooter() {
       )}
 
       {/* End-Credits Giant Outlined Wordmark + Next Build CTA */}
-      <div className="relative border-b border-border bg-surface-secondary/75 py-[clamp(48px,7vw,96px)]">
-        <div className="mx-auto flex max-w-[1360px] flex-col gap-10 px-[clamp(16px,4vw,48px)]">
+      <div className="relative border-b border-border bg-surface-secondary/75 py-[clamp(40px,5vw,68px)]">
+        <div className="mx-auto flex max-w-[1360px] flex-col gap-8 px-[clamp(16px,4vw,48px)]">
           {/* Giant Outlined BUILD CLUB Title that Ignites Copper on Scroll */}
           <div aria-hidden="true" className="overflow-hidden select-none">
             <p
@@ -110,7 +110,7 @@ export function SiteFooter() {
       </div>
 
       {/* Staggered Rolling Credits Directory */}
-      <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] py-12 md:grid-cols-12">
+      <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] py-10 md:grid-cols-12">
         <Reveal delay={0.02} className="flex flex-col gap-4 md:col-span-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface">
@@ -124,7 +124,7 @@ export function SiteFooter() {
                 BUILD CLUB
               </span>
               <span className="font-mono text-[11px] uppercase tracking-wider text-titanium">
-                THE MAKERS&apos; STUDIO
+                THE MAKERS&apos; WORKSHOP
               </span>
             </div>
           </div>
@@ -141,43 +141,40 @@ export function SiteFooter() {
 
         <Reveal delay={0.08} className="flex flex-col gap-2.5 md:col-span-2">
           <span className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
-            ATELIER
+            WORKSHOP
           </span>
           <Link href="/about" className="text-sm text-titanium transition-colors hover:text-accent">
-            Philosophy &amp; About
+            About Us
           </Link>
           <Link href="/activities" className="text-sm text-titanium transition-colors hover:text-accent">
-            Workshop Activities
+            Activities
           </Link>
           <Link href="/events" className="text-sm text-titanium transition-colors hover:text-accent">
-            Events Schedule
+            Events
           </Link>
           <Link href="/projects" className="text-sm text-titanium transition-colors hover:text-accent">
-            Projects Archive
+            Our Projects
           </Link>
           <Link href="/team" className="text-sm text-titanium transition-colors hover:text-accent">
-            The Cast (Team)
+            Our Team
           </Link>
         </Reveal>
 
         <Reveal delay={0.14} className="flex flex-col gap-2.5 md:col-span-2">
           <span className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
-            ARCHIVE
+            EXPLORE
           </span>
           <Link href="/gallery" className="text-sm text-titanium transition-colors hover:text-accent">
-            Visual Gallery
-          </Link>
-          <Link href="/journal" className="text-sm text-titanium transition-colors hover:text-accent">
-            Engineering Journal
+            Gallery
           </Link>
           <Link href="/announcements" className="text-sm text-titanium transition-colors hover:text-accent">
-            Notices &amp; Bulletins
+            Announcements
           </Link>
           <Link href="/join" className="text-sm text-titanium transition-colors hover:text-accent">
-            Join BUILD CLUB
+            Join Us
           </Link>
           <Link href="/contact" className="text-sm text-titanium transition-colors hover:text-accent">
-            Contact Desk
+            Contact
           </Link>
         </Reveal>
 

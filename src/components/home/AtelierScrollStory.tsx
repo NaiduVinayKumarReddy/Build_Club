@@ -46,7 +46,7 @@ export function AtelierMarqueeStrip() {
           <span className="text-accent">BREAK. CREATE. REPEAT.</span>
         </p>
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-secondary">
-          THE MAKERS&apos; MANIFESTO
+          WHAT WE BELIEVE
         </span>
       </div>
     </div>

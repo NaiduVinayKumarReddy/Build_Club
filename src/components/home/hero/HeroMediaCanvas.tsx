@@ -54,13 +54,21 @@ function DepthRackFocusPlane({
   const loadStartRef = useRef<number | null>(null);
 
   useEffect(() => {
+    let loadedCount = 0;
+    const markReady = () => {
+      loadedCount += 1;
+      if (loadedCount >= 2 && materialRef.current) {
+        materialRef.current.uniforms.uLoaded.value = 1.0;
+      }
+    };
+
     const loader = new THREE.TextureLoader();
-    const colorTex = loader.load(keyframeSrc);
+    const colorTex = loader.load(keyframeSrc, markReady);
     colorTex.colorSpace = THREE.SRGBColorSpace;
     colorTex.minFilter = THREE.LinearFilter;
     colorTex.magFilter = THREE.LinearFilter;
 
-    const depthTex = loader.load(depthSrc);
+    const depthTex = loader.load(depthSrc, markReady);
     depthTex.minFilter = THREE.LinearFilter;
     depthTex.magFilter = THREE.LinearFilter;
 
@@ -74,6 +82,7 @@ function DepthRackFocusPlane({
         uDolly: { value: 1.06 },
         uFocusDist: { value: 0.15 },
         uBlurAmount: { value: allowDepthBlur ? 1.0 : 0.0 },
+        uLoaded: { value: 0.0 },
         uResolution: { value: new THREE.Vector2(1440, 900) },
       },
       vertexShader: /* glsl */ `
@@ -92,6 +101,7 @@ function DepthRackFocusPlane({
         uniform float uDolly;
         uniform float uFocusDist;
         uniform float uBlurAmount;
+        uniform float uLoaded;
         uniform vec2 uResolution;
         varying vec2 vUv;
 
@@ -161,19 +171,21 @@ function DepthRackFocusPlane({
           float layerSpeed = mix(0.25, 0.65, midMask);
           layerSpeed = mix(layerSpeed, 1.15, fgMask);
 
-          // Slow robotic arm mid-layer rotational sway (max 0.6 deg = 0.0104 rad over 8s sine)
-          float swayAngle = sin(uTime * (6.2831853 / 8.0)) * 0.0104 * midMask;
+          // Slow robotic arm mid-layer rotational sway (max 0.6 deg = 0.0104 rad over 8s sine) + gripper plunge
+          float armWave = sin(uTime * (6.2831853 / 8.0));
+          float swayAngle = armWave * 0.0104 * midMask;
           vec2 swayedUv = rotateAround(sampleUv, vec2(0.76, 0.36), swayAngle);
-          swayedUv.y += sin(uTime * (6.2831853 / 8.0) + 0.8) * 0.0022 * midMask;
+          swayedUv.y += armWave * 0.0038 * midMask;
 
           vec2 parallaxUv = clamp(swayedUv - uOffset * (depth - 0.22) * layerSpeed, 0.002, 0.998);
 
           // Depth-based circle of confusion for rack focus pull
           float coc = abs(depth - uFocusDist) * 14.0 * uBlurAmount;
           vec3 finalCol = gradeAndHalation(parallaxUv, coc);
-          gl_FragColor = vec4(finalCol, 1.0);
+          gl_FragColor = vec4(finalCol, uLoaded);
         }
       `,
+      transparent: true,
       depthWrite: false,
     });
 
@@ -210,9 +222,9 @@ function DepthRackFocusPlane({
     const introBlurBoost = (1 - rackEase) * 1.45;
     mat.uniforms.uBlurAmount.value = allowDepthBlur ? 0.42 + introBlurBoost : 0;
 
-    // Slow ping-pong dolly-in (1.06 -> 1.12 over 20s)
+    // Slow ping-pong dolly-in (1.08 -> 1.14 over 20s)
     const dollyWave = 0.5 - 0.5 * Math.cos((t / 20.0) * Math.PI * 2.0);
-    mat.uniforms.uDolly.value = 1.06 + dollyWave * 0.06;
+    mat.uniforms.uDolly.value = 1.08 + dollyWave * 0.06;
     mat.uniforms.uTime.value = t;
 
     const px = THREE.MathUtils.clamp(pointerRef.current?.x ?? 0, -1, 1);
@@ -595,7 +607,7 @@ export function HeroMediaCanvas({
           : { position: [0.35, 1.25, 5.4], fov: 38, near: 0.1, far: 40 }
       }
       gl={{
-        alpha: mode === "procedural",
+        alpha: true,
         antialias: mode === "procedural",
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,

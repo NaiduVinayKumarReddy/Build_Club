@@ -21,9 +21,9 @@ const CHAPTERS = [
     body: "Give every engineering student—from first-year beginners to final-year leads—direct access to oscilloscopes, soldering stations, fabrication tools, and peer mentors.",
   },
   {
-    eyebrow: "VISION",
-    title: "A campus culture where prototypes outnumber slide decks.",
-    body: "Bring students across branches together. Mechanical parts, custom KiCad boards, ROS2 robotics, and web apps come together on one workbench.",
+    eyebrow: "Vision",
+    title: "A campus culture where real projects outnumber slide decks.",
+    body: "Bring students from different branches together. Mechanical parts, custom circuit boards (KiCad), robot code (ROS2), and web apps come together on one table.",
   },
   {
     eyebrow: "VALUES",
@@ -77,8 +77,8 @@ export default function AboutPage() {
               </h2>
               <p className="text-[clamp(15px,1.1vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
                 Classroom theory gives you formulas; a shared workbench teaches you how
-                parts behave in real life, how circuits heat up, and how to debug when an
-                oscilloscope reading disagrees with your assumptions.
+                parts behave in real life, how circuits heat up, and how to test and fix your
+                wiring with lab tools when a reading surprises you.
               </p>
               <p className="text-[clamp(15px,1.1vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
                 At BUILD CLUB, first-year students sit beside final-year builders across CSE,
@@ -98,9 +98,9 @@ export default function AboutPage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent" />
               </div>
-              <div className="flex items-center justify-between border-t border-border px-5 py-3 font-mono text-[11px] text-titanium">
-                <span>BUILD CLUB // OPEN WORKBENCH</span>
-                <span>WORKSHOP LAB</span>
+              <div className="flex items-center justify-between border-t border-border px-5 py-3 font-mono text-xs text-titanium">
+                <span>Open Workshop Table</span>
+                <span>Student Lab</span>
               </div>
             </ImageMaskReveal>
           </div>

@@ -17,31 +17,31 @@ const CYCLE_STEPS = [
   {
     step: "02",
     label: "DESIGN",
-    note: "Draft KiCad schematics, CAD models, and mechanical dimensions.",
+    note: "Sketch circuit boards (KiCad), 3D models, and rough sizes.",
     image: "/images/journal-hero-logbook.webp",
   },
   {
     step: "03",
     label: "PROTOTYPE",
-    note: "Cut parts, solder boards, and wire the first working prototype.",
+    note: "Cut parts, solder components, and wire up a first working version.",
     image: "/images/about-cnc-laser.webp",
   },
   {
     step: "04",
     label: "TEST",
-    note: "Run oscilloscope checks, load tests, and sensor readings.",
+    note: "Check signals, run weight and strength tests, and watch live sensor values.",
     image: "/images/about-testing-rig.webp",
   },
   {
     step: "05",
     label: "BREAK",
-    note: "Push real-world limits to find out where things fail.",
+    note: "Push hardware to its limits to see what fails first.",
     image: "/images/macro-soldering.webp",
   },
   {
     step: "06",
     label: "IMPROVE",
-    note: "Fix PCB layouts, mechanical fits, and embedded code.",
+    note: "Fix wiring mistakes, refine 3D-printed parts, and update code.",
     image: "/images/macro-esp32.webp",
   },
   {
@@ -115,8 +115,8 @@ export function BuildCycleTimeline() {
             </h2>
           </div>
 
-          <span className="hidden font-mono text-xs tracking-wider text-text-muted lg:inline">
-            STAGE {String(activeStep + 1).padStart(2, "0")} / 07
+          <span className="hidden font-mono text-xs tracking-wider text-titanium lg:inline">
+            Step {activeStep + 1} of 7
           </span>
         </div>
 

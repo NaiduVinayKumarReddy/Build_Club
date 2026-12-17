@@ -21,20 +21,24 @@ export function TiltCard({
   const { reduceEffects } = useCinematic();
   const cardRef = useRef<HTMLDivElement>(null);
   const [transform, setTransform] = useState("perspective(900px) rotateX(0deg) rotateY(0deg)");
+  const [glowPos, setGlowPos] = useState({ x: 50, y: 50 });
   const [active, setActive] = useState(false);
+
+  const clampedTilt = Math.min(6, maxTilt);
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduceEffects || e.pointerType === "touch") return;
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    const rx = (0.5 - py) * maxTilt * 2;
-    const ry = (px - 0.5) * maxTilt * 2;
+    const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    const rx = (0.5 - py) * clampedTilt * 2;
+    const ry = (px - 0.5) * clampedTilt * 2;
     setTransform(
       `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(2px)`
     );
+    setGlowPos({ x: px * 100, y: py * 100 });
     if (!active) setActive(true);
   };
 
@@ -61,6 +65,21 @@ export function TiltCard({
         className
       )}
     >
+      {/* Cursor-following Forge Glow Edge */}
+      {!reduceEffects && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 rounded-lg transition-opacity duration-300"
+          style={{
+            opacity: active ? 1 : 0,
+            padding: "1px",
+            background: `radial-gradient(240px circle at ${glowPos.x}% ${glowPos.y}%, rgba(255, 138, 76, 0.72), rgba(232, 103, 42, 0.18) 45%, transparent 72%)`,
+            WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            WebkitMaskComposite: "xor",
+            maskComposite: "exclude",
+          }}
+        />
+      )}
       {children}
     </div>
   );

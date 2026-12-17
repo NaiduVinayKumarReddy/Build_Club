@@ -14,10 +14,15 @@ const HeroMediaCanvas = dynamic(
   { ssr: false }
 );
 
-const HeroOverlayCanvas = dynamic(
-  () => import("./HeroOverlayCanvas").then((m) => m.HeroOverlayCanvas),
+const WorkshopAtmosphereCanvas = dynamic(
+  () =>
+    import("./WorkshopAtmosphereCanvas").then(
+      (m) => m.WorkshopAtmosphereCanvas
+    ),
   { ssr: false }
 );
+
+const HERO_INTRO_KEY = "buildclub-hero-intro-v2";
 
 function subscribeReduced(cb: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -97,10 +102,10 @@ export function RoboticsHero() {
   const mediaWrapRef = useRef<HTMLDivElement>(null);
   const contentWrapRef = useRef<HTMLDivElement>(null);
   const ctasRef = useRef<HTMLDivElement>(null);
+  const line1MaskRef = useRef<HTMLSpanElement>(null);
+  const line2MaskRef = useRef<HTMLSpanElement>(null);
   const line1Ref = useRef<HTMLSpanElement>(null);
   const line2Ref = useRef<HTMLSpanElement>(null);
-  const topBarRef = useRef<HTMLDivElement>(null);
-  const bottomBarRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
   const mobileVideoRef = useRef<HTMLVideoElement>(null);
   const pointerRef = useRef<HeroPointerRef>({ x: 0, y: 0 });
@@ -184,7 +189,7 @@ export function RoboticsHero() {
           allowPostprocessing: true,
           allowDepthBlur: false,
           allowChromaticAberration: false,
-          dprMax: Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.5),
+          dprMax: Math.min(window.devicePixelRatio || 1, 1.5),
           particleScale: isMobile ? 0.6 : 0.65,
         });
       }
@@ -280,111 +285,125 @@ export function RoboticsHero() {
     };
   }, [reducedMotion, tierProfile.tier]);
 
-  // Intro choreography & ScrollTrigger exit push
+  // Intro choreography (first visit per session) + RAF scroll-exit push (immune to StrictMode ScrollTrigger kill)
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
     let cancelled = false;
-    let ctx: { revert: () => void } | null = null;
+    let introTl: { kill: () => void } | null = null;
     let burstTimer = 0;
+    let scrollRaf = 0;
 
-    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
-      ([{ default: gsap }, { ScrollTrigger }]) => {
-        if (cancelled || !sectionRef.current) return;
-        gsap.registerPlugin(ScrollTrigger);
+    let firstVisit = true;
+    try {
+      firstVisit = window.sessionStorage.getItem(HERO_INTRO_KEY) !== "1";
+      window.sessionStorage.setItem(HERO_INTRO_KEY, "1");
+    } catch {
+      firstVisit = true;
+    }
 
-        ctx = gsap.context(() => {
-          const tl = gsap.timeline();
+    import("gsap").then(({ default: gsap }) => {
+      if (cancelled || !sectionRef.current) return;
 
-          if (topBarRef.current && bottomBarRef.current) {
-            tl.fromTo(
-              topBarRef.current,
-              { yPercent: -100, opacity: 0 },
-              { yPercent: 0, opacity: 1, duration: 0.75, ease: "expo.out" },
-              0
-            );
-            tl.fromTo(
-              bottomBarRef.current,
-              { yPercent: 100, opacity: 0 },
-              { yPercent: 0, opacity: 1, duration: 0.75, ease: "expo.out" },
-              0
-            );
-          }
+      if (firstVisit) {
+        const tl = gsap.timeline();
+        introTl = tl;
 
-          if (mediaWrapRef.current) {
-            tl.fromTo(
-              mediaWrapRef.current,
-              { scale: 1.12, opacity: 0.12 },
-              { scale: 1.0, opacity: 1, duration: 1.45, ease: "expo.out" },
-              0.04
-            );
-          }
+        if (mediaWrapRef.current) {
+          tl.fromTo(
+            mediaWrapRef.current,
+            { scale: 1.06 },
+            { scale: 1.0, duration: 1.2, ease: "expo.out" },
+            0
+          );
+        }
 
-          const lines = [line1Ref.current, line2Ref.current].filter(Boolean);
-          if (lines.length > 0) {
-            tl.fromTo(
-              lines,
-              { yPercent: 110 },
-              {
-                yPercent: 0,
-                duration: 0.95,
-                stagger: 0.08,
-                ease: "power3.out",
+        const masks = [line1MaskRef.current, line2MaskRef.current].filter(
+          (m): m is HTMLSpanElement => Boolean(m)
+        );
+        masks.forEach((m) => {
+          m.style.overflow = "hidden";
+        });
+
+        const lines = [line1Ref.current, line2Ref.current].filter(Boolean);
+        if (lines.length > 0) {
+          tl.fromTo(
+            lines,
+            { yPercent: 110 },
+            {
+              yPercent: 0,
+              duration: 0.9,
+              stagger: 0.08,
+              ease: "power3.out",
+              onComplete: () => {
+                masks.forEach((m) => {
+                  m.style.overflow = "visible";
+                });
               },
-              0.18
-            );
-          }
+            },
+            0.15
+          );
+        }
 
-          if (ctasRef.current) {
-            tl.fromTo(
-              ctasRef.current,
-              { opacity: 0, y: 12 },
-              { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" },
-              0.68
-            );
-          }
+        if (ctasRef.current) {
+          tl.fromTo(
+            ctasRef.current,
+            { opacity: 0, y: 12 },
+            { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" },
+            0.62
+          );
+        }
 
-          // First spark burst lands right after headline finishes
-          burstTimer = window.setTimeout(() => {
-            if (!cancelled) {
-              setBurstSignal((s) => s + 1);
-              triggerBurstFlash();
-            }
-          }, 1050);
-
-          if (mediaWrapRef.current) {
-            gsap.to(mediaWrapRef.current, {
-              scale: 1.1,
-              opacity: 0.36,
-              ease: "none",
-              scrollTrigger: {
-                trigger: sectionRef.current,
-                start: "top top",
-                end: "bottom top",
-                scrub: true,
-              },
-            });
+        burstTimer = window.setTimeout(() => {
+          if (!cancelled) {
+            setBurstSignal((s) => s + 1);
+            triggerBurstFlash();
           }
-
-          if (contentWrapRef.current) {
-            gsap.to(contentWrapRef.current, {
-              yPercent: -9,
-              ease: "none",
-              scrollTrigger: {
-                trigger: sectionRef.current,
-                start: "top top",
-                end: "bottom top",
-                scrub: true,
-              },
-            });
-          }
-        }, sectionRef);
+        }, 980);
+      } else {
+        if (line1MaskRef.current) line1MaskRef.current.style.overflow = "visible";
+        if (line2MaskRef.current) line2MaskRef.current.style.overflow = "visible";
+        setBurstSignal((s) => s + 1);
       }
-    );
+    });
+
+    const applyExitScroll = () => {
+      scrollRaf = 0;
+      const section = sectionRef.current;
+      if (!section) return;
+      const rect = section.getBoundingClientRect();
+      const total = Math.max(1, rect.height);
+      const exitP = Math.min(1, Math.max(0, (72 - rect.top) / total));
+
+      if (mediaWrapRef.current && exitP > 0) {
+        const s = 1 + exitP * 0.09;
+        const op = Math.max(0.24, 1 - exitP * 0.76);
+        mediaWrapRef.current.style.transform = `scale(${s.toFixed(4)})`;
+        mediaWrapRef.current.style.opacity = op.toFixed(3);
+      } else if (mediaWrapRef.current && exitP === 0) {
+        mediaWrapRef.current.style.transform = "";
+        mediaWrapRef.current.style.opacity = "";
+      }
+
+      if (contentWrapRef.current) {
+        const ty = -exitP * 42;
+        const op = Math.max(0.28, 1 - exitP * 0.72);
+        contentWrapRef.current.style.transform =
+          exitP > 0 ? `translate3d(0, ${ty.toFixed(1)}px, 0)` : "";
+        contentWrapRef.current.style.opacity = exitP > 0 ? op.toFixed(3) : "";
+      }
+    };
+
+    const onScroll = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(applyExitScroll);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       cancelled = true;
       window.clearTimeout(burstTimer);
-      ctx?.revert();
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      window.removeEventListener("scroll", onScroll);
+      introTl?.kill();
     };
   }, [reducedMotion, triggerBurstFlash]);
 
@@ -416,15 +435,15 @@ export function RoboticsHero() {
     !isLow &&
     !reducedMotion;
 
-  const desktopPoster = heroAssets.heroKeyframe ?? "/images/hero-workshop.webp";
-  const mobilePoster = heroAssets.heroKeyframeMobile ?? desktopPoster;
+  const desktopPoster = heroAssets.heroKeyframe ?? "/images/workshop/hero-workshop-16x9.webp";
+  const mobilePoster = heroAssets.heroKeyframeMobile ?? "/images/workshop/hero-workshop-9x16.webp";
   const activeRun = inView && tabVisible && !reducedMotion;
 
   return (
     <section
       ref={sectionRef}
       aria-label="BUILD CLUB Workshop Hero"
-      className="bc-hero relative -mt-px flex min-h-[calc(100svh-64px)] items-start overflow-hidden border-b border-border bg-[#07090B] pt-[clamp(36px,6vh,72px)] pb-[clamp(48px,8vh,88px)] md:items-center md:py-[clamp(40px,6vh,72px)] lg:min-h-[calc(100svh-72px)]"
+      className="bc-hero relative flex h-[calc(100svh-64px)] min-h-[540px] items-stretch overflow-hidden bg-[#07090B] pt-4 pb-[max(16px,env(safe-area-inset-bottom,16px))] md:h-auto md:min-h-[calc(100svh-72px)] md:items-center md:py-[clamp(36px,5vh,64px)]"
     >
       {/* LAYER 1: MEDIA */}
       <div
@@ -432,7 +451,6 @@ export function RoboticsHero() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        {/* Desktop LCP Still */}
         <Image
           src={desktopPoster}
           alt="Matte-black 6-axis industrial robotic arm assembling a glowing circuit board inside BUILD CLUB"
@@ -444,19 +462,28 @@ export function RoboticsHero() {
           }`}
         />
 
-        {/* Mobile 9:16 LCP Still (subject in lower 55%, top 45% dark for copy) */}
         <Image
           src={mobilePoster}
           alt="Matte-black 6-axis industrial robotic arm assembling a glowing circuit board inside BUILD CLUB"
           fill
           priority
           sizes="100vw"
-          className={`bc-hero-grade block object-cover object-bottom md:hidden ${
+          className={`bc-hero-grade block object-cover object-[52%_100%] md:hidden ${
             useMobileDolly ? "bc-hero-dolly" : "scale-[1.04]"
           }`}
         />
 
-        {/* Desktop Video Sequence (Stack A) */}
+        {/* Foreground Blurred PCB Depth Layer for Ken Burns Parallax */}
+        {!reducedMotion && (
+          <Image
+            src="/images/workshop/pcb-foreground-blur.webp"
+            alt=""
+            fill
+            sizes="100vw"
+            className="bc-hero-fg-pcb pointer-events-none object-cover object-bottom opacity-45 mix-blend-screen"
+          />
+        )}
+
         {hasDesktopVideos &&
           desktopVideos.map((src, idx) => {
             const isActiveClip = idx === activeVideoIdx;
@@ -479,7 +506,6 @@ export function RoboticsHero() {
             );
           })}
 
-        {/* Mobile 9:16 Video (Stack A) */}
         {hasMobileVideo && mobileVideo && (
           <video
             ref={mobileVideoRef}
@@ -494,7 +520,6 @@ export function RoboticsHero() {
           </video>
         )}
 
-        {/* Desktop Depth-Parallax + Rack Focus (Stack B+C) OR Procedural R3F Arm (Stack D) */}
         {(useDesktopDepthShader || useProceduralArm) && (
           <div className="absolute inset-0 hidden md:block">
             <HeroMediaCanvas
@@ -516,32 +541,30 @@ export function RoboticsHero() {
           </div>
         )}
 
-        {/* Desktop Left-to-Right Readability Scrim */}
         <div
           className="absolute inset-0 hidden md:block"
           style={{
             background:
-              "linear-gradient(95deg, rgba(7,9,11,0.96) 0%, rgba(7,9,11,0.86) 34%, rgba(7,9,11,0.28) 62%, rgba(7,9,11,0.56) 100%)",
+              "linear-gradient(95deg, rgba(7,9,11,0.96) 0%, rgba(7,9,11,0.86) 34%, rgba(7,9,11,0.22) 62%, rgba(7,9,11,0.52) 100%)",
           }}
         />
-        {/* Mobile Top-to-Bottom Readability Scrim (Top 45% text, lower 55% subject) */}
         <div
           className="absolute inset-0 md:hidden"
           style={{
             background:
-              "linear-gradient(180deg, rgba(7,9,11,0.95) 0%, rgba(7,9,11,0.84) 38%, rgba(7,9,11,0.24) 68%, rgba(7,9,11,0.52) 100%)",
+              "linear-gradient(180deg, rgba(7,9,11,0.94) 0%, rgba(7,9,11,0.72) 28%, rgba(7,9,11,0.08) 54%, rgba(7,9,11,0.26) 78%, rgba(7,9,11,0.9) 100%)",
           }}
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse at 64% 48%, transparent 38%, rgba(7,9,11,0.68) 98%)",
+              "radial-gradient(ellipse at 64% 48%, transparent 38%, rgba(7,9,11,0.62) 98%)",
           }}
         />
       </div>
 
-      {/* LAYER 2: LIGHT (2 God-Ray Shafts, Pulsing Orange Rim, Flickering Teal Fill, Reactive Burst Flare) */}
+      {/* LAYER 2: LIGHT (God-Rays, Pulsing Rim, Flickering Teal Fill, Reactive Burst Flare) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] overflow-hidden">
         <div className="bc-hero-godrays absolute -top-16 -right-12 h-[85%] w-[68%]" />
         <div className="bc-hero-teal-fill absolute inset-0" />
@@ -550,7 +573,7 @@ export function RoboticsHero() {
           style={{ opacity: flashActive && !reducedMotion ? 1 : 0 }}
         />
         <div
-          className="bc-hero-flare absolute top-[68%] right-[12%] h-[3px] w-[58%] transition-all duration-300 md:top-[55%] md:right-[6%] md:w-[46%]"
+          className="bc-hero-flare absolute top-[66%] right-[12%] h-[3px] w-[58%] transition-all duration-300 md:top-[55%] md:right-[6%] md:w-[46%]"
           style={{
             opacity: flashActive && !reducedMotion ? 0.96 : 0.44,
             transform: flashActive && !reducedMotion ? "scaleX(1.12)" : "scaleX(0.94)",
@@ -558,165 +581,98 @@ export function RoboticsHero() {
         />
       </div>
 
-      {/* LAYER 3: SCOPED R3F OVERLAY (Soft Additive Sparks, DoF Dust Motes, FBM Haze; <=60 particles on mobile) */}
-      {!reducedMotion && !isLow && !useProceduralArm && (
+      {/* LAYER 3: LIGHTWEIGHT WORKSHOP ATMOSPHERE CANVAS (Volumetric Haze, Dust Bokeh, Solder Sparks & Smoke, Warm SMD Glows) */}
+      {!reducedMotion && !useProceduralArm && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[4]">
-          <HeroOverlayCanvas
+          <WorkshopAtmosphereCanvas
             active={activeRun}
             isMobile={tierProfile.isMobile}
-            dprMax={tierProfile.dprMax}
-            allowPostprocessing={tierProfile.allowPostprocessing}
-            allowChromaticAberration={tierProfile.allowChromaticAberration}
-            particleScale={tierProfile.particleScale}
-            pointerRef={pointerRef}
+            reducedMotion={reducedMotion}
             burstSignal={burstSignal}
+            pointerRef={pointerRef}
             onSparkBurst={triggerBurstFlash}
           />
         </div>
       )}
 
-      {/* LOW-TIER CSS SPARK FALLBACK (few soft embers, zero WebGL) */}
-      {!reducedMotion && isLow && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[4]">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <span
-              key={i}
-              className="bc-hero-css-spark absolute h-1.5 w-1.5 rounded-full bg-[#FF8A4C] shadow-[0_0_8px_#FF8A4C]"
-              style={{
-                right: `${30 + i * 3}%`,
-                bottom: `${22 + (i % 3) * 4}%`,
-                animationDelay: `${i * 0.35}s`,
-              }}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* LAYER 4: PURE IoT AMBIENCE (NO TEXT, NO NUMBERS — Desktop/Tablet PCB Pulses, LEDs, Signal Ring) */}
-      {!reducedMotion && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] hidden md:block">
-          <svg
-            viewBox="0 0 1000 600"
-            preserveAspectRatio="xMidYMid slice"
-            className="absolute inset-0 h-full w-full"
-          >
-            <path
-              d="M 520 438 L 575 438 L 605 462 L 665 462"
-              fill="none"
-              stroke="#B6F23A"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              className="bc-hero-trace-pulse"
-              style={{ filter: "drop-shadow(0 0 6px #B6F23A)" }}
-            />
-            <path
-              d="M 548 478 L 612 478 L 642 454 L 705 454"
-              fill="none"
-              stroke="#B6F23A"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              className="bc-hero-trace-pulse bc-hero-trace-pulse-delay-1"
-              style={{ filter: "drop-shadow(0 0 6px #B6F23A)" }}
-            />
-            <path
-              d="M 605 426 L 645 445 L 690 445 L 725 468"
-              fill="none"
-              stroke="#FF8A4C"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              className="bc-hero-trace-pulse bc-hero-trace-pulse-delay-2"
-              style={{ filter: "drop-shadow(0 0 6px #FF8A4C)" }}
-            />
-            <circle cx="655" cy="468" r="2.5" fill="#B6F23A" className="bc-hero-led-a" />
-            <circle cx="672" cy="472" r="2.2" fill="#B6F23A" className="bc-hero-led-b" />
-            <circle cx="628" cy="458" r="2.3" fill="#FF8A4C" className="bc-hero-led-c" />
-            <circle cx="694" cy="456" r="2.2" fill="#B6F23A" className="bc-hero-led-d" />
-          </svg>
-
-          <div className="absolute right-[33%] bottom-[21%] h-14 w-14">
-            <span className="bc-hero-signal-ring absolute inset-0 rounded-full border border-[#B6F23A]/50" />
-          </div>
-        </div>
-      )}
-
-      {/* 2.5vh Letterbox Bars */}
+      {/* Soft Gradient Dissolve at Bottom Edge for Seamless Section Handoff */}
       <div
-        ref={topBarRef}
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 right-0 left-0 z-[15] h-[2.5vh] bg-[#07090B]"
-      />
-      <div
-        ref={bottomBarRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 left-0 z-[15] h-[2.5vh] bg-[#07090B]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[14] h-16 md:h-20"
+        style={{
+          background:
+            "linear-gradient(180deg, transparent 0%, rgba(7,9,11,0.72) 60%, #07090B 100%)",
+        }}
       />
 
-      {/* LAYER 5: CLEAN CONTENT (No chips, no REC, no mqtt, no grid, no brackets) */}
+      {/* LAYER 5: CONTENT */}
       <div
         ref={contentWrapRef}
-        className="relative z-10 mx-auto w-full max-w-[1360px] px-[clamp(16px,4vw,48px)]"
+        className="relative z-20 mx-auto flex w-full max-w-[1360px] flex-col justify-between px-[clamp(16px,4vw,48px)] md:block"
       >
-        <div className="flex max-w-xl flex-col items-start">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B6F23A]">
-            WORKSHOP {"//"} BUILD CLUB
-          </p>
+        <div className="flex max-w-xl flex-col items-start md:contents">
+          <div>
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#B6F23A] sm:text-[13px]">
+              BUILD CLUB WORKSHOP
+            </p>
 
-          <h1 className="mt-3 font-display text-[clamp(38px,7vw,98px)] font-bold leading-[0.94] tracking-[-0.04em] text-[#F3F1EA]">
-            <span className="block overflow-hidden">
-              <span ref={line1Ref} className="block">
-                BUILD BEYOND
+            <h1 className="mt-1.5 font-display text-[clamp(2.6rem,11vw,3.6rem)] font-bold leading-[0.94] tracking-[-0.04em] text-[#F3F1EA] md:mt-3 md:text-[clamp(54px,6.4vw,96px)] md:leading-[0.96]">
+              <span ref={line1MaskRef} className="block overflow-visible">
+                <span ref={line1Ref} className="block">
+                  BUILD BEYOND
+                </span>
               </span>
-            </span>
-            <span className="block overflow-hidden">
-              <span
-                ref={line2Ref}
-                className="bc-hero-blueprint-text bc-hero-glow-once block"
-              >
-                THE BLUEPRINT.
+              <span ref={line2MaskRef} className="block overflow-visible">
+                <span
+                  ref={line2Ref}
+                  className="bc-hero-blueprint-text bc-hero-glow-once block"
+                >
+                  THE BLUEPRINT.
+                </span>
               </span>
-            </span>
-          </h1>
+            </h1>
 
-          <p className="mt-3.5 font-display text-lg font-semibold tracking-tight text-[#F3F1EA]/90 sm:text-2xl">
-            Ideas don&apos;t build themselves. We do.
-          </p>
+            <p className="mt-2 font-display text-[1.28rem] leading-[1.2] font-semibold tracking-tight text-[#F3F1EA]/95 sm:text-2xl md:mt-3.5">
+              Ideas don&apos;t build themselves. We do.
+            </p>
 
-          <p className="mt-2.5 max-w-lg text-[clamp(14px,1.1vw,17px)] leading-relaxed text-[#B7C0BA] [text-wrap:pretty]">
-            A community of curious minds, creative thinkers and ambitious builders turning
-            imagination into working hardware, software and experimental technology.
-          </p>
-
-          <div
-            ref={ctasRef}
-            className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center"
-          >
-            <HeroMagnetic disabled={reducedMotion || isLow} className="w-full sm:w-auto">
-              <Link
-                href="/activities"
-                className="bc-hero-cta-primary group inline-flex w-full items-center justify-center gap-2.5 rounded px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.14em] transition-colors sm:w-auto"
-              >
-                <Cpu className="h-4 w-4" aria-hidden="true" />
-                <span>ENTER THE WORKSHOP</span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            </HeroMagnetic>
-
-            <HeroMagnetic disabled={reducedMotion || isLow} className="w-full sm:w-auto">
-              <Link
-                href="/join"
-                className="group inline-flex w-full items-center justify-center gap-2 rounded border border-[rgba(243,241,234,0.26)] bg-[#12161A]/80 px-6 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F3F1EA] backdrop-blur-sm transition-colors hover:border-[#E8672A] hover:text-[#FF8A4C] sm:w-auto"
-              >
-                <span>BECOME A MEMBER</span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            </HeroMagnetic>
+            <p className="mt-2 max-w-lg text-[1.03rem] leading-[1.6] text-[#B7C0BA] [text-wrap:pretty] md:mt-2.5 md:text-[clamp(15px,1.15vw,17px)]">
+              A community of curious minds, creative thinkers and ambitious builders turning
+              imagination into working hardware, software and experimental technology.
+            </p>
           </div>
+        </div>
+
+        <div
+          ref={ctasRef}
+          className="mt-3 grid w-full max-w-xl grid-cols-[1.12fr_1fr] items-stretch gap-2.5 sm:mt-6 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3"
+        >
+          <HeroMagnetic disabled={reducedMotion || isLow} className="min-w-0 sm:flex-none">
+            <Link
+              href="/activities"
+              className="bc-hero-cta-primary group inline-flex min-h-[52px] w-full items-center justify-center gap-1.5 rounded px-2.5 py-3 font-sans text-[13px] font-bold tracking-tight whitespace-nowrap transition-colors min-[390px]:text-[15px] sm:w-auto sm:gap-2.5 sm:px-6 sm:py-3.5 sm:font-mono sm:text-xs sm:uppercase sm:tracking-[0.14em]"
+            >
+              <Cpu className="hidden h-4 w-4 shrink-0 sm:inline-block" aria-hidden="true" />
+              <span>ENTER THE WORKSHOP</span>
+              <ArrowRight
+                className="hidden h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-1 min-[412px]:inline-block"
+                aria-hidden="true"
+              />
+            </Link>
+          </HeroMagnetic>
+
+          <HeroMagnetic disabled={reducedMotion || isLow} className="min-w-0 sm:flex-none">
+            <Link
+              href="/join"
+              className="group inline-flex min-h-[52px] w-full items-center justify-center gap-1.5 rounded border border-[rgba(243,241,234,0.3)] bg-[#12161A]/85 px-2.5 py-3 font-sans text-[13px] font-semibold tracking-tight whitespace-nowrap text-[#F3F1EA] backdrop-blur-sm transition-colors hover:border-[#E8672A] hover:text-[#FF8A4C] min-[390px]:text-[15px] sm:w-auto sm:px-6 sm:py-3.5 sm:font-mono sm:text-xs sm:uppercase sm:tracking-[0.14em]"
+            >
+              <span>BECOME A MEMBER</span>
+              <ArrowRight
+                className="hidden h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-1 min-[412px]:inline-block"
+                aria-hidden="true"
+              />
+            </Link>
+          </HeroMagnetic>
         </div>
       </div>
     </section>

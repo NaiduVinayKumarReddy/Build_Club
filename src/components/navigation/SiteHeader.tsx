@@ -1,27 +1,29 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, X } from "lucide-react";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
+import { MobileTelemetryHud } from "@/components/cinematic/MobileTelemetryHud";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { cn } from "@/lib/utilities/cn";
 
 const PRIMARY_NAV = [
-  { href: "/", label: "HOME" },
-  { href: "/about", label: "ABOUT" },
-  { href: "/activities", label: "ACTIVITIES" },
-  { href: "/events", label: "EVENTS" },
-  { href: "/projects", label: "PROJECTS" },
-  { href: "/team", label: "TEAM" },
-  { href: "/gallery", label: "GALLERY" },
+  { href: "/", label: "Home" },
+  { href: "/about", label: "About" },
+  { href: "/activities", label: "What We Do" },
+  { href: "/events", label: "Events" },
+  { href: "/projects", label: "Projects" },
+  { href: "/team", label: "Team" },
+  { href: "/gallery", label: "Gallery" },
 ];
 
 const EXTRA_MOBILE_NAV = [
-  { href: "/contact", label: "CONTACT" },
-  { href: "/announcements", label: "ANNOUNCEMENTS" },
+  { href: "/contact", label: "Contact" },
+  { href: "/announcements", label: "Announcements" },
 ];
 
 export function SiteHeader() {
@@ -93,7 +95,7 @@ export function SiteHeader() {
                   onMouseLeave={() => setCursorMode("default")}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative px-2.5 py-2 font-mono text-[11px] font-medium tracking-wider transition-colors duration-150 xl:px-3",
+                    "relative whitespace-nowrap px-2.5 py-2 font-mono text-xs font-medium tracking-wide transition-colors duration-150 xl:px-3",
                     active ? "text-soft-white" : "text-titanium hover:text-soft-white"
                   )}
                 >
@@ -110,20 +112,20 @@ export function SiteHeader() {
             })}
           </nav>
 
-          {/* Right Actions: CONTACT | JOIN US */}
+          {/* Right Actions: Contact | Join Us */}
           <div className="flex shrink-0 items-center gap-4">
             <Link
               href="/contact"
               onMouseEnter={() => setCursorMode("link")}
               onMouseLeave={() => setCursorMode("default")}
               className={cn(
-                "hidden font-mono text-[11px] font-medium tracking-wider transition-colors md:inline-block",
+                "hidden font-mono text-xs font-medium tracking-wide transition-colors md:inline-block",
                 isActive("/contact")
                   ? "text-accent-secondary"
                   : "text-titanium hover:text-soft-white"
               )}
             >
-              CONTACT
+              Contact
             </Link>
 
             <Magnetic className="hidden sm:block">
@@ -131,90 +133,158 @@ export function SiteHeader() {
                 href="/join"
                 onMouseEnter={() => setCursorMode("link")}
                 onMouseLeave={() => setCursorMode("default")}
-                className="anamorphic-btn inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-obsidian transition-colors hover:bg-accent-hover"
+                className="anamorphic-btn inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-obsidian transition-colors hover:bg-accent-hover"
               >
-                <span>JOIN US</span>
+                <span>Join Us</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Magnetic>
 
+            {/* Mobile Menu Button */}
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open navigation menu"
+              onClick={() => setDrawerOpen((v) => !v)}
+              aria-label={drawerOpen ? "Close menu" : "Open menu"}
               aria-expanded={drawerOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded border border-border bg-surface text-soft-white transition-colors hover:border-accent lg:hidden"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-soft-white transition-colors hover:border-accent lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <span className="sr-only">Menu</span>
+              <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
+                <span
+                  className={cn(
+                    "block h-[1.8px] w-full rounded-full bg-soft-white transition-transform duration-300",
+                    drawerOpen && "translate-y-[7px] rotate-45 bg-[#E8672A]"
+                  )}
+                />
+                <span
+                  className={cn(
+                    "block h-[1.8px] w-3.5 self-end rounded-full bg-[#B6F23A] transition-all duration-200",
+                    drawerOpen && "w-0 opacity-0"
+                  )}
+                />
+                <span
+                  className={cn(
+                    "block h-[1.8px] w-full rounded-full bg-soft-white transition-transform duration-300",
+                    drawerOpen && "-translate-y-[7px] -rotate-45 bg-[#E8672A]"
+                  )}
+                />
+              </span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Full-Screen Cinematic Mobile Drawer with Staggered Link Reveals */}
-      {drawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-          className="atelier-grid fixed inset-0 z-[60] flex flex-col justify-between overflow-y-auto bg-obsidian p-6 lg:hidden"
-        >
-          <div className="flex items-center justify-between border-b border-border pb-4">
-            <span className="font-display text-lg font-bold text-soft-white">BUILD CLUB</span>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              aria-label="Close navigation menu"
-              className="inline-flex h-10 w-10 items-center justify-center rounded border border-border bg-surface text-soft-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+      <MobileTelemetryHud />
 
-          <nav aria-label="Mobile links" className="my-6 grid grid-cols-1 gap-1.5">
-            {[...PRIMARY_NAV, ...EXTRA_MOBILE_NAV].map((item, idx) => {
-              const active = isActive(item.href);
-              return (
-                <motion.div
-                  key={item.href}
-                  initial={reduceEffects ? false : { opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{
-                    duration: 0.35,
-                    delay: idx * 0.035,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                >
-                  <Link
-                    href={item.href}
-                    onClick={() => setDrawerOpen(false)}
-                    className={cn(
-                      "flex items-center justify-between rounded border px-4 py-3 font-display text-xl font-bold tracking-tight transition-colors",
-                      active
-                        ? "border-accent bg-surface text-accent"
-                        : "border-transparent text-soft-white hover:border-border hover:bg-surface"
-                    )}
+      {/* Full-Screen Mobile Menu */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            initial={reduceEffects ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduceEffects ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.24 }}
+            className="fixed inset-0 z-[60] flex flex-col justify-between overflow-y-auto bg-[#07090B]/95 p-5 pb-[calc(22px+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden"
+          >
+            {/* Subtle Workshop Backdrop */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+              <Image
+                src="/images/workshop/backdrop-iot-desk-640.webp"
+                alt=""
+                fill
+                sizes="100vw"
+                className="object-cover opacity-25 blur-sm"
+              />
+              <div
+                className="absolute inset-0 opacity-35"
+                style={{
+                  backgroundImage: "url('/images/workshop/pcb-trace-seamless.webp')",
+                  backgroundSize: "360px 360px",
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#07090B]/80 via-[#07090B]/70 to-[#07090B]/95" />
+            </div>
+
+            {/* Clean Top Header */}
+            <div className="flex items-center justify-between border-b border-[rgba(243,241,234,0.12)] pb-3.5">
+              <div>
+                <span className="block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#B6F23A]">
+                  Menu
+                </span>
+                <span className="font-display text-lg font-bold text-soft-white">
+                  BUILD CLUB
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close menu"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[rgba(243,241,234,0.18)] bg-surface/90 text-soft-white hover:border-accent"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Simple Page Links */}
+            <nav aria-label="Mobile links" className="my-4 grid grid-cols-1 gap-2">
+              {[...PRIMARY_NAV, ...EXTRA_MOBILE_NAV].map((item, idx) => {
+                const active = isActive(item.href);
+                return (
+                  <motion.div
+                    key={item.href}
+                    initial={reduceEffects ? false : { opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: 0.3,
+                      delay: idx * 0.03,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                   >
-                    <span>{item.label}</span>
-                    <ArrowUpRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </nav>
+                    <Link
+                      href={item.href}
+                      onClick={() => setDrawerOpen(false)}
+                      className={cn(
+                        "flex min-h-[48px] items-center justify-between rounded-lg border px-4 py-2.5 transition-colors",
+                        active
+                          ? "border-[#E8672A]/80 bg-[#E8672A]/12 text-[#FF8A4C]"
+                          : "border-[rgba(243,241,234,0.08)] bg-[#12161A]/75 text-soft-white hover:border-border-strong"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "h-2 w-2 rounded-full",
+                            active ? "bg-[#B6F23A] shadow-[0_0_8px_#B6F23A]" : "bg-[#3E4C49]"
+                          )}
+                        />
+                        <span className="font-display text-lg font-bold tracking-tight">
+                          {item.label}
+                        </span>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-titanium" aria-hidden="true" />
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </nav>
 
-          <div className="border-t border-border pt-4">
-            <Link
-              href="/join"
-              onClick={() => setDrawerOpen(false)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded bg-accent py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-obsidian"
-            >
-              <span>JOIN US</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      )}
+            <div className="border-t border-[rgba(243,241,234,0.12)] pt-4">
+              <Link
+                href="/join"
+                onClick={() => setDrawerOpen(false)}
+                className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-accent py-3.5 font-sans text-base font-bold text-obsidian shadow-[0_10px_28px_-8px_rgba(232,103,42,0.55)]"
+              >
+                <span>Join Build Club</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

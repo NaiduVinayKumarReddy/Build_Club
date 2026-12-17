@@ -40,8 +40,8 @@ export default async function ProjectDetailPage({
             <div className="flex flex-wrap items-center gap-2.5">
               <Badge variant="secondary">{project.category}</Badge>
               <Badge variant="highlight">{project.status}</Badge>
-              <span className="font-mono text-[10px] tracking-widest text-text-muted">
-                STUDENT PROJECT
+              <span className="font-mono text-xs tracking-wider text-titanium">
+                Student Project
               </span>
             </div>
 
@@ -76,8 +76,8 @@ export default async function ProjectDetailPage({
               </div>
 
               <div>
-                <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  01 {"//"} PROJECT OVERVIEW
+                <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                  About This Project
                 </span>
                 <p className="mt-3 text-base leading-relaxed text-titanium">
                   {project.description}
@@ -97,8 +97,8 @@ export default async function ProjectDetailPage({
 
               {project.gallery_images.length > 1 && (
                 <div className="flex flex-col gap-3">
-                  <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    03 {"//"} PROJECT PHOTOS
+                  <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                    Project Photos
                   </span>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {project.gallery_images.map((img, i) => (

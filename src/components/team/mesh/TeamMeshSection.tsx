@@ -198,8 +198,8 @@ export function TeamMeshSection({ members, network }: TeamMeshSectionProps) {
       {/* Section Heading directly below untouched carousel */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-t border-border pt-8">
         <div>
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent-secondary">
-            THE MESH // {members.length} MEMBERS
+          <span className="font-mono text-xs uppercase tracking-[0.16em] text-accent-secondary">
+            Team Directory · {members.length} Members
           </span>
           <LineMaskReveal>
             <h2 className="mt-1 font-display text-[clamp(28px,4vw,48px)] font-bold tracking-tight text-soft-white">

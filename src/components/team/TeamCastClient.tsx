@@ -48,7 +48,10 @@ function subscribeResize(cb: () => void) {
 function formatMemberName(name: string): string {
   if (/\[Placeholder:/i.test(name)) {
     const inner = name.replace(/\[Placeholder:\s*/i, "").replace(/\]/g, "").trim();
-    return `${inner} · Name coming soon`;
+    return `${inner} · Name to be announced`;
+  }
+  if (/name coming soon/i.test(name)) {
+    return name.replace(/name coming soon/i, "Name to be announced");
   }
   return name;
 }

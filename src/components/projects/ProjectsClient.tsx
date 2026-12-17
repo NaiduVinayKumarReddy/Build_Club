@@ -111,8 +111,8 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                 <div className="absolute top-4 left-4 flex gap-2">
                   <Badge variant="highlight">{flagship.status}</Badge>
                 </div>
-                <div className="absolute bottom-4 left-4 hidden font-mono text-[10px] tracking-widest text-titanium/90 sm:block">
-                  BUILD CLUB // VERIFIED STUDENT PROJECT
+                <div className="absolute bottom-4 left-4 hidden font-mono text-xs tracking-wider text-soft-white/90 sm:block">
+                  Student Project
                 </div>
               </Link>
 
@@ -129,8 +129,8 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                   <p className="text-sm leading-relaxed text-titanium">{flagship.tagline}</p>
 
                   <div className="glass-metal-subtle mt-2 rounded p-3.5">
-                    <span className="block font-mono text-[10px] uppercase text-text-muted">
-                      TOOLS &amp; TECHNOLOGY
+                    <span className="block font-mono text-xs uppercase text-titanium">
+                      Tools &amp; Tech
                     </span>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {flagship.technologies.map((tech) => (
@@ -187,7 +187,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                     </Link>
 
                     <div className="flex flex-col gap-2.5 p-6">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-accent-secondary">
+                      <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
                         {proj.category}
                       </span>
                       <Link href={`/projects/${proj.slug}`}>

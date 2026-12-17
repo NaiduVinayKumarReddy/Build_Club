@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Power } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
@@ -59,14 +59,40 @@ export function SiteFooter() {
         </div>
       )}
 
-      {/* End-Credits Giant Outlined Wordmark + Next Build CTA */}
-      <div className="relative border-b border-border bg-surface-secondary/75 py-[clamp(40px,5vw,68px)]">
-        <div className="mx-auto flex max-w-[1360px] flex-col gap-8 px-[clamp(16px,4vw,48px)]">
+      {/* Simple Club Bar */}
+      <div className="relative border-b border-[rgba(243,241,234,0.08)] bg-[#07090B]/80 py-2.5">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2 px-[clamp(16px,4vw,48px)] font-mono text-xs">
+          <div className="flex items-center gap-2">
+            <Power
+              className={cn(
+                "h-3.5 w-3.5 transition-colors duration-500",
+                isLit ? "text-[#B6F23A]" : "text-[#B7C0BA]"
+              )}
+              aria-hidden="true"
+            />
+            <span className={isLit ? "text-[#B6F23A]" : "text-[#B7C0BA]"}>
+              Student Robotics &amp; IoT Workshop
+            </span>
+          </div>
+          <span className="h-1.5 w-16 overflow-hidden rounded-full bg-[#121817]">
+            <span
+              className={cn(
+                "block h-full bg-gradient-to-r from-[#E8672A] to-[#B6F23A] transition-all duration-700",
+                isLit ? "w-full" : "w-1/4"
+              )}
+            />
+          </span>
+        </div>
+      </div>
+
+      {/* Giant Outlined Wordmark + Next Build CTA */}
+      <div className="relative border-b border-border bg-surface-secondary/75 py-[clamp(40px,8vw,68px)]">
+        <div className="mx-auto flex max-w-[1360px] flex-col gap-6 px-[clamp(16px,4vw,48px)] md:gap-8">
           {/* Giant Outlined BUILD CLUB Title that Ignites Copper on Scroll */}
           <div aria-hidden="true" className="overflow-hidden select-none">
             <p
               className={cn(
-                "font-display text-[clamp(52px,11vw,152px)] font-bold uppercase leading-[0.88] tracking-[-0.04em] transition-all duration-700",
+                "font-display text-[clamp(48px,11vw,152px)] font-bold uppercase leading-[0.88] tracking-[-0.04em] transition-all duration-700",
                 isLit ? "opacity-100" : "opacity-30"
               )}
               style={{
@@ -81,9 +107,9 @@ export function SiteFooter() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <Reveal className="flex flex-col gap-3">
-              <p className="font-display text-[clamp(28px,4vw,54px)] font-bold leading-[0.98] tracking-tight text-soft-white [text-wrap:balance]">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <Reveal className="flex flex-col gap-2">
+              <p className="font-display text-[clamp(24px,4vw,54px)] font-bold leading-[1.02] tracking-tight text-soft-white [text-wrap:balance]">
                 THE END? NO,
                 <br />
                 <span className="copper-edge-text text-accent">
@@ -96,7 +122,7 @@ export function SiteFooter() {
               <Link
                 href="/join"
                 data-cursor="ENTER"
-                className="anamorphic-btn group inline-flex w-fit items-center gap-3 rounded border border-accent bg-accent px-8 py-4 font-mono text-xs font-bold uppercase tracking-widest text-obsidian transition-all hover:bg-accent-hover shadow-[0_12px_32px_-8px_rgba(224,101,47,0.5)]"
+                className="anamorphic-btn group inline-flex w-fit items-center gap-3 rounded border border-accent bg-accent px-7 py-3.5 font-mono text-xs font-bold uppercase tracking-widest text-obsidian transition-all hover:bg-accent-hover shadow-[0_12px_32px_-8px_rgba(224,101,47,0.5)]"
               >
                 <span>JOIN US</span>
                 <ArrowUpRight
@@ -109,9 +135,9 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* Staggered Rolling Credits Directory */}
-      <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] py-10 md:grid-cols-12">
-        <Reveal delay={0.02} className="flex flex-col gap-4 md:col-span-5">
+      {/* Staggered Rolling Credits Directory (compact 2-col links on mobile) */}
+      <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-7 px-[clamp(16px,4vw,48px)] py-8 md:grid-cols-12 md:gap-10 md:py-10">
+        <Reveal delay={0.02} className="flex flex-col gap-3 md:col-span-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -123,64 +149,66 @@ export function SiteFooter() {
               <span className="font-display text-lg font-bold tracking-tight text-soft-white">
                 BUILD CLUB
               </span>
-              <span className="font-mono text-[11px] uppercase tracking-wider text-titanium">
-                THE MAKERS&apos; WORKSHOP
+              <span className="font-mono text-xs uppercase tracking-wider text-titanium">
+                Student Engineering Workshop
               </span>
             </div>
           </div>
 
           <p className="max-w-sm text-sm leading-relaxed text-titanium [text-wrap:pretty]">
             An independent student engineering community turning curiosity into working
-            hardware, software, robotics, and experimental technology.
+            hardware, software, robotics, and creative technology.
           </p>
 
-          <p className="font-mono text-xs tracking-wide text-text-muted">
+          <p className="font-mono text-xs tracking-wide text-[#B7C0BA]">
             Affiliated institution: Vishnu Institute of Technology, Bhimavaram
           </p>
         </Reveal>
 
-        <Reveal delay={0.08} className="flex flex-col gap-2.5 md:col-span-2">
-          <span className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
-            WORKSHOP
-          </span>
-          <Link href="/about" className="text-sm text-titanium transition-colors hover:text-accent">
-            About Us
-          </Link>
-          <Link href="/activities" className="text-sm text-titanium transition-colors hover:text-accent">
-            Activities
-          </Link>
-          <Link href="/events" className="text-sm text-titanium transition-colors hover:text-accent">
-            Events
-          </Link>
-          <Link href="/projects" className="text-sm text-titanium transition-colors hover:text-accent">
-            Our Projects
-          </Link>
-          <Link href="/team" className="text-sm text-titanium transition-colors hover:text-accent">
-            Our Team
-          </Link>
-        </Reveal>
+        <div className="grid grid-cols-2 gap-6 md:contents">
+          <Reveal delay={0.08} className="flex flex-col gap-2 md:col-span-2">
+            <span className="font-mono text-xs uppercase tracking-wider text-[#B7C0BA]">
+              Workshop
+            </span>
+            <Link href="/about" className="text-sm text-titanium transition-colors hover:text-accent">
+              About
+            </Link>
+            <Link href="/activities" className="text-sm text-titanium transition-colors hover:text-accent">
+              What We Do
+            </Link>
+            <Link href="/events" className="text-sm text-titanium transition-colors hover:text-accent">
+              Events
+            </Link>
+            <Link href="/projects" className="text-sm text-titanium transition-colors hover:text-accent">
+              Projects
+            </Link>
+            <Link href="/team" className="text-sm text-titanium transition-colors hover:text-accent">
+              Team
+            </Link>
+          </Reveal>
 
-        <Reveal delay={0.14} className="flex flex-col gap-2.5 md:col-span-2">
-          <span className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
-            EXPLORE
-          </span>
-          <Link href="/gallery" className="text-sm text-titanium transition-colors hover:text-accent">
-            Gallery
-          </Link>
-          <Link href="/announcements" className="text-sm text-titanium transition-colors hover:text-accent">
-            Announcements
-          </Link>
-          <Link href="/join" className="text-sm text-titanium transition-colors hover:text-accent">
-            Join Us
-          </Link>
-          <Link href="/contact" className="text-sm text-titanium transition-colors hover:text-accent">
-            Contact
-          </Link>
-        </Reveal>
+          <Reveal delay={0.14} className="flex flex-col gap-2 md:col-span-2">
+            <span className="font-mono text-xs uppercase tracking-wider text-[#B7C0BA]">
+              Explore
+            </span>
+            <Link href="/gallery" className="text-sm text-titanium transition-colors hover:text-accent">
+              Gallery
+            </Link>
+            <Link href="/announcements" className="text-sm text-titanium transition-colors hover:text-accent">
+              Announcements
+            </Link>
+            <Link href="/join" className="text-sm text-titanium transition-colors hover:text-accent">
+              Join Us
+            </Link>
+            <Link href="/contact" className="text-sm text-titanium transition-colors hover:text-accent">
+              Contact
+            </Link>
+          </Reveal>
+        </div>
 
-        <Reveal delay={0.2} className="flex flex-col gap-2.5 md:col-span-3">
-          <span className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
-            WORKSHOP LOCATION
+        <Reveal delay={0.2} className="flex flex-col gap-2 md:col-span-3">
+          <span className="font-mono text-xs uppercase tracking-wider text-[#B7C0BA]">
+            Workshop Location
           </span>
           <span className="text-sm text-titanium">
             Vishnupur, Bhimavaram, West Godavari, Andhra Pradesh 534202
@@ -189,9 +217,9 @@ export function SiteFooter() {
       </div>
 
       {/* Bottom Legal & Copyright Strip */}
-      <div className="relative border-t border-border bg-surface-secondary/50 py-4">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,48px)] font-mono text-[11px] text-text-muted">
-          <span>© 2026 BUILD CLUB · THE FORGE FILM</span>
+      <div className="relative border-t border-border bg-surface-secondary/50 py-4 pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,48px)] font-mono text-xs text-[#B7C0BA]">
+          <span>© 2026 BUILD CLUB · Vishnu Institute of Technology</span>
           <span>Bhimavaram, Andhra Pradesh</span>
         </div>
       </div>

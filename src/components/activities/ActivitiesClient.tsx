@@ -37,12 +37,12 @@ interface TrackItem {
 const TRACKS: TrackItem[] = [
   {
     id: "clinics",
-    code: "TRK-01",
+    code: "01 · Workshops",
     title: "Learning Clinics",
-    subtitle: "Beginner-Friendly Tech Workshops",
+    subtitle: "Beginner-Friendly Workshops",
     description:
-      "Hands-on workshops where senior student builders teach circuit design, microcontrollers, Linux tools, and modern web development right at the workbench.",
-    tools: ["KiCad 8", "ESP-IDF", "TypeScript", "Git"],
+      "Hands-on classes where older students teach circuit design, small microcontrollers (ESP32), Linux tools, and web development right at the workbench.",
+    tools: ["Circuit Boards (KiCad)", "ESP32 Boards", "TypeScript", "Git"],
     deliverable: "A working breadboard circuit or live web app",
     image: "/images/activity-clinics.webp",
     progress: 88,
@@ -50,12 +50,12 @@ const TRACKS: TrackItem[] = [
   },
   {
     id: "cycles",
-    code: "TRK-02",
+    code: "02 · Group Builds",
     title: "Team Build Sprints",
     subtitle: "4-to-6 Week Group Projects",
     description:
-      "Cross-branch teams commit to 4-to-6 week sprints to design, build, wire, and test real hardware and software systems from first sketch to campus demo.",
-    tools: ["ROS2", "Fusion 360", "Next.js", "3D Printing"],
+      "Teams of students from different branches spend 4 to 6 weeks designing, wiring, and testing real hardware and software systems from first sketch to live demo.",
+    tools: ["Robot Code (ROS2)", "3D Design (CAD)", "Next.js", "3D Printing"],
     deliverable: "Tested hardware or software project for Our Projects",
     image: "/images/activity-cycles.webp",
     progress: 94,
@@ -63,12 +63,12 @@ const TRACKS: TrackItem[] = [
   },
   {
     id: "challenges",
-    code: "TRK-03",
+    code: "03 · Jams",
     title: "Prototype Challenges",
     subtitle: "24-Hour Build Jams",
     description:
-      "Fast-paced hardware and coding jams challenging student teams to turn a problem statement into a working live demo—no slide-only pitches.",
-    tools: ["Oscilloscopes", "Benchtop PSUs", "LoRa", "React"],
+      "Fast-paced hardware and coding jams challenging student teams to turn an idea into a working live demo—real builds, not just slides.",
+    tools: ["Test Scopes", "Bench Power Supplies", "Wireless Sensors", "React"],
     deliverable: "Live working demo at the end of the jam",
     image: "/images/activity-challenges.webp",
     progress: 76,
@@ -76,12 +76,12 @@ const TRACKS: TrackItem[] = [
   },
   {
     id: "openlabs",
-    code: "TRK-04",
+    code: "04 · Open Hours",
     title: "Open Lab Sessions",
     subtitle: "Open Workbench & Coding Hours",
     description:
-      "Drop-in workshop hours for soldering, calibrating sensors, experimenting with Three.js / GLSL graphics, and debugging tough problems with peers.",
-    tools: ["Three.js", "GLSL", "WebSerial", "Hot Air Rework"],
+      "Drop-in workshop hours for soldering, tuning sensors, building interactive 3D web graphics, and fixing tricky problems with friends.",
+    tools: ["3D Web Graphics", "USB Sensor Streams", "Soldering Tools"],
     deliverable: "Weekly experiment notes and working test setups",
     image: "/images/activity-openlab.webp",
     progress: 82,
@@ -89,26 +89,26 @@ const TRACKS: TrackItem[] = [
   },
   {
     id: "collab",
-    code: "TRK-05",
+    code: "05 · Teamwork",
     title: "Collaborative Engineering",
     subtitle: "Cross-Department Teams",
     description:
-      "Pairing Mechanical, ECE, EEE, CSE, Civil, and IT students on the same workbench so mechanical frames, PCBs, and cloud dashboards work together as one product.",
-    tools: ["CAD Assemblies", "CAN/UART", "PostgreSQL", "MQTT"],
-    deliverable: "Complete multi-branch engineering project",
+      "Pairing Mechanical, Electronics, Electrical, Computer, Civil, and IT students on the same table so hardware, electronics, and web dashboards work together.",
+    tools: ["3D Parts", "Device Messaging", "Databases", "Sensors"],
+    deliverable: "Complete multi-branch student project",
     image: "/images/activity-collab.webp",
     progress: 90,
     iconName: "users",
   },
   {
     id: "demos",
-    code: "TRK-06",
+    code: "06 · Reviews",
     title: "Technical Demonstrations",
     subtitle: "Project Reviews & Showcases",
     description:
-      "Open workshop reviews where teams walk through schematics, parts lists, mistakes they fixed, and live code before sharing their build with the club.",
-    tools: ["Design Reviews", "Parts Lists", "Project Docs"],
-    deliverable: "Published project overview & source repository",
+      "Friendly workshop reviews where teams share their wiring plans, parts lists, mistakes they fixed, and live code with the whole club.",
+    tools: ["Design Reviews", "Parts Lists", "Project Guides"],
+    deliverable: "Published project story & code link",
     image: "/images/activity-demos.webp",
     progress: 72,
     iconName: "term",
@@ -187,7 +187,7 @@ export function ActivitiesClient({
                     <TrackIcon name={track.iconName} />
                   </span>
                   <div>
-                    <span className="font-mono text-[10px] tracking-widest text-text-muted">
+                    <span className="font-mono text-xs tracking-wider text-titanium">
                       {track.code}
                     </span>
                     <h2 className="font-display text-lg font-bold text-soft-white">
@@ -267,8 +267,8 @@ export function ActivitiesClient({
             </p>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase text-text-muted">
-                <span>WHAT YOU&apos;LL LEARN</span>
+              <div className="mb-1.5 flex items-center justify-between font-mono text-xs uppercase text-titanium">
+                <span>What You&apos;ll Learn</span>
                 <span className="text-accent-secondary tabular-nums">{active.progress}%</span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-obsidian">
@@ -281,8 +281,8 @@ export function ActivitiesClient({
 
             <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
               <div>
-                <span className="block font-mono text-[10px] uppercase text-text-muted">
-                  TOOLS &amp; TECHNOLOGY
+                <span className="block font-mono text-xs uppercase text-titanium">
+                  Tools &amp; Tech
                 </span>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {active.tools.map((tool) => (
@@ -293,8 +293,8 @@ export function ActivitiesClient({
                 </div>
               </div>
               <div>
-                <span className="block font-mono text-[10px] uppercase text-text-muted">
-                  WHAT YOU BUILD
+                <span className="block font-mono text-xs uppercase text-titanium">
+                  What You Build
                 </span>
                 <p className="mt-1.5 text-sm font-medium text-soft-white">
                   {active.deliverable}
@@ -398,7 +398,7 @@ export function ActivitiesClient({
                     <Badge variant={isSelected ? "accent" : "neutral"}>{track.code}</Badge>
                   </div>
                   <div className="absolute right-4 bottom-3 left-4">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-accent-secondary">
+                    <p className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
                       {track.subtitle}
                     </p>
                     <h3 className="font-display text-lg font-bold text-soft-white">

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { useCinematic } from "./CinematicProvider";
 import "./sensor-cursor.css";
 
-type SensorNodeState = "idle" | "lock" | "drag" | "ping" | "scan" | "hidden";
+type SensorNodeState = "idle" | "lock" | "drag" | "ping" | "scan" | "crosshair" | "hidden";
 
 const emptySubscribe = () => () => {};
 function getFinePointerSnapshot() {
@@ -78,10 +78,10 @@ export function SensorNodeCursor() {
     const resolveHover = (target: EventTarget | null): { state: SensorNodeState; label: string } => {
       if (!(target instanceof Element)) return { state: "idle", label: "" };
 
-      // Native caret/cursor for form inputs & active text selection
+      // Yield cleanly on inputs, text selection, or the robotics hero (no ring/dot over hero robot)
       if (
         target.closest(
-          "input, textarea, select, option, [contenteditable='true'], [data-cursor='text']"
+          ".bc-hero, input, textarea, select, option, [contenteditable='true'], [data-cursor='text']"
         )
       ) {
         return { state: "hidden", label: "" };
@@ -96,6 +96,9 @@ export function SensorNodeCursor() {
       if (explicitEl) {
         const mode = explicitEl.dataset.cursor?.toLowerCase();
         const customLabel = explicitEl.dataset.cursorLabel || "";
+        if (mode === "crosshair") {
+          return { state: "crosshair", label: "" };
+        }
         if (mode === "ping") {
           return { state: "ping", label: customLabel || "PING" };
         }
@@ -378,6 +381,8 @@ export function SensorNodeCursor() {
           <span>‹</span>
           <span>›</span>
         </div>
+
+        <div className="sensor-node-crosshair" />
 
         <svg className="sensor-node-hold-svg" viewBox="0 0 38 38">
           <circle

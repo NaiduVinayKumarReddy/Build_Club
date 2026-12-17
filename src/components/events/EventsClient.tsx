@@ -27,13 +27,13 @@ function EventCountdown({ startsAt }: { startsAt: string | null }) {
     const update = () => {
       const diff = target - Date.now();
       if (diff <= 0) {
-        setLabel("IN SESSION / ARCHIVE");
+        setLabel("Happening / Past");
         return;
       }
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
       const mins = Math.floor((diff / (1000 * 60)) % 60);
-      setLabel(`T-${days}D ${String(hours).padStart(2, "0")}H ${String(mins).padStart(2, "0")}M`);
+      setLabel(`Starts in ${days}d ${hours}h ${mins}m`);
     };
 
     update();
@@ -44,8 +44,8 @@ function EventCountdown({ startsAt }: { startsAt: string | null }) {
   if (!label) return null;
 
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-accent-secondary/35 bg-obsidian/85 px-2 py-1 font-mono text-[10px] text-accent-secondary tabular-nums">
-      <Clock className="h-3 w-3" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 rounded border border-accent-secondary/35 bg-obsidian/85 px-2.5 py-1 font-mono text-xs text-accent-secondary tabular-nums">
+      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{label}</span>
     </span>
   );
@@ -120,13 +120,13 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                   setCategoryFilter(cat);
                 }}
                 className={cn(
-                  "rounded px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer",
+                  "rounded px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer",
                   categoryFilter === cat
                     ? "border border-accent bg-accent/15 text-accent"
-                    : "border border-border bg-surface-secondary text-text-muted hover:text-soft-white"
+                    : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
                 )}
               >
-                {cat === "all" ? "ALL TYPES" : cat}
+                {cat === "all" ? "All Types" : cat}
               </button>
             ))}
           </div>
@@ -229,10 +229,10 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                     <p className="text-sm leading-relaxed text-titanium">{ev.summary}</p>
 
                     <div className="glass-metal-subtle mt-1 rounded p-3">
-                      <div className="flex items-center justify-between font-mono text-[10px]">
-                        <span className="text-text-muted">AVAILABLE SEATS</span>
+                      <div className="flex items-center justify-between font-mono text-xs">
+                        <span className="text-titanium">Available Seats</span>
                         <span className="text-accent-secondary tabular-nums">
-                          {ev.registered_count} / {ev.capacity} REGISTERED
+                          {ev.registered_count} / {ev.capacity} registered
                         </span>
                       </div>
                       <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-obsidian">

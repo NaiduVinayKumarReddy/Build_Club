@@ -62,7 +62,7 @@ export const TIER_ORDER: Record<MemberTier, number> = {
 };
 
 export function isPlaceholderMember(member: MeshTeamMember): boolean {
-  return !member.name || /coming soon/i.test(member.name);
+  return !member.name || /coming soon|to be announced/i.test(member.name);
 }
 
 /**

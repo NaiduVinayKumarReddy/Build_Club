@@ -1,43 +1,30 @@
 "use client";
 
-import React, { useSyncExternalStore } from "react";
+import React from "react";
 import dynamic from "next/dynamic";
+import { useIsMobileOrTablet } from "@/hooks/useMediaQuery";
 import type { MeshTeamMember } from "../mesh/team-mesh-types";
 
-const LazyTeamCircuitSpineMobile = dynamic(
+const LazyTeamScene3DMobile = dynamic(
   () =>
-    import("./TeamCircuitSpineMobile").then((m) => m.TeamCircuitSpineMobile),
+    import("./TeamScene3DMobile").then((m) => m.TeamScene3DMobile),
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[70svh] items-center justify-center bg-[#07090B] font-mono text-xs uppercase tracking-[0.2em] text-[#B6F23A]">
-        INITIALIZING CIRCUIT SPINE...
+      <div className="flex min-h-[70svh] items-center justify-center bg-[#07090B] font-mono text-xs uppercase tracking-[0.16em] text-[#B6F23A]">
+        Loading team...
       </div>
     ),
   }
 );
-
-function subscribeBelowLg(cb: () => void) {
-  const mq = window.matchMedia("(max-width: 1023px)");
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-}
-
-function getBelowLgSnapshot(): boolean {
-  return window.matchMedia("(max-width: 1023px)").matches;
-}
 
 /**
  * Hydration-safe mobile gate (<1024px only).
  * On desktop (>=1024px), mounts nothing and downloads zero mobile JS.
  */
 export function TeamMobileLoader({ members }: { members: MeshTeamMember[] }) {
-  const isBelowLg = useSyncExternalStore(
-    subscribeBelowLg,
-    getBelowLgSnapshot,
-    () => false
-  );
+  const isBelowLg = useIsMobileOrTablet();
 
   if (!isBelowLg) return null;
-  return <LazyTeamCircuitSpineMobile members={members} />;
+  return <LazyTeamScene3DMobile members={members} />;
 }

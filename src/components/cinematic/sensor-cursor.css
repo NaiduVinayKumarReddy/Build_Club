@@ -240,6 +240,59 @@
   opacity: 1;
 }
 
+/* STATE: CROSSHAIR (Gallery blueprint tiles — small crisp crosshair, no rotating ring) */
+.sensor-node-crosshair {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.sensor-node-crosshair::before,
+.sensor-node-crosshair::after {
+  content: "";
+  position: absolute;
+  background: #F4F1EA;
+}
+.sensor-node-crosshair::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-50%);
+}
+.sensor-node-crosshair::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+.sensor-node-layer[data-state="crosshair"] .sensor-node-core {
+  background: #FF8A4C;
+  box-shadow: 0 0 6px rgba(255, 138, 76, 0.8);
+}
+
+.sensor-node-layer[data-state="crosshair"] .sensor-node-ring {
+  border-color: transparent;
+  outline: none;
+  animation: none;
+}
+
+.sensor-node-layer[data-state="crosshair"] .sensor-node-tick-a,
+.sensor-node-layer[data-state="crosshair"] .sensor-node-tick-b,
+.sensor-node-layer[data-state="crosshair"] .sensor-node-lime-dot,
+.sensor-node-layer[data-state="crosshair"] .sensor-node-scanline {
+  opacity: 0;
+}
+
+.sensor-node-layer[data-state="crosshair"] .sensor-node-crosshair {
+  opacity: 1;
+}
+
 /* STATE: IDLE BREATHE (>3s stationary) */
 .sensor-node-layer[data-idle="true"] .sensor-node-ring {
   animation: sensorIdleBreathe 2.4s ease-in-out infinite;

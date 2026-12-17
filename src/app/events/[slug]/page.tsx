@@ -114,8 +114,8 @@ export default async function EventDetailPage({
           <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="flex flex-col gap-8 lg:col-span-7">
               <div>
-                <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  01 // ABOUT THIS EVENT
+                <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                  About This Event
                 </span>
                 <p className="mt-3 text-base leading-relaxed text-titanium">
                   {event.description}
@@ -124,8 +124,8 @@ export default async function EventDetailPage({
 
               {event.schedule.length > 0 && (
                 <div>
-                  <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    02 // EVENT SCHEDULE
+                  <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                    Event Schedule
                   </span>
                   <div className="mt-3 flex flex-col gap-3">
                     {event.schedule.map((slot) => (
@@ -150,8 +150,8 @@ export default async function EventDetailPage({
 
               {event.requirements.length > 0 && (
                 <div>
-                  <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    03 // WHAT TO BRING &amp; ELIGIBILITY
+                  <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                    What to Bring &amp; Who Can Join
                   </span>
                   <p className="mt-2 text-sm font-medium text-soft-white">
                     Eligibility: {event.eligibility}

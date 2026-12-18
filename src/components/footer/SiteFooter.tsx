@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Power } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Reveal } from "@/components/motion/Reveal";
@@ -139,11 +140,8 @@ export function SiteFooter() {
       <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-7 px-[clamp(16px,4vw,48px)] py-8 md:grid-cols-12 md:gap-10 md:py-10">
         <Reveal delay={0.02} className="flex flex-col gap-3 md:col-span-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="#E0652F" strokeWidth="1.8" />
-                <circle cx="12" cy="12" r="2.2" fill="#C6F24E" />
-              </svg>
+            <div className="flex h-10 w-12 shrink-0 items-center justify-center rounded border border-border-strong bg-surface px-1.5">
+              <BrandLogo variant="mono" decorative className="h-7 w-auto" />
             </div>
             <div className="flex flex-col">
               <span className="font-display text-lg font-bold tracking-tight text-soft-white">

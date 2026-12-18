@@ -8,9 +8,21 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCinematic } from "./CinematicProvider";
 
 export function LenisScroll() {
-  const { reduceEffects } = useCinematic();
+  const { reduceEffects, scrollLocked } = useCinematic();
   const pathname = usePathname();
   const lenisRef = useRef<Lenis | null>(null);
+  const lockedRef = useRef(scrollLocked);
+
+  useEffect(() => {
+    lockedRef.current = scrollLocked;
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (scrollLocked) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [scrollLocked]);
 
   useEffect(() => {
     if (reduceEffects) return;
@@ -23,6 +35,10 @@ export function LenisScroll() {
       touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
+
+    if (lockedRef.current) {
+      lenis.stop();
+    }
 
     lenis.on("scroll", ScrollTrigger.update);
 

@@ -504,6 +504,55 @@
   }
 }
 
+/* =========================================================
+   IGNITION PRELOADER (SSR Immediate Paint + No-JS Fallback)
+   ========================================================= */
+.bc-preloader-root {
+  background-color: #0B0F0E;
+  animation: bcPreloaderNoJsFallback 0.4s ease 3s forwards;
+}
+
+.bc-preloader-root.bc-preloader-hydrated {
+  animation: none;
+}
+
+@keyframes bcPreloaderNoJsFallback {
+  0% {
+    opacity: 1;
+    visibility: visible;
+  }
+  99% {
+    opacity: 0;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.bc-preloader-ember {
+  opacity: 0;
+  animation-name: bcPreloaderEmberDrift;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bcPreloaderEmberDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.7);
+  }
+  25% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14px, -78px, 0) scale(0.25);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .film-grain-layer {
     display: none !important;

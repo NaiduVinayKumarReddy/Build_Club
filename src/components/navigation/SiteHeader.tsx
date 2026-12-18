@@ -1,20 +1,21 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import gsap from "gsap";
 import { ArrowUpRight, X } from "lucide-react";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
-import { MobileTelemetryHud } from "@/components/cinematic/MobileTelemetryHud";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { cn } from "@/lib/utilities/cn";
 
 const PRIMARY_NAV = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
-  { href: "/activities", label: "What We Do" },
+  { href: "/activities", label: "Activities" },
   { href: "/events", label: "Events" },
   { href: "/projects", label: "Projects" },
   { href: "/team", label: "Team" },
@@ -28,257 +29,658 @@ const EXTRA_MOBILE_NAV = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const { reduceEffects, setCursorMode } = useCinematic();
+  const [drawerState, setDrawerState] = useState<{ open: boolean; path: string }>({
+    open: false,
+    path: pathname,
+  });
+  const drawerOpen = drawerState.open && drawerState.path === pathname;
+  const setDrawerOpen = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setDrawerState((prev) => {
+        const current = prev.open && prev.path === pathname;
+        const resolved = typeof next === "function" ? next(current) : next;
+        return { open: resolved, path: pathname };
+      });
+    },
+    [pathname]
+  );
+  const {
+    reduceEffects,
+    setCursorMode,
+    preloaderActive,
+    dockedTick,
+    setScrollLocked,
+  } = useCinematic();
 
+  const headerRef = useRef<HTMLElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const logoDockRef = useRef<HTMLDivElement>(null);
+  const logoSvgRef = useRef<SVGSVGElement>(null);
+  const logoSparkRef = useRef<HTMLSpanElement>(null);
+  const ctaSparkRef = useRef<HTMLSpanElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const hoverTlRef = useRef<gsap.core.Timeline | null>(null);
+  const wasDrawerOpenRef = useRef(false);
+
+  const isActive = useCallback(
+    (href: string) => {
+      if (href === "/") return pathname === "/";
+      return pathname === href || pathname.startsWith(`${href}/`);
+    },
+    [pathname]
+  );
+
+  // Dock pulse when Ignition Sequence lands on navbar logo
   useEffect(() => {
-    if (!drawerOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDrawerOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
+    if (dockedTick === 0 || reduceEffects) return;
+    const dock = logoDockRef.current;
+    const svg = logoSvgRef.current;
+    if (!dock || !svg) return;
+
+    const glow = svg.querySelector<SVGGElement>('[data-layer="glow"]');
+    const tl = gsap.timeline();
+    tl.fromTo(
+      dock,
+      { scale: 1.08 },
+      { scale: 1, duration: 0.36, ease: "back.out(2)" }
+    );
+    if (glow) {
+      tl.fromTo(
+        glow,
+        { opacity: 1.4 },
+        { opacity: 1, duration: 0.45, ease: "power2.out" },
+        0
+      );
+    }
+    if (logoSparkRef.current) {
+      tl.fromTo(
+        logoSparkRef.current,
+        { scale: 0.3, opacity: 0.95 },
+        { scale: 2.1, opacity: 0, duration: 0.42, ease: "power2.out" },
+        0
+      );
+    }
     return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      tl.kill();
+    };
+  }, [dockedTick, reduceEffects]);
+
+  // Zero-re-render scroll behavior: transparent scrim -> solid dark + shrink + hide/reveal + 2px progress
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+
+    let rafId = 0;
+    let lastScrollY = Math.max(0, window.scrollY);
+    let isHidden = false;
+    let isScrolled = lastScrollY > 24;
+
+    const applyHeaderVisuals = () => {
+      rafId = 0;
+      const y = Math.max(0, window.scrollY);
+      const doc = document.documentElement;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, y / maxScroll));
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
+
+      const nextScrolled = y > 24;
+      if (nextScrolled !== isScrolled) {
+        isScrolled = nextScrolled;
+      }
+
+      if (isScrolled) {
+        header.dataset.scrolled = "true";
+      } else {
+        delete header.dataset.scrolled;
+      }
+
+      const focusInside = header.contains(document.activeElement);
+      const delta = y - lastScrollY;
+
+      if (drawerOpen || y <= 24 || focusInside) {
+        if (isHidden) {
+          isHidden = false;
+          header.style.transform = "translate3d(0, 0, 0)";
+        }
+      } else if (y > 96 && delta > 6 && !isHidden) {
+        isHidden = true;
+        header.style.transform = "translate3d(0, -100%, 0)";
+      } else if (delta < -4 && isHidden) {
+        isHidden = false;
+        header.style.transform = "translate3d(0, 0, 0)";
+      }
+
+      lastScrollY = y;
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(applyHeaderVisuals);
+    };
+
+    const onFocusIn = () => {
+      if (isHidden) {
+        isHidden = false;
+        header.style.transform = "translate3d(0, 0, 0)";
+      }
+    };
+
+    applyHeaderVisuals();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    header.addEventListener("focusin", onFocusIn);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      header.removeEventListener("focusin", onFocusIn);
     };
   }, [drawerOpen]);
 
-  const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
+  // Mobile drawer: Esc, focus trap, scroll + Lenis lock, focus restoration
+  useEffect(() => {
+    if (!drawerOpen) {
+      if (wasDrawerOpenRef.current) {
+        wasDrawerOpenRef.current = false;
+        if (!preloaderActive) {
+          setScrollLocked(false);
+          document.documentElement.style.overflow = "";
+          document.body.style.overflow = "";
+        }
+        menuButtonRef.current?.focus();
+      }
+      return;
+    }
+
+    wasDrawerOpenRef.current = true;
+    setScrollLocked(true);
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => {
+      const firstFocusable = drawerRef.current?.querySelector<HTMLElement>(
+        'button, a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      firstFocusable?.focus();
+    }, 30);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
+
+      if (e.key === "Tab" && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", onKeyDown);
+      if (!preloaderActive) {
+        setScrollLocked(false);
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+      }
+    };
+  }, [drawerOpen, preloaderActive, setDrawerOpen, setScrollLocked]);
+
+  // Logo hover animation: sequential circuit nodes, 60deg gear rotation, orbit sweep, copper glow bloom
+  const handleLogoHover = () => {
+    setCursorMode("link");
+    if (reduceEffects || !logoSvgRef.current) return;
+
+    hoverTlRef.current?.kill();
+    const svg = logoSvgRef.current;
+    const nodes = svg.querySelectorAll<SVGCircleElement>('[data-layer="circuit-node"]');
+    const gearRotor = svg.querySelector<SVGGElement>('[data-layer="gear-rotor"]');
+    const orbitSweep = svg.querySelector<SVGPathElement>('[data-layer="orbit-sweep"]');
+    const glow = svg.querySelector<SVGGElement>('[data-layer="glow"]');
+
+    const tl = gsap.timeline();
+    hoverTlRef.current = tl;
+
+    if (nodes.length > 0) {
+      tl.to(
+        nodes,
+        {
+          scale: 1.32,
+          transformOrigin: "center center",
+          duration: 0.16,
+          stagger: 0.055,
+          ease: "power2.out",
+        },
+        0
+      ).to(
+        nodes,
+        {
+          scale: 1,
+          duration: 0.22,
+          stagger: 0.055,
+          ease: "power2.inOut",
+        },
+        0.16
+      );
+    }
+
+    if (gearRotor) {
+      tl.to(
+        gearRotor,
+        {
+          rotation: "+=60",
+          svgOrigin: "652 550",
+          duration: 0.52,
+          ease: "power3.inOut",
+        },
+        0
+      );
+    }
+
+    if (orbitSweep) {
+      tl.fromTo(
+        orbitSweep,
+        { strokeDasharray: 100, strokeDashoffset: 100, opacity: 0.92 },
+        {
+          strokeDashoffset: 0,
+          opacity: 0,
+          duration: 0.56,
+          ease: "power2.inOut",
+        },
+        0.04
+      );
+    }
+
+    if (glow) {
+      tl.to(
+        glow,
+        { opacity: 1.45, duration: 0.25, ease: "power2.out" },
+        0
+      ).to(glow, { opacity: 1, duration: 0.35, ease: "power2.out" }, 0.25);
+    }
+  };
+
+  const handleLogoClick = () => {
+    if (reduceEffects || !logoSparkRef.current) return;
+    gsap.fromTo(
+      logoSparkRef.current,
+      { scale: 0.25, opacity: 1 },
+      { scale: 2.2, opacity: 0, duration: 0.38, ease: "power2.out" }
+    );
+  };
+
+  const handleJoinHover = () => {
+    setCursorMode("link");
+    if (reduceEffects || !ctaSparkRef.current) return;
+    gsap.fromTo(
+      ctaSparkRef.current,
+      { scale: 0.35, opacity: 0.95 },
+      { scale: 1.9, opacity: 0, duration: 0.42, ease: "power2.out" }
+    );
   };
 
   return (
     <>
-      <header
-        className="sticky top-0 z-50 h-16 border-b border-border bg-[#0B0F0E]/92 lg:h-[72px]"
-        style={{ backdropFilter: "blur(8px)" }}
+      <a
+        href="#main-content"
+        onClick={(e) => {
+          const main = document.querySelector("main");
+          if (main) {
+            e.preventDefault();
+            if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+            main.focus({ preventScroll: false });
+            main.scrollIntoView({ behavior: reduceEffects ? "auto" : "smooth" });
+          }
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:rounded focus:bg-[#C6F24E] focus:px-3.5 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-[#0B0F0E]"
       >
-        <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-[clamp(16px,4vw,48px)]">
-          {/* Logo */}
-          <Link
-            href="/"
-            onMouseEnter={() => setCursorMode("link")}
-            onMouseLeave={() => setCursorMode("default")}
-            className="group flex shrink-0 items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-secondary"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-border-strong bg-surface transition-colors duration-150 group-hover:border-accent">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M12 2L21 7V17L12 22L3 17V7L12 2Z"
-                  stroke="#E0652F"
-                  strokeWidth="1.8"
-                />
-                <path
-                  d="M12 2V12M12 12L21 7M12 12L3 7M12 12V22"
-                  stroke="#B7C0BA"
-                  strokeWidth="1.4"
-                />
-                <circle cx="12" cy="12" r="2.2" fill="#C6F24E" />
-              </svg>
-            </div>
-            <span className="font-display text-base font-bold tracking-tight text-soft-white lg:text-lg">
-              BUILD CLUB
-            </span>
-          </Link>
+        Skip to content
+      </a>
 
-          {/* Desktop Navigation */}
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
-            {PRIMARY_NAV.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onMouseEnter={() => setCursorMode("link")}
-                  onMouseLeave={() => setCursorMode("default")}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative whitespace-nowrap px-2.5 py-2 font-mono text-xs font-medium tracking-wide transition-colors duration-150 xl:px-3",
-                    active ? "text-soft-white" : "text-titanium hover:text-soft-white"
-                  )}
-                >
-                  <span>{item.label}</span>
-                  {active && (
-                    <motion.span
-                      layoutId="nav-active-rail"
-                      className="absolute right-2 bottom-0 left-2 h-[2px] bg-accent-secondary"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Right Actions: Contact | Join Us */}
-          <div className="flex shrink-0 items-center gap-4">
+      {/* Reserved height prevents any layout shift when header shrinks 72px -> 60px */}
+      <div className="relative z-50 h-16 shrink-0 lg:h-[72px]">
+        <header
+          ref={headerRef}
+          className={cn(
+            "fixed top-0 right-0 left-0 z-50 h-16 border-b border-transparent transition-[height,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:h-[72px]",
+            "bg-[linear-gradient(180deg,rgba(11,15,14,0.82)_0%,rgba(11,15,14,0.4)_72%,rgba(11,15,14,0)_100%)]",
+            "data-[scrolled=true]:h-14 data-[scrolled=true]:border-[rgba(224,101,47,0.28)] data-[scrolled=true]:bg-[rgba(11,15,14,0.94)] lg:data-[scrolled=true]:h-[60px]"
+          )}
+          style={{ willChange: "transform" }}
+        >
+          <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-[clamp(16px,4vw,48px)]">
+            {/* Animated Logo Mark + Condensed Wordmark */}
             <Link
-              href="/contact"
-              onMouseEnter={() => setCursorMode("link")}
+              href="/"
+              onMouseEnter={handleLogoHover}
               onMouseLeave={() => setCursorMode("default")}
-              className={cn(
-                "hidden font-mono text-xs font-medium tracking-wide transition-colors md:inline-block",
-                isActive("/contact")
-                  ? "text-accent-secondary"
-                  : "text-titanium hover:text-soft-white"
-              )}
+              onClick={handleLogoClick}
+              className="group relative flex shrink-0 items-center gap-2.5 rounded py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]"
             >
-              Contact
+              <div
+                ref={logoDockRef}
+                data-navbar-logo-dock
+                className={cn(
+                  "relative flex h-9 w-[48px] shrink-0 items-center justify-center transition-opacity duration-200",
+                  preloaderActive && dockedTick === 0 && !reduceEffects
+                    ? "opacity-0"
+                    : "opacity-100"
+                )}
+              >
+                <BrandLogo
+                  variant="simple"
+                  animated
+                  decorative
+                  idPrefix="nav"
+                  svgRef={logoSvgRef}
+                  className="h-9 w-auto"
+                />
+                <span
+                  ref={logoSparkRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full opacity-0"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(255,138,76,0.75) 0%, rgba(198,242,78,0.25) 45%, transparent 72%)",
+                  }}
+                />
+              </div>
+              <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-[#F4F1EA] transition-colors duration-200 group-hover:text-[#FF8A4C] lg:text-[18px]">
+                BUILD CLUB
+              </span>
             </Link>
 
-            <Magnetic className="hidden sm:block">
+            {/* Desktop Primary Navigation (centered links) */}
+            <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex xl:gap-1.5">
+              {PRIMARY_NAV.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onMouseEnter={() => setCursorMode("link")}
+                    onMouseLeave={() => setCursorMode("default")}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group relative whitespace-nowrap px-2.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-200 xl:px-3",
+                      "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]",
+                      active ? "text-[#F4F1EA]" : "text-[#B7C0BA] hover:text-[#F4F1EA]"
+                    )}
+                  >
+                    {/* Text-roll vertical swap with soft copper glow on hover */}
+                    <span className="relative block h-[1.25em] overflow-hidden">
+                      <span className="block transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">
+                        {item.label}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-full block text-[#FF8A4C] drop-shadow-[0_0_8px_rgba(255,138,76,0.45)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full"
+                      >
+                        {item.label}
+                      </span>
+                    </span>
+
+                    {active && (
+                      <motion.span
+                        layoutId="nav-active-rail"
+                        className="absolute right-2.5 bottom-0 left-2.5 h-[2px] bg-[#C6F24E] shadow-[0_0_8px_rgba(198,242,78,0.65)]"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Right Actions: Contact | Magnetic Join Us CTA + Mobile Menu Trigger */}
+            <div className="flex shrink-0 items-center gap-3.5">
               <Link
-                href="/join"
+                href="/contact"
                 onMouseEnter={() => setCursorMode("link")}
                 onMouseLeave={() => setCursorMode("default")}
-                className="anamorphic-btn inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-obsidian transition-colors hover:bg-accent-hover"
+                aria-current={isActive("/contact") ? "page" : undefined}
+                className={cn(
+                  "group relative hidden whitespace-nowrap px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors lg:inline-block",
+                  "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]",
+                  isActive("/contact")
+                    ? "text-[#C6F24E]"
+                    : "text-[#B7C0BA] hover:text-[#F4F1EA]"
+                )}
               >
-                <span>Join Us</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="relative block h-[1.25em] overflow-hidden">
+                  <span className="block transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">
+                    Contact
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-full block text-[#FF8A4C] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full"
+                  >
+                    Contact
+                  </span>
+                </span>
               </Link>
-            </Magnetic>
 
-            {/* Mobile Menu Button */}
-            <button
-              type="button"
-              onClick={() => setDrawerOpen((v) => !v)}
-              aria-label={drawerOpen ? "Close menu" : "Open menu"}
-              aria-expanded={drawerOpen}
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-soft-white transition-colors hover:border-accent lg:hidden"
-            >
-              <span className="sr-only">Menu</span>
-              <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
-                <span
-                  className={cn(
-                    "block h-[1.8px] w-full rounded-full bg-soft-white transition-transform duration-300",
-                    drawerOpen && "translate-y-[7px] rotate-45 bg-[#E8672A]"
-                  )}
-                />
-                <span
-                  className={cn(
-                    "block h-[1.8px] w-3.5 self-end rounded-full bg-[#B6F23A] transition-all duration-200",
-                    drawerOpen && "w-0 opacity-0"
-                  )}
-                />
-                <span
-                  className={cn(
-                    "block h-[1.8px] w-full rounded-full bg-soft-white transition-transform duration-300",
-                    drawerOpen && "-translate-y-[7px] -rotate-45 bg-[#E8672A]"
-                  )}
-                />
-              </span>
-            </button>
+              <Magnetic strength={0.25} className="hidden lg:block">
+                <Link
+                  href="/join"
+                  onMouseEnter={handleJoinHover}
+                  onMouseLeave={() => setCursorMode("default")}
+                  className="anamorphic-btn relative inline-flex items-center gap-1.5 rounded bg-[#E0652F] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#0B0F0E] shadow-[0_8px_22px_-6px_rgba(224,101,47,0.6)] transition-colors hover:bg-[#FF8A4C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]"
+                >
+                  <span
+                    ref={ctaSparkRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-1 rounded-md opacity-0"
+                    style={{
+                      background:
+                        "radial-gradient(circle, rgba(255,216,190,0.65) 0%, rgba(255,138,76,0.2) 55%, transparent 75%)",
+                    }}
+                  />
+                  <span className="relative z-10">Join Us</span>
+                  <ArrowUpRight className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </Magnetic>
+
+              {/* Mobile Menu Trigger (< 1024px) */}
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={() => setDrawerOpen((v) => !v)}
+                aria-label={drawerOpen ? "Close menu" : "Open menu"}
+                aria-expanded={drawerOpen}
+                aria-controls="mobile-nav-drawer"
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded border border-[#2A3432] bg-[#121817] text-[#F4F1EA] transition-colors hover:border-[#E0652F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E] lg:hidden"
+              >
+                <span className="sr-only">{drawerOpen ? "Close menu" : "Open menu"}</span>
+                <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
+                  <span
+                    className={cn(
+                      "block h-[2px] w-full origin-center rounded-full bg-[#F4F1EA] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                      drawerOpen && "translate-y-[7px] rotate-45 bg-[#FF8A4C]"
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "block h-[2px] w-3.5 self-end rounded-full bg-[#C6F24E] transition-all duration-200",
+                      drawerOpen && "w-0 opacity-0"
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "block h-[2px] w-full origin-center rounded-full bg-[#F4F1EA] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                      drawerOpen && "-translate-y-[7px] -rotate-45 bg-[#FF8A4C]"
+                    )}
+                  />
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
 
-      <MobileTelemetryHud />
+          {/* 2px Copper Scroll Progress Line along Header Bottom Edge */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-[rgba(244,241,234,0.06)]"
+          >
+            <div
+              ref={progressBarRef}
+              className="h-full w-full origin-left bg-gradient-to-r from-[#E0652F] via-[#FF8A4C] to-[#C6F24E]"
+              style={{ transform: "scaleX(0)" }}
+            />
+          </div>
+        </header>
+      </div>
 
-      {/* Full-Screen Mobile Menu */}
+      {/* Full-Screen Cinematic Mobile Menu (< 1024px) */}
       <AnimatePresence>
         {drawerOpen && (
           <motion.div
+            ref={drawerRef}
+            id="mobile-nav-drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="Menu"
+            aria-label="Mobile navigation"
             initial={reduceEffects ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={reduceEffects ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.24 }}
-            className="fixed inset-0 z-[60] flex flex-col justify-between overflow-y-auto bg-[#07090B]/95 p-5 pb-[calc(22px+env(safe-area-inset-bottom,0px))] backdrop-blur-xl lg:hidden"
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDrawerOpen(false);
+            }}
+            className="fixed inset-0 z-[80] flex flex-col justify-between overflow-y-auto bg-[#0B0F0E] pt-[max(14px,env(safe-area-inset-top,14px))] pr-[max(18px,env(safe-area-inset-right,18px))] pb-[calc(20px+env(safe-area-inset-bottom,0px))] pl-[max(18px,env(safe-area-inset-left,18px))] lg:hidden"
           >
-            {/* Subtle Workshop Backdrop */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            {/* Photoreal Workshop Backdrop + Grain (low opacity, no heavy blur surface) */}
+            <div
+              aria-hidden="true"
+              onClick={() => setDrawerOpen(false)}
+              className="pointer-events-auto absolute inset-0 -z-10 overflow-hidden"
+            >
               <Image
                 src="/images/workshop/backdrop-iot-desk-640.webp"
                 alt=""
                 fill
                 sizes="100vw"
-                className="object-cover opacity-25 blur-sm"
+                className="pointer-events-none object-cover opacity-22"
               />
+              <div className="film-grain-layer pointer-events-none absolute inset-0 opacity-40 mix-blend-overlay" />
               <div
-                className="absolute inset-0 opacity-35"
+                className="pointer-events-none absolute inset-0"
                 style={{
-                  backgroundImage: "url('/images/workshop/pcb-trace-seamless.webp')",
-                  backgroundSize: "360px 360px",
+                  background:
+                    "linear-gradient(180deg, rgba(11,15,14,0.88) 0%, rgba(11,15,14,0.72) 50%, rgba(11,15,14,0.96) 100%)",
                 }}
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#07090B]/80 via-[#07090B]/70 to-[#07090B]/95" />
             </div>
 
-            {/* Clean Top Header */}
-            <div className="flex items-center justify-between border-b border-[rgba(243,241,234,0.12)] pb-3.5">
-              <div>
-                <span className="block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#B6F23A]">
-                  Menu
-                </span>
-                <span className="font-display text-lg font-bold text-soft-white">
+            {/* Top Bar inside Mobile Overlay */}
+            <div className="flex shrink-0 items-center justify-between border-b border-[rgba(244,241,234,0.1)] pb-3">
+              <Link
+                href="/"
+                onClick={() => setDrawerOpen(false)}
+                className="flex items-center gap-2.5 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#C6F24E]"
+              >
+                <BrandLogo variant="simple" decorative className="h-8 w-auto" />
+                <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-[#F4F1EA]">
                   BUILD CLUB
                 </span>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close menu"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[rgba(243,241,234,0.18)] bg-surface/90 text-soft-white hover:border-accent"
+                className="inline-flex h-11 w-11 items-center justify-center rounded border border-[#2A3432] bg-[#121817] text-[#F4F1EA] transition-colors hover:border-[#E0652F] focus-visible:outline-2 focus-visible:outline-[#C6F24E]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Simple Page Links */}
-            <nav aria-label="Mobile links" className="my-4 grid grid-cols-1 gap-2">
-              {[...PRIMARY_NAV, ...EXTRA_MOBILE_NAV].map((item, idx) => {
-                const active = isActive(item.href);
-                return (
-                  <motion.div
-                    key={item.href}
-                    initial={reduceEffects ? false : { opacity: 0, x: -16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{
-                      duration: 0.3,
-                      delay: idx * 0.03,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                  >
-                    <Link
-                      href={item.href}
-                      onClick={() => setDrawerOpen(false)}
-                      className={cn(
-                        "flex min-h-[48px] items-center justify-between rounded-lg border px-4 py-2.5 transition-colors",
-                        active
-                          ? "border-[#E8672A]/80 bg-[#E8672A]/12 text-[#FF8A4C]"
-                          : "border-[rgba(243,241,234,0.08)] bg-[#12161A]/75 text-soft-white hover:border-border-strong"
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          aria-hidden="true"
+            {/* Huge Stacked Links with Staggered Mask-Up Reveal */}
+            <nav aria-label="Mobile navigation links" className="my-auto py-4">
+              <ul className="flex flex-col gap-1 sm:gap-2">
+                {[...PRIMARY_NAV, ...EXTRA_MOBILE_NAV].map((item, idx) => {
+                  const active = isActive(item.href);
+                  const num = String(idx + 1).padStart(2, "0");
+                  return (
+                    <li key={item.href} className="overflow-hidden">
+                      <motion.div
+                        initial={reduceEffects ? false : { y: "105%", opacity: 0 }}
+                        animate={{ y: "0%", opacity: 1 }}
+                        exit={reduceEffects ? undefined : { y: "80%", opacity: 0 }}
+                        transition={{
+                          duration: 0.42,
+                          delay: reduceEffects ? 0 : idx * 0.038,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                      >
+                        <Link
+                          href={item.href}
+                          onClick={() => setDrawerOpen(false)}
+                          aria-current={active ? "page" : undefined}
                           className={cn(
-                            "h-2 w-2 rounded-full",
-                            active ? "bg-[#B6F23A] shadow-[0_0_8px_#B6F23A]" : "bg-[#3E4C49]"
+                            "group flex items-baseline justify-between gap-3 py-1 transition-colors focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#C6F24E]",
+                            active
+                              ? "text-[#FF8A4C]"
+                              : "text-[#F4F1EA] hover:text-[#FF8A4C]"
                           )}
-                        />
-                        <span className="font-display text-lg font-bold tracking-tight">
-                          {item.label}
-                        </span>
-                      </div>
-                      <ArrowUpRight className="h-4 w-4 text-titanium" aria-hidden="true" />
-                    </Link>
-                  </motion.div>
-                );
-              })}
+                        >
+                          <span className="flex items-baseline gap-3">
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "font-mono text-xs tabular-nums",
+                                active ? "text-[#C6F24E]" : "text-[#7C8782]"
+                              )}
+                            >
+                              {num}
+                            </span>
+                            <span className="font-display text-[clamp(36px,10vw,64px)] leading-[1.02] font-bold uppercase tracking-[-0.03em] [@media(max-height:540px)]:text-[clamp(24px,6vh,36px)]">
+                              {item.label}
+                            </span>
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "h-2.5 w-2.5 shrink-0 rounded-full transition-transform duration-200",
+                              active
+                                ? "bg-[#C6F24E] shadow-[0_0_10px_#C6F24E]"
+                                : "bg-[#2A3432] group-hover:scale-125 group-hover:bg-[#E0652F]"
+                            )}
+                          />
+                        </Link>
+                      </motion.div>
+                    </li>
+                  );
+                })}
+              </ul>
             </nav>
 
-            <div className="border-t border-[rgba(243,241,234,0.12)] pt-4">
+            {/* Bottom Pinned Copper JOIN US CTA */}
+            <div className="shrink-0 border-t border-[rgba(244,241,234,0.1)] pt-4">
               <Link
                 href="/join"
                 onClick={() => setDrawerOpen(false)}
-                className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-accent py-3.5 font-sans text-base font-bold text-obsidian shadow-[0_10px_28px_-8px_rgba(232,103,42,0.55)]"
+                className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded bg-[#E0652F] py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-[#0B0F0E] shadow-[0_12px_28px_-8px_rgba(224,101,47,0.55)] transition-colors hover:bg-[#FF8A4C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]"
               >
-                <span>Join Build Club</span>
+                <span>Join Us</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>

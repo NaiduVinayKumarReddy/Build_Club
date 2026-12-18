@@ -2,7 +2,9 @@
 
 import React, {
   createContext,
+  useCallback,
   useContext,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -15,6 +17,12 @@ interface CinematicContextValue {
   setCursorMode: (mode: CursorMode) => void;
   letterbox: boolean;
   setLetterbox: (active: boolean) => void;
+  preloaderActive: boolean;
+  setPreloaderActive: (active: boolean) => void;
+  dockedTick: number;
+  notifyNavbarDock: () => void;
+  scrollLocked: boolean;
+  setScrollLocked: (locked: boolean) => void;
 }
 
 const CinematicContext = createContext<CinematicContextValue | null>(null);
@@ -38,17 +46,41 @@ export function CinematicProvider({ children }: { children: React.ReactNode }) {
 
   const [cursorMode, setCursorMode] = useState<CursorMode>("default");
   const [letterbox, setLetterbox] = useState(false);
+  const [preloaderActive, setPreloaderActive] = useState(true);
+  const [dockedTick, setDockedTick] = useState(0);
+  const [scrollLocked, setScrollLocked] = useState(true);
+
+  const notifyNavbarDock = useCallback(() => {
+    setDockedTick((t) => t + 1);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      reduceEffects,
+      cursorMode,
+      setCursorMode,
+      letterbox,
+      setLetterbox,
+      preloaderActive,
+      setPreloaderActive,
+      dockedTick,
+      notifyNavbarDock,
+      scrollLocked,
+      setScrollLocked,
+    }),
+    [
+      reduceEffects,
+      cursorMode,
+      letterbox,
+      preloaderActive,
+      dockedTick,
+      notifyNavbarDock,
+      scrollLocked,
+    ]
+  );
 
   return (
-    <CinematicContext.Provider
-      value={{
-        reduceEffects,
-        cursorMode,
-        setCursorMode,
-        letterbox,
-        setLetterbox,
-      }}
-    >
+    <CinematicContext.Provider value={value}>
       {children}
     </CinematicContext.Provider>
   );

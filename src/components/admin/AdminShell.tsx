@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import { cn } from "@/lib/utilities/cn";
 
@@ -64,11 +65,8 @@ export function AdminShell({
       <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-surface-secondary p-4 lg:flex">
         <div className="flex flex-col gap-6">
           <Link href="/" className="flex items-center gap-2.5 px-2 pt-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border-strong bg-surface">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="#E0652F" strokeWidth="1.8" />
-                <circle cx="12" cy="12" r="2.2" fill="#C6F24E" />
-              </svg>
+            <div className="flex h-8 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface px-1">
+              <BrandLogo variant="simple" decorative className="h-6 w-auto" />
             </div>
             <div className="flex flex-col">
               <span className="font-display text-sm font-bold text-soft-white">

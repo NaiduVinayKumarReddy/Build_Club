@@ -1,35 +1,89 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* THE FORGE FILM — Low-Key Cinematography Palette */
-  --obsidian: #0B0F0E;
-  --charcoal: #121817;
-  --teal-shadow: #172221;
-  --gunmetal: #2A3432;
+  /* THE FORGE FILM — Daylight Industrial Studio Palette (Default Light) */
+  --bone: #F4F1EA;
+  --raised: #FBF9F4;
+  --sunken: #ECE7DC;
+  --ink: #121513;
+  --graphite: #1B1F1D;
+  --graphite-soft: #3A403C;
+  --steel: #8A8F8B;
+  --hairline: #DDD7CA;
+  --teal-tint: #123B3A;
   --copper: #E0652F;
   --copper-hot: #FF8A4C;
+  --copper-deep: #A94016;
   --lime: #C6F24E;
-  --bone: #F4F1EA;
-  --titanium: #B7C0BA;
-  --concrete: #E8E5DB;
+  --lime-ink: #445A00;
 
-  /* Semantic Mappings */
-  --background: var(--obsidian);
-  --surface: var(--charcoal);
-  --surface-secondary: #101615;
-  --surface-elevated: #182120;
-  --text-primary: var(--bone);
-  --text-secondary: var(--titanium);
-  --text-muted: #7C8782;
-  --border: var(--gunmetal);
-  --border-strong: #3E4C49;
+  /* Semantic Theme Tokens (Light) */
+  --background: var(--bone);
+  --surface: var(--raised);
+  --surface-secondary: var(--sunken);
+  --surface-elevated: #FFFFFF;
+  --text-primary: var(--ink);
+  --text-secondary: var(--graphite-soft);
+  --text-muted: #585E59;
+  --border: var(--hairline);
+  --border-strong: #C5BEB0;
   --accent: var(--copper);
   --accent-hover: var(--copper-hot);
-  --on-accent: #0B0F0E;
-  --accent-secondary: var(--lime);
-  --on-accent-secondary: #0B0F0E;
+  --accent-text: var(--copper-deep);
+  --on-accent: var(--ink);
+  --accent-secondary: var(--lime-ink);
+  --on-accent-secondary: var(--raised);
   --highlight: var(--lime);
+  --on-highlight: var(--ink);
+  --concrete: var(--graphite);
+  --concrete-ink: var(--bone);
+  --concrete-muted: #B7C0BA;
+
+  --status-success: #445A00;
+  --on-success: #FBF9F4;
+  --status-warning: #A94016;
+  --on-warning: #FBF9F4;
+  --status-error: #C81E1E;
+  --on-error: #FBF9F4;
+
+  --grid-line: rgba(18, 21, 19, 0.048);
+  --shadow-warm: 0 1px 2px rgba(80, 40, 10, 0.06), 0 16px 38px -16px rgba(80, 40, 10, 0.12);
+  --shadow-copper: 0 12px 28px -10px rgba(224, 101, 47, 0.36);
+  --pcb-trace-url: url("/images/light/workshop/pcb-trace-seamless.webp");
+  --grain-url: url("/images/light/workshop/film-grain-overlay.webp");
+  --grain-opacity: 0.045;
+  --grain-blend: multiply;
+  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Fluid Type Scale */
+  --text-hero: clamp(44px, 7vw, 120px);
+  --text-h2: clamp(32px, 4.5vw, 72px);
+  --text-body: clamp(15px, 1.1vw, 18px);
+
+  color-scheme: light;
+}
+
+.dark {
+  /* THE FORGE FILM — Low-Key Cinematography Palette (Dark) */
+  --background: #0B0F0E;
+  --surface: #121817;
+  --surface-secondary: #101615;
+  --surface-elevated: #182120;
+  --text-primary: #F4F1EA;
+  --text-secondary: #B7C0BA;
+  --text-muted: #86918B;
+  --border: #2A3432;
+  --border-strong: #3E4C49;
+  --accent: #E0652F;
+  --accent-hover: #FF8A4C;
+  --accent-text: #FF8A4C;
+  --on-accent: #0B0F0E;
+  --accent-secondary: #C6F24E;
+  --on-accent-secondary: #0B0F0E;
+  --highlight: #C6F24E;
   --on-highlight: #0B0F0E;
+  --concrete: #E8E5DB;
   --concrete-ink: #0B0F0E;
   --concrete-muted: #464E4A;
 
@@ -41,7 +95,13 @@
   --on-error: #F4F1EA;
 
   --grid-line: rgba(183, 192, 186, 0.045);
-  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-warm: 0 18px 42px rgba(0, 0, 0, 0.45);
+  --shadow-copper: 0 12px 32px -8px rgba(224, 101, 47, 0.52);
+  --pcb-trace-url: url("/images/workshop/pcb-trace-seamless.webp");
+  --grain-url: url("/images/workshop/film-grain-overlay.webp");
+  --grain-opacity: 0.55;
+  --grain-blend: overlay;
+
   color-scheme: dark;
 }
 
@@ -57,6 +117,7 @@
   --color-border-strong: var(--border-strong);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
   --color-accent-secondary: var(--accent-secondary);
   --color-on-accent-secondary: var(--on-accent-secondary);
@@ -65,13 +126,15 @@
   --color-concrete: var(--concrete);
   --color-concrete-ink: var(--concrete-ink);
   --color-concrete-muted: var(--concrete-muted);
-  --color-titanium: var(--titanium);
-  --color-gunmetal: var(--gunmetal);
-  --color-graphite: var(--charcoal);
-  --color-obsidian: var(--obsidian);
-  --color-soft-white: var(--bone);
+  /* Legacy color aliases bound to semantic tokens so all existing pages switch cleanly */
+  --color-titanium: var(--text-secondary);
+  --color-gunmetal: var(--border);
+  --color-graphite: var(--surface);
+  --color-obsidian: var(--background);
+  --color-soft-white: var(--text-primary);
   --color-copper: var(--copper);
   --color-copper-hot: var(--copper-hot);
+  --color-copper-deep: var(--copper-deep);
   --color-lime: var(--lime);
   --color-status-success: var(--status-success);
   --color-on-success: var(--on-success);
@@ -80,9 +143,10 @@
   --color-status-error: var(--status-error);
   --color-on-error: var(--on-error);
 
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
 }
 
 @layer base {
@@ -95,6 +159,8 @@
     background-color: var(--background);
     color: var(--text-primary);
     font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -102,13 +168,24 @@
 
   ::selection {
     background-color: var(--copper);
-    color: var(--obsidian);
+    color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--lime);
+    outline: 2px solid var(--accent-secondary);
     outline-offset: 2px;
   }
+}
+
+.font-display {
+  font-optical-sizing: auto;
+}
+
+.font-serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .atelier-grid {
@@ -124,8 +201,16 @@
   }
 }
 
-/* Glass-Metal Panel with 1px Copper Edge Light (Zero heavy backdrop-blur for 60fps scroll) */
+/* Studio Surfaces: Frosted White Daylight Cards (:root) & Low-Key Forge Glass (.dark) */
 .glass-metal {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    var(--shadow-warm);
+}
+
+.dark .glass-metal {
   background: linear-gradient(
     145deg,
     rgba(24, 33, 32, 0.94) 0%,
@@ -134,10 +219,18 @@
   border: 1px solid rgba(224, 101, 47, 0.28);
   box-shadow:
     inset 0 1px 0 rgba(255, 138, 76, 0.16),
-    0 18px 42px rgba(0, 0, 0, 0.45);
+    var(--shadow-warm);
 }
 
 .glass-metal-subtle {
+  background: rgba(251, 249, 244, 0.92);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 6px 18px -10px rgba(80, 40, 10, 0.08);
+}
+
+.dark .glass-metal-subtle {
   background: rgba(18, 24, 23, 0.92);
   border: 1px solid rgba(42, 52, 50, 0.95);
   box-shadow: inset 0 1px 0 rgba(244, 241, 234, 0.05);
@@ -148,7 +241,7 @@
   contain-intrinsic-size: auto 640px;
 }
 
-/* HUD Corner Brackets */
+/* Subtle Corner Ticks */
 .hud-corners {
   position: relative;
 }
@@ -159,6 +252,10 @@
   width: 10px;
   height: 10px;
   pointer-events: none;
+  border-color: rgba(169, 64, 22, 0.42);
+}
+.dark .hud-corners::before,
+.dark .hud-corners::after {
   border-color: rgba(198, 242, 78, 0.55);
 }
 .hud-corners::before {
@@ -174,12 +271,55 @@
   border-bottom: 1.5px solid;
 }
 
-/* Copper Text Rim Glow */
+/* Copper Display Accent */
 .copper-edge-text {
+  color: var(--copper-deep);
+  text-shadow: 0 2px 18px rgba(224, 101, 47, 0.14);
+}
+.dark .copper-edge-text {
   color: var(--copper);
   text-shadow:
     0 0 28px rgba(224, 101, 47, 0.35),
     0 0 2px rgba(255, 138, 76, 0.55);
+}
+
+/* Footer Outlined Wordmark Stroke & GPU-Composited Breathing Glow (Theme-Aware) */
+.bc-footer-outline {
+  position: relative;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent-text) 72%, transparent);
+  text-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.bc-footer-outline::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: transparent;
+  -webkit-text-stroke: 2.5px color-mix(in srgb, var(--accent) 52%, transparent);
+  filter: blur(8px);
+  opacity: 0.42;
+  will-change: opacity;
+  animation: bcFooterGlowBreathe 5.2s ease-in-out infinite;
+}
+.dark .bc-footer-outline {
+  -webkit-text-stroke: 1.75px color-mix(in srgb, var(--accent-hover) 92%, transparent);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.dark .bc-footer-outline::after {
+  -webkit-text-stroke: 2.5px color-mix(in srgb, var(--accent-hover) 75%, transparent);
+  filter: blur(9px);
+  opacity: 0.56;
+}
+
+@keyframes bcFooterGlowBreathe {
+  0%,
+  100% {
+    opacity: 0.34;
+  }
+  50% {
+    opacity: 0.74;
+  }
 }
 
 /* Anamorphic Streak Button Hover */
@@ -194,12 +334,20 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 138, 76, 0.4) 50%,
+    rgba(255, 255, 255, 0.42) 50%,
     transparent 100%
   );
   transform: translateX(-120%);
   transition: transform 550ms var(--ease-cinema);
   pointer-events: none;
+}
+.dark .anamorphic-btn::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 138, 76, 0.4) 50%,
+    transparent 100%
+  );
 }
 .anamorphic-btn:hover::after {
   transform: translateX(120%);
@@ -209,6 +357,15 @@
 .scanline-surface {
   background-image: repeating-linear-gradient(
     to bottom,
+    rgba(18, 21, 19, 0.018) 0px,
+    rgba(18, 21, 19, 0.018) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+.dark .scanline-surface {
+  background-image: repeating-linear-gradient(
+    to bottom,
     rgba(244, 241, 234, 0.025) 0px,
     rgba(244, 241, 234, 0.025) 1px,
     transparent 1px,
@@ -216,11 +373,16 @@
   );
 }
 
-/* 35mm Film Grain Tile Overlay (GPU-friendly pre-baked tile) */
+/* Theme-Aware Paper / 35mm Film Grain Tile Overlay */
 .film-grain-layer {
-  background-image: url("/images/workshop/film-grain-overlay.webp");
+  background-image: var(--grain-url);
   background-size: 256px 256px;
   background-repeat: repeat;
+}
+
+.pcb-trace-backdrop {
+  background-image: var(--pcb-trace-url);
+  background-size: 512px 512px;
 }
 
 .tabular-nums {
@@ -242,274 +404,12 @@
   will-change: transform;
 }
 
-.sensor-reticle {
-  position: relative;
-  width: 24px;
-  height: 24px;
-  transform: translate(-50%, -50%) rotate(var(--sensor-tilt, 0deg)) scale(1);
-  transition:
-    width 160ms var(--ease-cinema),
-    height 160ms var(--ease-cinema),
-    transform 110ms var(--ease-cinema);
-}
-
-.sensor-reticle[data-pressed="true"] {
-  transform: translate(-50%, -50%) rotate(var(--sensor-tilt, 0deg)) scale(0.76);
-}
-
-.sensor-core-point {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 9999px;
-  background: #FF8A4C;
-  box-shadow: 0 0 6px rgba(255, 138, 76, 0.75);
-  transform: translate(-50%, -50%);
-  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
-}
-
-/* Four compact mechanical corner brackets */
-.sensor-bracket {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  border-color: rgba(45, 212, 191, 0.58);
-  border-style: solid;
-  border-width: 0;
-  transition: border-color 150ms ease, width 150ms ease, height 150ms ease;
-}
-.sensor-bracket-tl {
-  top: 0;
-  left: 0;
-  border-top-width: 1.5px;
-  border-left-width: 1.5px;
-}
-.sensor-bracket-tr {
-  top: 0;
-  right: 0;
-  border-top-width: 1.5px;
-  border-right-width: 1.5px;
-}
-.sensor-bracket-bl {
-  bottom: 0;
-  left: 0;
-  border-bottom-width: 1.5px;
-  border-left-width: 1.5px;
-}
-.sensor-bracket-br {
-  bottom: 0;
-  right: 0;
-  border-bottom-width: 1.5px;
-  border-right-width: 1.5px;
-}
-
-/* Four subtle directional markers (N / S / E / W) */
-.sensor-tick {
-  position: absolute;
-  background: rgba(183, 192, 186, 0.45);
-  transition: background-color 150ms ease, transform 150ms ease;
-}
-.sensor-tick-n {
-  top: -2px;
-  left: 50%;
-  width: 1px;
-  height: 3px;
-  transform: translateX(-50%);
-}
-.sensor-tick-s {
-  bottom: -2px;
-  left: 50%;
-  width: 1px;
-  height: 3px;
-  transform: translateX(-50%);
-}
-.sensor-tick-e {
-  right: -2px;
-  top: 50%;
-  width: 3px;
-  height: 1px;
-  transform: translateY(-50%);
-}
-.sensor-tick-w {
-  left: -2px;
-  top: 50%;
-  width: 3px;
-  height: 1px;
-  transform: translateY(-50%);
-}
-
-/* Tiny teal & orange status LEDs */
-.sensor-led {
-  position: absolute;
-  width: 2.5px;
-  height: 2.5px;
-  border-radius: 9999px;
-  transition: transform 150ms ease, opacity 150ms ease, box-shadow 150ms ease;
-}
-.sensor-led-teal {
-  top: 2px;
-  right: 2px;
-  background: #2DD4BF;
-  opacity: 0.72;
-}
-.sensor-led-orange {
-  bottom: 2px;
-  left: 2px;
-  background: #E0652F;
-  opacity: 0.72;
-}
-
-/* Very subtle scanning beam */
-.sensor-scan-beam {
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  top: 2px;
-  height: 1px;
-  opacity: 0.16;
-  background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.85), rgba(255, 138, 76, 0.65), transparent);
-  animation: sensorBeamSweep 2.6s ease-in-out infinite;
-}
-
-/* Button hover: small orange activation pulse */
-.sensor-cursor-root[data-sensor-state="button"] .sensor-reticle {
-  width: 22px;
-  height: 22px;
-  animation: sensorOrangePulse 1s ease-in-out infinite;
-}
-.sensor-cursor-root[data-sensor-state="button"] .sensor-bracket {
-  border-color: rgba(255, 138, 76, 0.92);
-}
-.sensor-cursor-root[data-sensor-state="button"] .sensor-led-orange {
-  opacity: 1;
-  transform: scale(1.25);
-  box-shadow: 0 0 6px rgba(255, 138, 76, 0.9);
-}
-.sensor-cursor-root[data-sensor-state="button"] .sensor-tick {
-  background: rgba(255, 138, 76, 0.72);
-}
-
-/* Navigation links: subtle teal focus indicator */
-.sensor-cursor-root[data-sensor-state="nav"] .sensor-reticle {
-  width: 26px;
-  height: 26px;
-}
-.sensor-cursor-root[data-sensor-state="nav"] .sensor-bracket {
-  width: 6px;
-  height: 6px;
-  border-color: rgba(45, 212, 191, 0.88);
-}
-.sensor-cursor-root[data-sensor-state="nav"] .sensor-core-point {
-  background: #2DD4BF;
-  box-shadow: 0 0 6px rgba(45, 212, 191, 0.8);
-}
-.sensor-cursor-root[data-sensor-state="nav"] .sensor-led-teal {
-  opacity: 1;
-  transform: scale(1.25);
-  box-shadow: 0 0 6px rgba(45, 212, 191, 0.85);
-}
-
-/* Project & Gallery images: scanning animation */
-.sensor-cursor-root[data-sensor-state="scan"] .sensor-reticle {
-  width: 32px;
-  height: 32px;
-}
-.sensor-cursor-root[data-sensor-state="scan"] .sensor-bracket {
-  width: 7px;
-  height: 7px;
-  border-color: rgba(45, 212, 191, 0.9);
-}
-.sensor-cursor-root[data-sensor-state="scan"] .sensor-bracket-tr,
-.sensor-cursor-root[data-sensor-state="scan"] .sensor-bracket-bl {
-  border-color: rgba(224, 101, 47, 0.9);
-}
-.sensor-cursor-root[data-sensor-state="scan"] .sensor-scan-beam {
-  opacity: 0.88;
-  height: 1.5px;
-  animation: sensorBeamScan 1.15s ease-in-out infinite;
-}
-
-/* 3D objects: subtle interactive axis response */
-.sensor-cursor-root[data-sensor-state="3d"] .sensor-reticle {
-  width: 28px;
-  height: 28px;
-}
-.sensor-cursor-root[data-sensor-state="3d"] .sensor-tick {
-  background: rgba(45, 212, 191, 0.72);
-}
-.sensor-cursor-root[data-sensor-state="3d"] .sensor-bracket-tl,
-.sensor-cursor-root[data-sensor-state="3d"] .sensor-bracket-br {
-  border-color: rgba(255, 138, 76, 0.85);
-}
-
-/* Click electronic ripple */
-.sensor-click-ripple {
-  position: fixed;
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  border: 1px solid rgba(45, 212, 191, 0.85);
-  transform: translate(-50%, -50%) scale(0.75);
-  animation: sensorRipple 280ms var(--ease-cinema) forwards;
-}
-.sensor-click-ripple[data-mode="button"] {
-  border-color: rgba(255, 138, 76, 0.92);
-}
-
-@keyframes sensorBeamSweep {
-  0%, 100% {
-    transform: translateY(0);
-    opacity: 0.1;
-  }
-  50% {
-    transform: translateY(18px);
-    opacity: 0.24;
-  }
-}
-
-@keyframes sensorBeamScan {
-  0% {
-    transform: translateY(0);
-    opacity: 0.45;
-  }
-  50% {
-    transform: translateY(26px);
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 0.45;
-  }
-}
-
-@keyframes sensorOrangePulse {
-  0%, 100% {
-    filter: drop-shadow(0 0 2px rgba(224, 101, 47, 0.35));
-  }
-  50% {
-    filter: drop-shadow(0 0 6px rgba(255, 138, 76, 0.7));
-  }
-}
-
-@keyframes sensorRipple {
-  0% {
-    opacity: 0.85;
-    transform: translate(-50%, -50%) scale(0.75);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.9);
-  }
-}
-
 /* =========================================================
    IGNITION PRELOADER (SSR Immediate Paint + No-JS Fallback)
    ========================================================= */
 .bc-preloader-root {
-  background-color: #0B0F0E;
-  animation: bcPreloaderNoJsFallback 0.4s ease 3s forwards;
+  background-color: var(--background);
+  animation: bcPreloaderNoJsFallback 0.3s ease 2s forwards;
 }
 
 .bc-preloader-root.bc-preloader-hydrated {
@@ -556,6 +456,10 @@
 @media (prefers-reduced-motion: reduce) {
   .film-grain-layer {
     display: none !important;
+  }
+  .bc-footer-outline::after {
+    animation: none !important;
+    opacity: 0.5 !important;
   }
   *,
   *::before,

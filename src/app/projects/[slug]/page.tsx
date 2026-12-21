@@ -72,7 +72,7 @@ export default async function ProjectDetailPage({
                   sizes="(max-width: 1024px) 100vw, 66vw"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-surface/75 via-transparent to-transparent" />
               </div>
 
               <div>

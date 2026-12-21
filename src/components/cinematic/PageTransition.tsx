@@ -3,11 +3,14 @@
 import React from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { useCinematic } from "./CinematicProvider";
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { reduceEffects } = useCinematic();
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
 
   if (reduceEffects) {
     return <>{children}</>;
@@ -24,8 +27,9 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="pointer-events-none fixed inset-0 z-40"
           style={{
-            background:
-              "radial-gradient(circle at 50% 45%, rgba(224,101,47,0.22), rgba(11,15,14,0.85) 75%)",
+            background: isLight
+              ? "radial-gradient(circle at 50% 45%, rgba(224,101,47,0.14), rgba(244,241,234,0.86) 75%)"
+              : "radial-gradient(circle at 50% 45%, rgba(224,101,47,0.22), rgba(11,15,14,0.85) 75%)",
           }}
         />
       </AnimatePresence>

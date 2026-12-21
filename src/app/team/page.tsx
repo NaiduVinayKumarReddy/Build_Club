@@ -36,7 +36,7 @@ export default async function TeamPage() {
       <main className="flex-1">
         {/* Mobile/Tablet (<1024px) Faculty Coordinators + 3D Scene Experience */}
         <div className="block lg:hidden">
-          <div className="border-b border-border bg-[#07090B] px-4 py-6">
+          <div className="border-b border-border bg-surface-secondary px-4 py-6">
             <FacultyCoordinators />
           </div>
           <TeamMobileLoader members={meshMembers} />

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { useCinematic } from "./CinematicProvider";
 
 const EMBER_COUNT = 54;
@@ -22,12 +23,42 @@ export function triggerForgeSparkBurst(intensity = 1) {
 export function AmbientAtelierCanvas() {
   const mountRef = useRef<HTMLDivElement>(null);
   const { reduceEffects } = useCinematic();
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
+  const isLightRef = useRef(isLight);
+
+  const materialsRef = useRef<{
+    hazeUniforms: { uTime: { value: number }; uFlash: { value: number }; uAspect: { value: number }; uIsLight: { value: number } };
+    hazeMat: THREE.ShaderMaterial;
+    emberMat: THREE.MeshBasicMaterial;
+    sparkMat: THREE.MeshBasicMaterial;
+  } | null>(null);
+
+  useEffect(() => {
+    isLightRef.current = isLight;
+    const refs = materialsRef.current;
+    if (!refs) return;
+    refs.hazeUniforms.uIsLight.value = isLight ? 1.0 : 0.0;
+    refs.hazeMat.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    refs.hazeMat.needsUpdate = true;
+
+    refs.emberMat.color.set(isLight ? "#C85A26" : "#FF8A4C");
+    refs.emberMat.opacity = isLight ? 0.32 : 0.72;
+    refs.emberMat.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    refs.emberMat.needsUpdate = true;
+
+    refs.sparkMat.color.set(isLight ? "#E0652F" : "#FFC187");
+    refs.sparkMat.opacity = isLight ? 0.82 : 0.95;
+    refs.sparkMat.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    refs.sparkMat.needsUpdate = true;
+  }, [isLight]);
 
   useEffect(() => {
     if (reduceEffects) return;
     const container = mountRef.current;
     if (!container) return;
 
+    const initialLight = isLightRef.current;
     let disposed = false;
     let renderer: THREE.WebGLRenderer | null = null;
     try {
@@ -58,18 +89,19 @@ export function AmbientAtelierCanvas() {
     );
     camera.position.set(0, 0, 10);
 
-    // Subtle volumetric copper atmospheric plane (additive shader)
+    // Subtle volumetric copper atmospheric plane (theme-reactive via uIsLight uniform)
     const hazeUniforms = {
       uTime: { value: 0 },
       uFlash: { value: 0 },
       uAspect: { value: window.innerWidth / Math.max(1, window.innerHeight) },
+      uIsLight: { value: initialLight ? 1.0 : 0.0 },
     };
 
     const hazeGeo = new THREE.PlaneGeometry(24, 14);
     const hazeMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: initialLight ? THREE.NormalBlending : THREE.AdditiveBlending,
       uniforms: hazeUniforms,
       vertexShader: `
         varying vec2 vUv;
@@ -82,6 +114,7 @@ export function AmbientAtelierCanvas() {
         uniform float uTime;
         uniform float uFlash;
         uniform float uAspect;
+        uniform float uIsLight;
         varying vec2 vUv;
         void main() {
           vec2 p = vUv - vec2(0.62, 0.42);
@@ -89,8 +122,12 @@ export function AmbientAtelierCanvas() {
           float d = length(p);
           float shimmer = sin(vUv.y * 22.0 - uTime * 3.2) * 0.04;
           float beam = smoothstep(0.65, 0.02, d + shimmer);
-          vec3 col = mix(vec3(0.09, 0.14, 0.13), vec3(0.88, 0.40, 0.18), beam * 0.65);
-          float alpha = beam * (0.11 + uFlash * 0.48);
+          vec3 darkCol = mix(vec3(0.09, 0.14, 0.13), vec3(0.88, 0.40, 0.18), beam * 0.65);
+          vec3 lightCol = mix(vec3(0.98, 0.94, 0.88), vec3(0.92, 0.54, 0.30), beam * 0.55);
+          vec3 col = mix(darkCol, lightCol, uIsLight);
+          float darkAlpha = beam * (0.11 + uFlash * 0.48);
+          float lightAlpha = beam * (0.045 + uFlash * 0.16);
+          float alpha = mix(darkAlpha, lightAlpha, uIsLight);
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -99,13 +136,13 @@ export function AmbientAtelierCanvas() {
     hazeMesh.position.set(0, 0, -2);
     scene.add(hazeMesh);
 
-    // Shared Instanced Embers
+    // Shared Instanced Embers / Daylight Dust Sparks
     const emberGeo = new THREE.PlaneGeometry(0.045, 0.045);
     const emberMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#FF8A4C"),
+      color: new THREE.Color(initialLight ? "#C85A26" : "#FF8A4C"),
       transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
+      opacity: initialLight ? 0.32 : 0.72,
+      blending: initialLight ? THREE.NormalBlending : THREE.AdditiveBlending,
       depthWrite: false,
     });
     const embers = new THREE.InstancedMesh(emberGeo, emberMat, EMBER_COUNT);
@@ -127,12 +164,13 @@ export function AmbientAtelierCanvas() {
     // Instanced Hammer-Strike Sparks
     const sparkGeo = new THREE.PlaneGeometry(0.035, 0.22);
     const sparkMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#FFC187"),
+      color: new THREE.Color(initialLight ? "#E0652F" : "#FFC187"),
       transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
+      opacity: initialLight ? 0.82 : 0.95,
+      blending: initialLight ? THREE.NormalBlending : THREE.AdditiveBlending,
       depthWrite: false,
     });
+    materialsRef.current = { hazeUniforms, hazeMat, emberMat, sparkMat };
     const sparks = new THREE.InstancedMesh(sparkGeo, sparkMat, SPARK_COUNT);
     sparks.visible = false;
     scene.add(sparks);
@@ -262,6 +300,7 @@ export function AmbientAtelierCanvas() {
 
     return () => {
       disposed = true;
+      materialsRef.current = null;
       cancelAnimationFrame(rafId);
       window.removeEventListener("buildclub:forge-burst", onBurst);
       window.removeEventListener("resize", onResize);

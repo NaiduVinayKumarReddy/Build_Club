@@ -43,4 +43,4 @@ export function FieldWrapper({
 }
 
 export const inputBaseClass =
-  "w-full rounded border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted transition-colors duration-150 focus:border-accent-secondary focus:outline-none";
+  "w-full rounded border border-border bg-surface px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted transition-all duration-150 focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none";

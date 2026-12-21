@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 155 855 635" fill="none">
+  <title>Build Club</title>
+  <defs>
+    <linearGradient id="bc-slt-graphite" x1="308" y1="227" x2="660" y2="646" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B1F1D"/>
+      <stop offset="100%" stop-color="#3A403C"/>
+    </linearGradient>
+    <linearGradient id="bc-slt-gear" x1="560" y1="450" x2="770" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C9C5BB"/>
+      <stop offset="100%" stop-color="#8A8F8B"/>
+    </linearGradient>
+    <linearGradient id="bc-slt-facet" x1="340" y1="355" x2="615" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8A4C"/>
+      <stop offset="100%" stop-color="#C44E1E"/>
+    </linearGradient>
+    <linearGradient id="bc-slt-orbit" x1="100" y1="730" x2="915" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C44E1E"/>
+      <stop offset="55%" stop-color="#E0652F"/>
+      <stop offset="100%" stop-color="#FF8A4C"/>
+    </linearGradient>
+    <radialGradient id="bc-slt-shadow-rad" cx="50%" cy="52%" r="50%">
+      <stop offset="0%" stop-color="#50280A" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#50280A" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="bc-slt-gear-arc">
+      <path d="M 652 550 L 798 450 A 178 178 0 1 1 500 665 Z"/>
+    </clipPath>
+    <mask id="bc-slt-swoosh-cut">
+      <rect x="0" y="0" width="1000" height="1000" fill="white"/>
+      <path d="M 380 656 C 555 568, 728 455, 878 294" stroke="black" stroke-width="30" stroke-linecap="round"/>
+    </mask>
+  </defs>
+
+  <g id="glow">
+    <ellipse cx="520" cy="510" rx="340" ry="215" transform="rotate(-28 520 510)" fill="url(#bc-slt-shadow-rad)"/>
+  </g>
+
+  <g id="gear" mask="url(#bc-slt-swoosh-cut)" clip-path="url(#bc-slt-gear-arc)">
+    <g id="gear-rotor">
+      <path d="M 758.5,515.4 L 761.2,525.3 L 796.0,525.9 L 798.0,552.5 L 763.7,558.3 L 760.3,578.5 L 757.3,588.2 L 786.2,607.6 L 773.5,631.0 L 741.5,617.4 L 727.7,632.5 L 719.9,639.1 L 733.7,671.0 L 710.4,683.8 L 690.8,655.0 L 671.1,660.4 L 660.9,661.6 L 655.3,696.0 L 628.7,694.1 L 627.9,659.4 L 608.4,653.2 L 599.2,648.8 L 575.9,674.6 L 554.5,658.7 L 572.6,629.0 L 559.5,613.2 L 554.2,604.5 L 520.6,613.7 L 511.2,588.7 L 542.5,573.5 L 540.0,553.2 L 540.2,543.0 L 507.0,532.5 L 512.6,506.5 L 547.2,510.6 L 556.1,492.2 L 561.8,483.7 L 539.5,456.9 L 558.3,438.0 L 585.1,460.1 L 602.6,449.5 L 612.0,445.4 L 607.7,410.9 L 633.7,405.2 L 644.3,438.3 L 664.8,438.7 L 674.9,440.4 L 689.9,409.0 L 714.9,418.3 L 706.0,451.9 L 722.9,463.3 L 730.5,470.1 L 760.1,451.9 L 776.2,473.2 L 750.5,496.6 Z M 702,550 A 50,50 0 1,0 602,550 A 50,50 0 1,0 702,550 Z" fill="url(#bc-slt-gear)" fill-rule="evenodd" stroke="#3A403C" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="652" cy="550" r="82" fill="none" stroke="#3A403C" stroke-width="8.5" opacity="0.5"/>
+      <circle cx="652" cy="550" r="50" fill="none" stroke="#E0652F" stroke-width="4.5" opacity="0.72"/>
+    </g>
+  </g>
+
+  <g id="mark" mask="url(#bc-slt-swoosh-cut)">
+    <path d="M 308 227 L 635 227 L 697 290 L 697 372 L 635 434 L 683 434 L 700 451 L 673 488 L 641 520 L 593 472 L 552 472 L 580 444 L 520 444 L 640 352 L 640 314 L 607 281 L 420 281 L 420 340 Z" fill="url(#bc-slt-graphite)" stroke="#121513" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M 394 470 L 475 552 L 586 552 L 554 574 L 394 646 Z" fill="url(#bc-slt-graphite)" stroke="#121513" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+
+  <g id="circuit">
+    <path id="circuit-trace-1" d="M 212 378 L 298 464 L 298 584 L 270 612" stroke="#B84A1E" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="circuit-trace-2" d="M 262 290 L 262 365 L 348 451 L 348 594 L 314 628" stroke="#E0652F" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="circuit-nodes" stroke="#121513" stroke-width="7.5" fill="#C6F24E">
+      <circle cx="204" cy="370" r="18"/>
+      <circle cx="262" cy="274" r="18"/>
+      <circle cx="262" cy="620" r="17"/>
+    </g>
+  </g>
+
+  <g id="mark-facet">
+    <path d="M 338 356 L 402 356 L 475 434 L 548 356 L 618 356 L 475 525 Z"
+      fill="url(#bc-slt-facet)" stroke="#121513" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+
+  <g id="orbit">
+    <path id="orbit-main" d="M 222 460 C 98 582, 66 700, 124 736 C 188 776, 366 720, 598 576 C 788 456, 924 308, 916 202 C 910 156, 836 164, 720 222 C 818 184, 882 192, 876 244 C 868 318, 728 452, 544 560 C 328 688, 174 732, 146 678 C 124 634, 158 544, 222 460 Z" fill="url(#bc-slt-orbit)"/>
+  </g>
+</svg>

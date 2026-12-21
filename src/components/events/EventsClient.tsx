@@ -44,7 +44,7 @@ function EventCountdown({ startsAt }: { startsAt: string | null }) {
   if (!label) return null;
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded border border-accent-secondary/35 bg-obsidian/85 px-2.5 py-1 font-mono text-xs text-accent-secondary tabular-nums">
+    <span className="inline-flex items-center gap-1.5 rounded border border-accent-secondary/35 bg-surface/92 px-2.5 py-1 font-mono text-xs text-accent-secondary tabular-nums shadow-sm dark:bg-obsidian/85">
       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -99,7 +99,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                 className={cn(
                   "inline-flex items-center gap-2 rounded px-3.5 py-2 font-mono text-[11px] font-semibold tracking-wider transition-colors cursor-pointer",
                   active
-                    ? "bg-accent-secondary text-obsidian"
+                    ? "bg-highlight text-on-highlight dark:bg-accent-secondary dark:text-on-accent"
                     : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
                 )}
               >
@@ -199,7 +199,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                         isPast && "grayscale-[55%]"
                       )}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-surface/92 via-surface/25 to-transparent dark:from-obsidian dark:via-obsidian/20" />
                     <div className="absolute top-3.5 right-3.5 left-3.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
                         <Badge variant={statusVariant}>
@@ -235,7 +235,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                           {ev.registered_count} / {ev.capacity} registered
                         </span>
                       </div>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-obsidian">
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
                         <div
                           className={cn(
                             "h-full transition-all duration-500",
@@ -254,11 +254,11 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                 <div className="relative border-t border-dashed border-border-strong px-6 py-4">
                   <span
                     aria-hidden="true"
-                    className="absolute -top-2 -left-2 h-4 w-4 rounded-full bg-obsidian"
+                    className="absolute -top-2 -left-2 h-4 w-4 rounded-full border-r border-border bg-background"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute -top-2 -right-2 h-4 w-4 rounded-full bg-obsidian"
+                    className="absolute -top-2 -right-2 h-4 w-4 rounded-full border-l border-border bg-background"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="truncate font-mono text-[11px] text-text-muted">

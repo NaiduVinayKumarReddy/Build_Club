@@ -121,17 +121,15 @@ export function ExplodedRobotBlueprint({
     <div
       ref={containerRef}
       className={cn(
-        "hud-corners relative h-[380px] w-full overflow-hidden border border-[rgba(243,241,234,0.12)] bg-[#07090B] sm:h-[460px]",
+        "hud-corners relative h-[380px] w-full overflow-hidden border border-border bg-surface-secondary dark:border-[rgba(243,241,234,0.12)] dark:bg-[#07090B] sm:h-[460px]",
         className
       )}
     >
       {/* 1px Blueprint Grid */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-60"
+        className="pointer-events-none absolute inset-0 opacity-60 bg-[linear-gradient(to_right,rgba(18,21,19,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(18,21,19,0.06)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(243,241,234,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(243,241,234,0.06)_1px,transparent_1px)]"
         style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(243,241,234,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(243,241,234,0.06) 1px, transparent 1px)",
           backgroundSize: "56px 56px",
         }}
       />
@@ -165,7 +163,7 @@ export function ExplodedRobotBlueprint({
                 cx={c.dot.cx}
                 cy={c.dot.cy}
                 r="3.2"
-                fill="#B6F23A"
+                fill="var(--accent-secondary)"
                 opacity={lineProgress > 0.3 ? 1 : 0.2}
               />
             </g>
@@ -178,15 +176,15 @@ export function ExplodedRobotBlueprint({
         <div
           key={c.id}
           className={cn(
-            "pointer-events-none absolute z-20 border border-[rgba(243,241,234,0.18)] bg-[#07090B]/88 px-2.5 py-1.5 backdrop-blur-sm",
+            "pointer-events-none absolute z-20 border border-border bg-surface/92 px-2.5 py-1.5 backdrop-blur-sm dark:border-[rgba(243,241,234,0.18)] dark:bg-[#07090B]/88",
             c.boxClass
           )}
         >
-          <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#B6F23A]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#E8672A]" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-accent-secondary dark:text-[#B6F23A]">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
             <span>{c.label}</span>
           </div>
-          <p className="hidden font-mono text-[9px] text-[#8A9199] sm:block">{c.spec}</p>
+          <p className="hidden font-mono text-[9px] text-text-muted sm:block">{c.spec}</p>
         </div>
       ))}
     </div>

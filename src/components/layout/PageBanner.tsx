@@ -20,9 +20,9 @@ export function PageBanner({
       {/* Subtle Copper Rim Atmospheric Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-28 right-1/4 h-72 w-[520px] rounded-full opacity-25 blur-3xl"
+        className="pointer-events-none absolute -top-28 right-1/4 h-72 w-[520px] rounded-full opacity-18 dark:opacity-25 blur-3xl"
         style={{
-          background: "radial-gradient(circle, rgba(224,101,47,0.45), transparent 70%)",
+          background: "radial-gradient(circle, rgba(224,101,47,0.42), transparent 70%)",
         }}
       />
 

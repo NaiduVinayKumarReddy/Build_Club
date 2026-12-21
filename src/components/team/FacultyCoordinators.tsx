@@ -13,6 +13,7 @@ import { useAutoplayWithTouchPause } from "@/hooks/useAutoplayWithTouchPause";
 import { useIsMobileOrTablet } from "@/hooks/useMediaQuery";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { TiltCard } from "@/components/cinematic/TiltCard";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { cn } from "@/lib/utilities/cn";
 
 function getInitials(name: string, division: "IoT" | "Robotics"): string {
@@ -35,14 +36,16 @@ function FacultyPortrait({
   coord: FacultyCoordinator;
   sizeClass?: string;
 }) {
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
   const isIot = coord.division === "IoT";
   const initials = getInitials(coord.name, coord.division);
 
   return (
     <div
       className={cn(
-        "relative shrink-0 overflow-hidden rounded-lg border bg-[#07090B]",
-        isIot ? "border-[#B6F23A]/45" : "border-[#E8672A]/55",
+        "relative shrink-0 overflow-hidden rounded-lg border bg-surface-secondary",
+        isIot ? "border-accent-secondary/45" : "border-accent/55",
         sizeClass
       )}
     >
@@ -59,26 +62,34 @@ function FacultyPortrait({
           <Image
             src={
               isIot
-                ? "/images/workshop/backdrop-iot-desk-640.webp"
-                : "/images/workshop/backdrop-robot-servo-640.webp"
+                ? isLight
+                  ? "/images/light/workshop/backdrop-iot-desk-640.webp"
+                  : "/images/dark/workshop/backdrop-iot-desk-640.webp"
+                : isLight
+                ? "/images/light/workshop/backdrop-robot-servo-640.webp"
+                : "/images/dark/workshop/backdrop-robot-servo-640.webp"
             }
             alt=""
             fill
             sizes="128px"
-            className="object-cover opacity-40"
+            className="object-cover opacity-50 dark:opacity-40"
           />
-          <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-[rgba(243,241,234,0.28)] bg-[#0B0F0E]/90 font-display text-xl font-bold tracking-tight text-[#F3F1EA]">
+          <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-border-strong bg-surface/92 font-display text-xl font-bold tracking-tight text-text-primary dark:border-[rgba(243,241,234,0.28)] dark:bg-[#0B0F0E]/90 dark:text-[#F3F1EA]">
             {initials}
           </span>
         </div>
       )}
 
       <Image
-        src="/images/workshop/faculty-holo-sheen.webp"
+        src={
+          isLight
+            ? "/images/light/workshop/faculty-holo-sheen.webp"
+            : "/images/dark/workshop/faculty-holo-sheen.webp"
+        }
         alt=""
         fill
         sizes="128px"
-        className="pointer-events-none object-cover opacity-55 mix-blend-screen"
+        className="pointer-events-none object-cover opacity-20 mix-blend-multiply dark:opacity-55 dark:mix-blend-screen"
       />
     </div>
   );
@@ -114,9 +125,9 @@ function DesktopMentorPanel({
           height="277"
           rx="8"
           fill="none"
-          stroke={isIot ? "#B6F23A" : "#E8672A"}
+          stroke={isIot ? "var(--accent-secondary)" : "var(--accent)"}
           strokeWidth="1.5"
-          strokeOpacity="0.55"
+          strokeOpacity="0.45"
           pathLength="100"
           style={{
             strokeDasharray: "100",
@@ -132,8 +143,8 @@ function DesktopMentorPanel({
           className={cn(
             "inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 font-mono text-xs font-semibold",
             isIot
-              ? "border-[#B6F23A]/45 bg-[#B6F23A]/10 text-[#B6F23A]"
-              : "border-[#E8672A]/50 bg-[#E8672A]/12 text-[#FF8A4C]"
+              ? "border-accent-secondary/45 bg-accent-secondary/10 text-accent-secondary"
+              : "border-accent/50 bg-accent/12 text-accent-text"
           )}
         >
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -141,7 +152,7 @@ function DesktopMentorPanel({
         </span>
 
         <span className="inline-flex items-center gap-1.5 font-mono text-xs text-titanium">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#B6F23A]" aria-hidden="true" />
+          <ShieldCheck className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
           Faculty Mentor
         </span>
       </div>
@@ -151,13 +162,13 @@ function DesktopMentorPanel({
         <FacultyPortrait coord={coord} />
 
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs uppercase tracking-wider text-[#FF8A4C]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-text">
             {coord.role}
           </p>
           <h3 className="mt-1 font-display text-2xl font-bold leading-tight text-soft-white">
             {coord.name}
           </h3>
-          <p className="mt-1 font-mono text-xs text-[#B7C0BA]">
+          <p className="mt-1 font-mono text-xs text-text-muted">
             {coord.department}
           </p>
           <p className="mt-2.5 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
@@ -172,14 +183,14 @@ function DesktopMentorPanel({
           {coord.focusAreas.map((area) => (
             <span
               key={area}
-              className="rounded border border-[rgba(243,241,234,0.14)] bg-[#07090B]/80 px-2.5 py-1 font-mono text-xs text-titanium"
+              className="rounded border border-border bg-surface-secondary px-2.5 py-1 font-mono text-xs text-titanium"
             >
               {area}
             </span>
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <span className="font-mono text-xs text-[#B7C0BA]">
+          <span className="font-mono text-xs text-text-muted">
             {coord.labName}
           </span>
           {coord.email && (
@@ -248,7 +259,7 @@ export function FacultyCoordinators({
 
   if (variant === "compact") {
     return (
-      <div className="glass-metal hud-corners rounded-lg p-5">
+      <div className="glass-metal hud-corners flex h-full w-full flex-col justify-between gap-4 rounded-lg p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
           <div>
             <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
@@ -266,7 +277,7 @@ export function FacultyCoordinators({
           </Link>
         </div>
 
-        <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-1">
           {FACULTY_COORDINATORS.map((coord) => {
             const isIot = coord.division === "IoT";
             return (
@@ -279,7 +290,7 @@ export function FacultyCoordinators({
                   <span
                     className={cn(
                       "font-mono text-xs font-semibold",
-                      isIot ? "text-[#B6F23A]" : "text-[#FF8A4C]"
+                      isIot ? "text-accent-secondary" : "text-accent-text"
                     )}
                   >
                     {coord.division}
@@ -309,7 +320,7 @@ export function FacultyCoordinators({
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3.5">
         <div>
-          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#B6F23A]">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent-secondary">
             Our Mentors
           </span>
           <h2 className="mt-1 font-display text-[clamp(24px,3.2vw,40px)] font-bold tracking-tight text-soft-white">
@@ -318,7 +329,7 @@ export function FacultyCoordinators({
         </div>
 
         {/* Mobile Division Switcher (no Pause/Play buttons) */}
-        <div className="inline-flex rounded-lg border border-[rgba(243,241,234,0.14)] bg-[#12161A] p-1 lg:hidden">
+        <div className="inline-flex rounded-lg border border-border bg-surface-secondary p-1 lg:hidden">
           {FACULTY_COORDINATORS.map((c, idx) => (
             <button
               key={c.id}
@@ -330,8 +341,8 @@ export function FacultyCoordinators({
               className={cn(
                 "min-h-[38px] cursor-pointer rounded px-3 font-mono text-xs font-bold uppercase tracking-wider transition-colors",
                 activeIdx === idx
-                  ? "bg-[#E8672A] text-[#07090B]"
-                  : "text-[#B7C0BA] hover:text-[#F3F1EA]"
+                  ? "bg-accent text-on-accent"
+                  : "text-text-secondary hover:text-text-primary"
               )}
             >
               {c.division}
@@ -409,24 +420,24 @@ export function FacultyCoordinators({
                   "glass-metal flex flex-col justify-between gap-4 rounded-xl p-4 sm:p-5",
                   isActive
                     ? isIot
-                      ? "border-[#B6F23A]/60 shadow-[0_18px_40px_-14px_rgba(182,242,58,0.25)]"
-                      : "border-[#E8672A]/75 shadow-[0_18px_40px_-14px_rgba(232,103,42,0.35)]"
+                      ? "border-accent-secondary/55 shadow-[0_14px_32px_-14px_rgba(68,90,0,0.22)] dark:shadow-[0_18px_40px_-14px_rgba(182,242,58,0.25)]"
+                      : "border-accent/65 shadow-[0_14px_32px_-14px_rgba(224,101,47,0.25)] dark:shadow-[0_18px_40px_-14px_rgba(232,103,42,0.35)]"
                     : "border-border"
                 )}
               >
-                <div className="flex items-center justify-between border-b border-[rgba(243,241,234,0.08)] pb-2.5">
+                <div className="flex items-center justify-between border-b border-border pb-2.5">
                   <span
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider",
                       isIot
-                        ? "border-[#B6F23A]/45 bg-[#B6F23A]/10 text-[#B6F23A]"
-                        : "border-[#E8672A]/50 bg-[#E8672A]/12 text-[#FF8A4C]"
+                        ? "border-accent-secondary/45 bg-accent-secondary/10 text-accent-secondary"
+                        : "border-accent/50 bg-accent/12 text-accent-text"
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     {coord.division}
                   </span>
-                  <span className="font-mono text-xs text-[#B7C0BA]">
+                  <span className="font-mono text-xs text-text-muted">
                     {idx + 1} of 2
                   </span>
                 </div>
@@ -434,7 +445,7 @@ export function FacultyCoordinators({
                 <div className="flex items-start gap-3.5">
                   <FacultyPortrait coord={coord} sizeClass="h-24 w-20" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-xs uppercase tracking-wider text-[#FF8A4C]">
+                    <p className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-text">
                       {coord.role}
                     </p>
                     <h3 className="mt-0.5 font-display text-xl font-bold leading-snug text-soft-white">
@@ -446,18 +457,18 @@ export function FacultyCoordinators({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(243,241,234,0.08)] pt-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
                   <div className="flex flex-wrap gap-1.5">
                     {coord.focusAreas.map((area) => (
                       <span
                         key={area}
-                        className="rounded border border-[rgba(243,241,234,0.14)] bg-[#07090B] px-2.5 py-0.5 font-mono text-xs text-titanium"
+                        className="rounded border border-border bg-surface-secondary px-2.5 py-0.5 font-mono text-xs text-titanium"
                       >
                         {area}
                       </span>
                     ))}
                   </div>
-                  <span className="font-mono text-xs text-[#B7C0BA]">
+                  <span className="font-mono text-xs text-text-muted">
                     Swipe to see more
                   </span>
                 </div>

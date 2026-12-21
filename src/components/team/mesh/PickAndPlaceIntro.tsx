@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import type { MeshNetworkData, MeshTeamMember } from "./team-mesh-types";
 
 const MESH_INTRO_KEY = "buildclub-mesh-intro-v1";
@@ -22,6 +23,8 @@ export function PickAndPlaceIntro({
   onComplete,
 }: PickAndPlaceIntroProps) {
   const { reduceEffects } = useCinematic();
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme !== "dark";
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [started, setStarted] = useState(false);
@@ -97,11 +100,15 @@ export function PickAndPlaceIntro({
 
     // Load photoreal textures (non-blocking)
     const pcbImg = new Image();
-    pcbImg.src = "/images/team/pcb-board-texture.webp";
+    pcbImg.src = isLight
+      ? "/images/light/team/pcb-board-texture.webp"
+      : "/images/dark/team/pcb-board-texture.webp";
     const armImg = new Image();
-    armImg.src = "/images/team/robotic-gantry-arm.webp";
+    armImg.src = isLight
+      ? "/images/light/team/robotic-gantry-arm.webp"
+      : "/images/dark/team/robotic-gantry-arm.webp";
     const sparkImg = new Image();
-    sparkImg.src = "/images/team/solder-spark-sprite.webp";
+    sparkImg.src = "/images/dark/team/solder-spark-sprite.webp";
 
     const cx = width * 0.5;
     const cy = height * 0.5;
@@ -141,12 +148,12 @@ export function PickAndPlaceIntro({
       const elapsed = now - start;
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Dark PCB surface
-      ctx.fillStyle = "#0B0F0E";
+      // 1. PCB surface (daylight studio bone vs dark forge obsidian)
+      ctx.fillStyle = isLight ? "#ECE7DC" : "#0B0F0E";
       ctx.fillRect(0, 0, width, height);
       if (pcbImg.complete && pcbImg.naturalWidth > 0) {
         ctx.save();
-        ctx.globalAlpha = 0.42;
+        ctx.globalAlpha = isLight ? 0.38 : 0.42;
         const pat = ctx.createPattern(pcbImg, "repeat");
         if (pat) {
           ctx.fillStyle = pat;
@@ -208,12 +215,16 @@ export function PickAndPlaceIntro({
         }
 
         // QFP Chip body
-        ctx.fillStyle = "#121817";
+        ctx.fillStyle = isLight ? "#FBF9F4" : "#121817";
         ctx.strokeStyle =
           nt.member.tier === "faculty"
-            ? "#FF8A4C"
+            ? isLight
+              ? "#E0652F"
+              : "#FF8A4C"
             : nt.member.tier === "lead" || nt.member.tier === "domain-lead"
             ? "#E0652F"
+            : isLight
+            ? "#8A8F8B"
             : "#3E4C49";
         ctx.lineWidth = 1.4;
         ctx.fillRect(nt.x - half, nt.y - half, half * 2, half * 2);
@@ -238,7 +249,7 @@ export function PickAndPlaceIntro({
           const ledThreshold =
             PLACE_END_MS + distRatio * (TOTAL_MS - PLACE_END_MS) * 0.7;
           if (elapsed > ledThreshold) {
-            ctx.fillStyle = "#C6F24E";
+            ctx.fillStyle = isLight ? "#526C00" : "#C6F24E";
             ctx.beginPath();
             ctx.arc(nt.x + half - 3, nt.y - half + 3, 2.2, 0, Math.PI * 2);
             ctx.fill();
@@ -256,7 +267,9 @@ export function PickAndPlaceIntro({
         // Gantry X-rail bar
         ctx.save();
         ctx.globalAlpha = armAlpha * 0.6;
-        ctx.strokeStyle = "rgba(183, 192, 186, 0.35)";
+        ctx.strokeStyle = isLight
+          ? "rgba(58, 64, 60, 0.35)"
+          : "rgba(183, 192, 186, 0.35)";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(0, Math.max(24, activeHeadY - 46));
@@ -288,18 +301,18 @@ export function PickAndPlaceIntro({
 
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
-  }, [started, reduceEffects, members, network, finish]);
+  }, [started, reduceEffects, members, network, finish, isLight]);
 
   if (reduceEffects) return null;
 
   return (
     <div
       ref={hostRef}
-      className="relative h-[420px] w-full overflow-hidden rounded-xl border border-border bg-obsidian md:h-[620px]"
+      className="relative h-[420px] w-full overflow-hidden rounded-xl border border-border bg-surface-secondary dark:bg-obsidian md:h-[620px]"
     >
       <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
-      <div className="pointer-events-none absolute bottom-4 left-4 rounded border border-border bg-obsidian/85 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-accent-secondary">
+      <div className="pointer-events-none absolute bottom-4 left-4 rounded border border-border bg-surface/90 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-accent-secondary dark:bg-obsidian/85">
         {started ? "ASSEMBLING MESH NETWORK..." : "STANDBY"}
       </div>
 

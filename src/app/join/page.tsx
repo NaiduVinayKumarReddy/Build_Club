@@ -41,7 +41,7 @@ export default async function JoinPage() {
               sizes="100vw"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-obsidian via-obsidian/80 to-obsidian" />
+            <div className="absolute inset-0 bg-gradient-to-b from-background via-background/80 to-background" />
           </div>
 
           <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">

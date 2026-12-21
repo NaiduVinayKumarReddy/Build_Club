@@ -343,8 +343,8 @@ export function SensorNodeCursor() {
       <svg className="sensor-node-trace-svg">
         <defs>
           <linearGradient id="sensorTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#E0652F" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#C6F24E" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--accent-text)" stopOpacity="0.68" />
+            <stop offset="100%" stopColor="var(--accent-secondary)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path
@@ -391,7 +391,7 @@ export function SensorNodeCursor() {
             cy="19"
             r="16"
             fill="none"
-            stroke="#C6F24E"
+            stroke="var(--accent-secondary)"
             strokeWidth="1.5"
             strokeDasharray="100"
             strokeDashoffset="100"

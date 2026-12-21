@@ -9,6 +9,8 @@ import gsap from "gsap";
 import { ArrowUpRight, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { cn } from "@/lib/utilities/cn";
 
@@ -51,6 +53,7 @@ export function SiteHeader() {
     dockedTick,
     setScrollLocked,
   } = useCinematic();
+  const { resolvedTheme } = useTheme();
 
   const headerRef = useRef<HTMLElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
@@ -138,7 +141,7 @@ export function SiteHeader() {
         delete header.dataset.scrolled;
       }
 
-      const focusInside = header.contains(document.activeElement);
+      const focusInside = header.querySelector(":focus-visible") !== null;
       const delta = y - lastScrollY;
 
       if (drawerOpen || y <= 24 || focusInside) {
@@ -352,7 +355,7 @@ export function SiteHeader() {
             main.scrollIntoView({ behavior: reduceEffects ? "auto" : "smooth" });
           }
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:rounded focus:bg-[#C6F24E] focus:px-3.5 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-[#0B0F0E]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:rounded focus:bg-[#C6F24E] focus:px-3.5 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-[#121513]"
       >
         Skip to content
       </a>
@@ -362,20 +365,22 @@ export function SiteHeader() {
         <header
           ref={headerRef}
           className={cn(
-            "fixed top-0 right-0 left-0 z-50 h-16 border-b border-transparent transition-[height,background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:h-[72px]",
-            "bg-[linear-gradient(180deg,rgba(11,15,14,0.82)_0%,rgba(11,15,14,0.4)_72%,rgba(11,15,14,0)_100%)]",
-            "data-[scrolled=true]:h-14 data-[scrolled=true]:border-[rgba(224,101,47,0.28)] data-[scrolled=true]:bg-[rgba(11,15,14,0.94)] lg:data-[scrolled=true]:h-[60px]"
+            "fixed top-0 right-0 left-0 z-50 h-16 border-b border-transparent transition-[height,background-color,border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:h-[72px]",
+            "bg-[linear-gradient(180deg,rgba(244,241,234,0.92)_0%,rgba(244,241,234,0.58)_72%,rgba(244,241,234,0)_100%)]",
+            "dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.84)_0%,rgba(11,15,14,0.42)_72%,rgba(11,15,14,0)_100%)]",
+            "data-[scrolled=true]:h-14 data-[scrolled=true]:border-[#DDD7CA] data-[scrolled=true]:bg-[rgba(244,241,234,0.94)] data-[scrolled=true]:shadow-[0_12px_30px_-14px_rgba(80,40,10,0.14)] lg:data-[scrolled=true]:h-[60px]",
+            "dark:data-[scrolled=true]:border-[rgba(224,101,47,0.28)] dark:data-[scrolled=true]:bg-[rgba(11,15,14,0.94)] dark:data-[scrolled=true]:shadow-none"
           )}
           style={{ willChange: "transform" }}
         >
-          <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-[clamp(16px,4vw,48px)]">
+          <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-[clamp(16px,4vw,48px)]">
             {/* Animated Logo Mark + Condensed Wordmark */}
             <Link
               href="/"
               onMouseEnter={handleLogoHover}
               onMouseLeave={() => setCursorMode("default")}
               onClick={handleLogoClick}
-              className="group relative flex shrink-0 items-center gap-2.5 rounded py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]"
+              className="group relative flex shrink-0 items-center gap-2.5 rounded py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
             >
               <div
                 ref={logoDockRef}
@@ -405,7 +410,7 @@ export function SiteHeader() {
                   }}
                 />
               </div>
-              <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-[#F4F1EA] transition-colors duration-200 group-hover:text-[#FF8A4C] lg:text-[18px]">
+              <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-text-primary transition-colors duration-200 group-hover:text-accent-text dark:group-hover:text-[#FF8A4C] lg:text-[18px]">
                 BUILD CLUB
               </span>
             </Link>
@@ -422,19 +427,19 @@ export function SiteHeader() {
                     onMouseLeave={() => setCursorMode("default")}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "group relative whitespace-nowrap px-2.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-200 xl:px-3",
-                      "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]",
-                      active ? "text-[#F4F1EA]" : "text-[#B7C0BA] hover:text-[#F4F1EA]"
+                      "group relative whitespace-nowrap px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-200 xl:px-3",
+                      "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
+                      active ? "text-text-primary" : "text-text-secondary hover:text-text-primary"
                     )}
                   >
-                    {/* Text-roll vertical swap with soft copper glow on hover */}
+                    {/* Text-roll vertical swap with soft copper highlight on hover */}
                     <span className="relative block h-[1.25em] overflow-hidden">
                       <span className="block transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">
                         {item.label}
                       </span>
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-0 top-full block text-[#FF8A4C] drop-shadow-[0_0_8px_rgba(255,138,76,0.45)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full"
+                        className="absolute inset-x-0 top-full block text-accent-text transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full dark:text-[#FF8A4C] dark:drop-shadow-[0_0_8px_rgba(255,138,76,0.45)]"
                       >
                         {item.label}
                       </span>
@@ -443,7 +448,7 @@ export function SiteHeader() {
                     {active && (
                       <motion.span
                         layoutId="nav-active-rail"
-                        className="absolute right-2.5 bottom-0 left-2.5 h-[2px] bg-[#C6F24E] shadow-[0_0_8px_rgba(198,242,78,0.65)]"
+                        className="absolute right-2 bottom-0 left-2 h-[2px] bg-accent-secondary dark:bg-[#C6F24E] dark:shadow-[0_0_8px_rgba(198,242,78,0.65)] xl:right-3 xl:left-3"
                         transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       />
                     )}
@@ -452,8 +457,10 @@ export function SiteHeader() {
               })}
             </nav>
 
-            {/* Right Actions: Contact | Magnetic Join Us CTA + Mobile Menu Trigger */}
-            <div className="flex shrink-0 items-center gap-3.5">
+            {/* Right Actions: Theme Toggle | Contact | Magnetic Join Us CTA + Mobile Menu Trigger */}
+            <div className="flex shrink-0 items-center gap-2.5 lg:gap-3">
+              <ThemeToggle />
+
               <Link
                 href="/contact"
                 onMouseEnter={() => setCursorMode("link")}
@@ -461,10 +468,10 @@ export function SiteHeader() {
                 aria-current={isActive("/contact") ? "page" : undefined}
                 className={cn(
                   "group relative hidden whitespace-nowrap px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors lg:inline-block",
-                  "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]",
+                  "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
                   isActive("/contact")
-                    ? "text-[#C6F24E]"
-                    : "text-[#B7C0BA] hover:text-[#F4F1EA]"
+                    ? "text-accent-secondary dark:text-[#C6F24E]"
+                    : "text-text-secondary hover:text-text-primary"
                 )}
               >
                 <span className="relative block h-[1.25em] overflow-hidden">
@@ -473,7 +480,7 @@ export function SiteHeader() {
                   </span>
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 top-full block text-[#FF8A4C] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full"
+                    className="absolute inset-x-0 top-full block text-accent-text transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full dark:text-[#FF8A4C]"
                   >
                     Contact
                   </span>
@@ -485,7 +492,7 @@ export function SiteHeader() {
                   href="/join"
                   onMouseEnter={handleJoinHover}
                   onMouseLeave={() => setCursorMode("default")}
-                  className="anamorphic-btn relative inline-flex items-center gap-1.5 rounded bg-[#E0652F] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#0B0F0E] shadow-[0_8px_22px_-6px_rgba(224,101,47,0.6)] transition-colors hover:bg-[#FF8A4C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]"
+                  className="anamorphic-btn relative inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_8px_22px_-6px_rgba(224,101,47,0.42)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_8px_22px_-6px_rgba(224,101,47,0.6)]"
                 >
                   <span
                     ref={ctaSparkRef}
@@ -509,26 +516,26 @@ export function SiteHeader() {
                 aria-label={drawerOpen ? "Close menu" : "Open menu"}
                 aria-expanded={drawerOpen}
                 aria-controls="mobile-nav-drawer"
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded border border-[#2A3432] bg-[#121817] text-[#F4F1EA] transition-colors hover:border-[#E0652F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E] lg:hidden"
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-text-primary transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary lg:hidden"
               >
                 <span className="sr-only">{drawerOpen ? "Close menu" : "Open menu"}</span>
                 <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
                   <span
                     className={cn(
-                      "block h-[2px] w-full origin-center rounded-full bg-[#F4F1EA] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                      drawerOpen && "translate-y-[7px] rotate-45 bg-[#FF8A4C]"
+                      "block h-[2px] w-full origin-center rounded-full bg-text-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                      drawerOpen && "translate-y-[7px] rotate-45 bg-accent-text dark:bg-[#FF8A4C]"
                     )}
                   />
                   <span
                     className={cn(
-                      "block h-[2px] w-3.5 self-end rounded-full bg-[#C6F24E] transition-all duration-200",
+                      "block h-[2px] w-3.5 self-end rounded-full bg-accent-secondary transition-all duration-200 dark:bg-[#C6F24E]",
                       drawerOpen && "w-0 opacity-0"
                     )}
                   />
                   <span
                     className={cn(
-                      "block h-[2px] w-full origin-center rounded-full bg-[#F4F1EA] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                      drawerOpen && "-translate-y-[7px] -rotate-45 bg-[#FF8A4C]"
+                      "block h-[2px] w-full origin-center rounded-full bg-text-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                      drawerOpen && "-translate-y-[7px] -rotate-45 bg-accent-text dark:bg-[#FF8A4C]"
                     )}
                   />
                 </span>
@@ -539,11 +546,11 @@ export function SiteHeader() {
           {/* 2px Copper Scroll Progress Line along Header Bottom Edge */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-[rgba(244,241,234,0.06)]"
+            className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-[rgba(18,21,19,0.08)] dark:bg-[rgba(244,241,234,0.06)]"
           >
             <div
               ref={progressBarRef}
-              className="h-full w-full origin-left bg-gradient-to-r from-[#E0652F] via-[#FF8A4C] to-[#C6F24E]"
+              className="h-full w-full origin-left bg-gradient-to-r from-[#E0652F] via-[#FF8A4C] to-[#526C00] dark:to-[#C6F24E]"
               style={{ transform: "scaleX(0)" }}
             />
           </div>
@@ -566,7 +573,7 @@ export function SiteHeader() {
             onClick={(e) => {
               if (e.target === e.currentTarget) setDrawerOpen(false);
             }}
-            className="fixed inset-0 z-[80] flex flex-col justify-between overflow-y-auto bg-[#0B0F0E] pt-[max(14px,env(safe-area-inset-top,14px))] pr-[max(18px,env(safe-area-inset-right,18px))] pb-[calc(20px+env(safe-area-inset-bottom,0px))] pl-[max(18px,env(safe-area-inset-left,18px))] lg:hidden"
+            className="fixed inset-0 z-[80] flex flex-col justify-between overflow-y-auto bg-background pt-[max(14px,env(safe-area-inset-top,14px))] pr-[max(18px,env(safe-area-inset-right,18px))] pb-[calc(20px+env(safe-area-inset-bottom,0px))] pl-[max(18px,env(safe-area-inset-left,18px))] text-text-primary lg:hidden"
           >
             {/* Photoreal Workshop Backdrop + Grain (low opacity, no heavy blur surface) */}
             <div
@@ -575,42 +582,45 @@ export function SiteHeader() {
               className="pointer-events-auto absolute inset-0 -z-10 overflow-hidden"
             >
               <Image
-                src="/images/workshop/backdrop-iot-desk-640.webp"
+                src={
+                  resolvedTheme === "dark"
+                    ? "/images/dark/workshop/backdrop-iot-desk-640.webp"
+                    : "/images/light/workshop/backdrop-iot-desk-640.webp"
+                }
                 alt=""
                 fill
                 sizes="100vw"
                 className="pointer-events-none object-cover opacity-22"
               />
-              <div className="film-grain-layer pointer-events-none absolute inset-0 opacity-40 mix-blend-overlay" />
+              <div className="film-grain-layer pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply dark:mix-blend-overlay" />
               <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(11,15,14,0.88) 0%, rgba(11,15,14,0.72) 50%, rgba(11,15,14,0.96) 100%)",
-                }}
+                className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(244,241,234,0.92)_0%,rgba(244,241,234,0.78)_50%,rgba(244,241,234,0.96)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.88)_0%,rgba(11,15,14,0.72)_50%,rgba(11,15,14,0.96)_100%)]"
               />
             </div>
 
             {/* Top Bar inside Mobile Overlay */}
-            <div className="flex shrink-0 items-center justify-between border-b border-[rgba(244,241,234,0.1)] pb-3">
+            <div className="flex shrink-0 items-center justify-between border-b border-border pb-3">
               <Link
                 href="/"
                 onClick={() => setDrawerOpen(false)}
-                className="flex items-center gap-2.5 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#C6F24E]"
+                className="flex items-center gap-2.5 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-accent-secondary"
               >
                 <BrandLogo variant="simple" decorative className="h-8 w-auto" />
-                <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-[#F4F1EA]">
+                <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-text-primary">
                   BUILD CLUB
                 </span>
               </Link>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close menu"
-                className="inline-flex h-11 w-11 items-center justify-center rounded border border-[#2A3432] bg-[#121817] text-[#F4F1EA] transition-colors hover:border-[#E0652F] focus-visible:outline-2 focus-visible:outline-[#C6F24E]"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-2">
+                <ThemeToggle />
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close menu"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-text-primary transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-accent-secondary"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             {/* Huge Stacked Links with Staggered Mask-Up Reveal */}
@@ -636,10 +646,10 @@ export function SiteHeader() {
                           onClick={() => setDrawerOpen(false)}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "group flex items-baseline justify-between gap-3 py-1 transition-colors focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#C6F24E]",
+                            "group flex items-baseline justify-between gap-3 py-1 transition-colors focus-visible:rounded focus-visible:outline-2 focus-visible:outline-accent-secondary",
                             active
-                              ? "text-[#FF8A4C]"
-                              : "text-[#F4F1EA] hover:text-[#FF8A4C]"
+                              ? "text-accent-text dark:text-[#FF8A4C]"
+                              : "text-text-primary hover:text-accent-text dark:hover:text-[#FF8A4C]"
                           )}
                         >
                           <span className="flex items-baseline gap-3">
@@ -647,12 +657,12 @@ export function SiteHeader() {
                               aria-hidden="true"
                               className={cn(
                                 "font-mono text-xs tabular-nums",
-                                active ? "text-[#C6F24E]" : "text-[#7C8782]"
+                                active ? "text-accent-secondary dark:text-[#C6F24E]" : "text-text-muted"
                               )}
                             >
                               {num}
                             </span>
-                            <span className="font-display text-[clamp(36px,10vw,64px)] leading-[1.02] font-bold uppercase tracking-[-0.03em] [@media(max-height:540px)]:text-[clamp(24px,6vh,36px)]">
+                            <span className="font-display text-[clamp(24px,6.8vw,52px)] leading-[1.06] font-bold uppercase tracking-[-0.03em] sm:text-[clamp(30px,7vw,56px)] [@media(max-height:540px)]:text-[clamp(22px,5.5vh,34px)]">
                               {item.label}
                             </span>
                           </span>
@@ -661,8 +671,8 @@ export function SiteHeader() {
                             className={cn(
                               "h-2.5 w-2.5 shrink-0 rounded-full transition-transform duration-200",
                               active
-                                ? "bg-[#C6F24E] shadow-[0_0_10px_#C6F24E]"
-                                : "bg-[#2A3432] group-hover:scale-125 group-hover:bg-[#E0652F]"
+                                ? "bg-accent-secondary dark:bg-[#C6F24E] dark:shadow-[0_0_10px_#C6F24E]"
+                                : "bg-border-strong group-hover:scale-125 group-hover:bg-accent"
                             )}
                           />
                         </Link>
@@ -674,11 +684,11 @@ export function SiteHeader() {
             </nav>
 
             {/* Bottom Pinned Copper JOIN US CTA */}
-            <div className="shrink-0 border-t border-[rgba(244,241,234,0.1)] pt-4">
+            <div className="shrink-0 border-t border-border pt-4">
               <Link
                 href="/join"
                 onClick={() => setDrawerOpen(false)}
-                className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded bg-[#E0652F] py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-[#0B0F0E] shadow-[0_12px_28px_-8px_rgba(224,101,47,0.55)] transition-colors hover:bg-[#FF8A4C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F24E]"
+                className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded bg-accent py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_12px_28px_-8px_rgba(224,101,47,0.45)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_12px_28px_-8px_rgba(224,101,47,0.55)]"
               >
                 <span>Join Us</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

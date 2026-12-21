@@ -174,7 +174,7 @@ export default async function EventDetailPage({
                   <h2 className="mt-1 font-display text-2xl font-bold text-soft-white">
                     Event Registration
                   </h2>
-                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-obsidian">
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
                     <div
                       className="h-full bg-accent-secondary transition-all"
                       style={{ width: `${seatPercent}%` }}

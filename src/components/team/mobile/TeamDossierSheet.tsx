@@ -136,21 +136,21 @@ export function TeamDossierSheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[105] flex items-end justify-center bg-[#07090B]/85 backdrop-blur-sm"
+      className="fixed inset-0 z-[105] flex items-end justify-center bg-[#121513]/72 backdrop-blur-sm dark:bg-[#07090B]/85"
     >
       <div
         ref={sheetRef}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="bc-team-m-dossier-enter relative max-h-[90svh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-x border-[rgba(232,103,42,0.45)] bg-[#12161A] p-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] shadow-[0_-20px_60px_rgba(0,0,0,0.85)]"
+        className="bc-team-m-dossier-enter relative max-h-[90svh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-x border-accent/45 bg-surface p-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] shadow-[0_-20px_60px_rgba(80,40,10,0.22)] dark:border-[rgba(232,103,42,0.45)] dark:bg-[#12161A] dark:shadow-[0_-20px_60px_rgba(0,0,0,0.85)]"
       >
         {/* Drag Handle */}
-        <div aria-hidden="true" className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#F3F1EA]/25" />
+        <div aria-hidden="true" className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-border-strong dark:bg-[#F3F1EA]/25" />
 
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[rgba(243,241,234,0.08)] pb-3">
-          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#B6F23A]">
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-3 dark:border-[rgba(243,241,234,0.08)]">
+          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-secondary dark:text-[#B6F23A]">
             DOSSIER {"//"} {indexLabel}
           </div>
           <button
@@ -158,14 +158,14 @@ export function TeamDossierSheet({
             type="button"
             onClick={onClose}
             aria-label="Close dossier"
-            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-[rgba(243,241,234,0.16)] bg-[#07090B] text-[#F3F1EA]"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-secondary text-text-primary dark:border-[rgba(243,241,234,0.16)] dark:bg-[#07090B] dark:text-[#F3F1EA]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Large Portrait */}
-        <div className="relative mt-4 h-56 overflow-hidden rounded-xl border border-[rgba(243,241,234,0.14)] bg-[#07090B]">
+        <div className="relative mt-4 h-56 overflow-hidden rounded-xl border border-border bg-surface-secondary dark:border-[rgba(243,241,234,0.14)] dark:bg-[#07090B]">
           {member.photo ? (
             <Image
               src={member.photo}
@@ -184,30 +184,30 @@ export function TeamDossierSheet({
                 className="object-cover opacity-35"
               />
               <div className="relative z-10 flex h-full w-full items-center justify-center">
-                <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#E8672A] bg-[#07090B]/90 font-display text-4xl font-bold text-[#F3F1EA] shadow-[0_0_24px_rgba(232,103,42,0.35)]">
+                <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-accent bg-surface/92 font-display text-4xl font-bold text-text-primary shadow-[0_12px_24px_rgba(224,101,47,0.25)] dark:bg-[#07090B]/90 dark:text-[#F3F1EA] dark:shadow-[0_0_24px_rgba(232,103,42,0.35)]">
                   {monogram}
                 </div>
               </div>
             </>
           )}
-          <div className="absolute top-3 left-3 z-20 rounded border border-[rgba(182,242,58,0.45)] bg-[#07090B]/85 px-2.5 py-1 font-mono text-[10px] tracking-wider text-[#B6F23A]">
+          <div className="absolute top-3 left-3 z-20 rounded border border-accent-secondary/45 bg-surface/92 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-accent-secondary dark:border-[rgba(182,242,58,0.45)] dark:bg-[#07090B]/85 dark:text-[#B6F23A]">
             {member.team}
           </div>
         </div>
 
         {/* Identity & Bio */}
         <div className="mt-4">
-          <div className="font-mono text-xs uppercase tracking-wider text-[#FF8A4C]">
+          <div className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-text dark:text-[#FF8A4C]">
             {member.role}
           </div>
-          <h3 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#F3F1EA]">
+          <h3 className="mt-1 font-display text-3xl font-bold tracking-tight text-text-primary dark:text-[#F3F1EA]">
             {displayName}
           </h3>
-          <p className="mt-1 font-mono text-[11px] text-[#8A9199]">
+          <p className="mt-1 font-mono text-[11px] text-text-muted">
             {member.branch} · {member.year} · {tierLabel}
           </p>
 
-          <p className="mt-3 text-sm leading-relaxed text-[#B7C0BA]">
+          <p className="mt-3 text-sm leading-relaxed text-text-secondary dark:text-[#B7C0BA]">
             {member.bio ||
               `Active ${member.team} module contributing to BUILD CLUB hardware, firmware, and campus prototype builds.`}
           </p>
@@ -218,7 +218,7 @@ export function TeamDossierSheet({
           {skills.map((s, sIdx) => (
             <span
               key={`${s}-${sIdx}`}
-              className="rounded border border-[rgba(243,241,234,0.14)] bg-[#07090B] px-2.5 py-1 font-mono text-[11px] text-[#F3F1EA]"
+              className="rounded border border-border bg-surface-secondary px-2.5 py-1 font-mono text-[11px] text-text-primary dark:border-[rgba(243,241,234,0.14)] dark:bg-[#07090B] dark:text-[#F3F1EA]"
             >
               {s}
             </span>
@@ -226,13 +226,13 @@ export function TeamDossierSheet({
         </div>
 
         {/* Social Links + Navigation */}
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[rgba(243,241,234,0.08)] pt-4">
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4 dark:border-[rgba(243,241,234,0.08)]">
           <div className="flex items-center gap-2">
             {member.links.email && (
               <a
                 href={`mailto:${member.links.email}`}
                 aria-label={`Email ${displayName}`}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[rgba(243,241,234,0.18)] bg-[#07090B] text-[#F3F1EA]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface-secondary text-text-primary dark:border-[rgba(243,241,234,0.18)] dark:bg-[#07090B] dark:text-[#F3F1EA]"
               >
                 <Mail className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -242,7 +242,7 @@ export function TeamDossierSheet({
                 href={member.links.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 items-center rounded-lg border border-[rgba(243,241,234,0.18)] bg-[#07090B] px-3 font-mono text-xs text-[#F3F1EA]"
+                className="inline-flex h-11 items-center rounded-lg border border-border bg-surface-secondary px-3 font-mono text-xs text-text-primary dark:border-[rgba(243,241,234,0.18)] dark:bg-[#07090B] dark:text-[#F3F1EA]"
               >
                 GITHUB
               </a>
@@ -252,7 +252,7 @@ export function TeamDossierSheet({
                 href={member.links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 items-center rounded-lg border border-[rgba(243,241,234,0.18)] bg-[#07090B] px-3 font-mono text-xs text-[#F3F1EA]"
+                className="inline-flex h-11 items-center rounded-lg border border-border bg-surface-secondary px-3 font-mono text-xs text-text-primary dark:border-[rgba(243,241,234,0.18)] dark:bg-[#07090B] dark:text-[#F3F1EA]"
               >
                 LINKEDIN
               </a>
@@ -264,7 +264,7 @@ export function TeamDossierSheet({
               type="button"
               onClick={onPrev}
               aria-label="Previous member"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-[rgba(243,241,234,0.18)] bg-[#07090B] text-[#F3F1EA]"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-secondary text-text-primary dark:border-[rgba(243,241,234,0.18)] dark:bg-[#07090B] dark:text-[#F3F1EA]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -272,7 +272,7 @@ export function TeamDossierSheet({
               type="button"
               onClick={onNext}
               aria-label="Next member"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-[rgba(243,241,234,0.18)] bg-[#07090B] text-[#F3F1EA]"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-secondary text-text-primary dark:border-[rgba(243,241,234,0.18)] dark:bg-[#07090B] dark:text-[#F3F1EA]"
             >
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>

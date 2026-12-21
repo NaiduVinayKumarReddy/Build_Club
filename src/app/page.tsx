@@ -46,7 +46,7 @@ const DISCIPLINES = [
     footer: "Hardware & Software",
     image: "/images/workshop/backdrop-robot-servo.webp",
     Icon: Cpu,
-    accentColor: "text-accent",
+    accentColor: "text-accent-text",
   },
   {
     code: "3D Printing & Testing",
@@ -66,7 +66,7 @@ const DISCIPLINES = [
     footer: "All Branches Welcome",
     image: "/images/workshop/backdrop-drone-pcb.webp",
     Icon: Users,
-    accentColor: "text-accent",
+    accentColor: "text-accent-text",
   },
 ];
 
@@ -81,14 +81,14 @@ function CircuitDividerSvg() {
       <path
         d="M 0 9 H 310 L 328 2 H 580 L 598 15 H 910 L 926 9 H 1200"
         fill="none"
-        stroke="rgba(232,103,42,0.55)"
+        stroke="rgba(224,101,47,0.48)"
         strokeWidth="1.2"
         pathLength="100"
         data-circuit-draw
       />
-      <circle cx="328" cy="2" r="2.2" fill="#B6F23A" />
-      <circle cx="598" cy="15" r="2.2" fill="#E8672A" />
-      <circle cx="926" cy="9" r="2.2" fill="#B6F23A" />
+      <circle cx="328" cy="2" r="2.2" fill="var(--accent-secondary)" />
+      <circle cx="598" cy="15" r="2.2" fill="var(--accent)" />
+      <circle cx="926" cy="9" r="2.2" fill="var(--accent-secondary)" />
     </svg>
   );
 }
@@ -124,37 +124,37 @@ export default async function HomePage() {
           <AtelierMarqueeStrip />
 
           {/* SIMPLE COMMUNITY STATS STRIP (MOBILE) */}
-          <div className="border-b border-border bg-[#07090B] py-3.5 lg:hidden">
+          <div className="border-b border-border bg-surface-secondary py-3.5 lg:hidden">
             <div className="mx-auto grid max-w-[1360px] grid-cols-3 divide-x divide-border px-4 text-center font-mono">
               <div className="px-2">
-                <span className="block text-xs text-[#B7C0BA]">
+                <span className="block text-xs text-text-secondary">
                   Members
                 </span>
                 <span
                   data-countup="50"
-                  className="text-lg font-bold tabular-nums text-[#B6F23A]"
+                  className="text-lg font-bold tabular-nums text-accent-secondary"
                 >
                   50
                 </span>
               </div>
               <div className="px-2">
-                <span className="block text-xs text-[#B7C0BA]">
+                <span className="block text-xs text-text-secondary">
                   Build Teams
                 </span>
                 <span
                   data-countup="6"
-                  className="text-lg font-bold tabular-nums text-[#FF8A4C]"
+                  className="text-lg font-bold tabular-nums text-accent-text"
                 >
                   6
                 </span>
               </div>
               <div className="px-2">
-                <span className="block text-xs text-[#B7C0BA]">
+                <span className="block text-xs text-text-secondary">
                   Tracks
                 </span>
                 <span
                   data-countup="4"
-                  className="text-lg font-bold tabular-nums text-soft-white"
+                  className="text-lg font-bold tabular-nums text-text-primary"
                 >
                   4
                 </span>
@@ -169,11 +169,7 @@ export default async function HomePage() {
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-20"
-              style={{
-                backgroundImage: "url('/images/workshop/pcb-trace-seamless.webp')",
-                backgroundSize: "512px 512px",
-              }}
+              className="pcb-trace-backdrop pointer-events-none absolute inset-0 opacity-35 dark:opacity-20"
             />
             <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
             <CircuitDividerSvg />
@@ -230,21 +226,17 @@ export default async function HomePage() {
                               fill
                               loading="eager"
                               sizes="(max-width: 768px) 100vw, 25vw"
-                              className="object-cover opacity-50 transition-transform duration-700 group-hover:scale-110"
+                              className="object-cover opacity-22 transition-transform duration-700 group-hover:scale-110 dark:opacity-50"
                             />
                           </div>
                           <div
-                            className="absolute inset-0"
-                            style={{
-                              background:
-                                "linear-gradient(180deg, rgba(11,15,14,0.62) 0%, rgba(11,15,14,0.82) 55%, rgba(11,15,14,0.95) 100%)",
-                            }}
+                            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(251,249,244,0.82)_0%,rgba(251,249,244,0.92)_50%,rgba(251,249,244,0.98)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.62)_0%,rgba(11,15,14,0.82)_55%,rgba(11,15,14,0.95)_100%)]"
                           />
                         </div>
 
                         <div className="relative z-10 flex flex-col gap-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className={`font-mono text-xs font-medium ${item.accentColor}`}>
+                            <span className={`font-mono text-xs font-semibold ${item.accentColor}`}>
                               {item.code}
                             </span>
                             <Icon
@@ -259,7 +251,7 @@ export default async function HomePage() {
                             {item.description}
                           </p>
                         </div>
-                        <div className="relative z-10 border-t border-border pt-3 font-mono text-xs text-[#B7C0BA]">
+                        <div className="relative z-10 border-t border-border pt-3 font-mono text-xs font-medium text-text-muted">
                           {item.footer}
                         </div>
                       </TiltCard>
@@ -293,7 +285,7 @@ export default async function HomePage() {
                 </div>
                 <Link
                   href="/projects"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent hover:text-accent-hover"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-text hover:text-accent"
                 >
                   <span>View all projects</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -323,7 +315,7 @@ export default async function HomePage() {
                             className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
                           />
                         </div>
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/80 via-transparent to-transparent" />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface/75 via-transparent to-transparent" />
                         <div className="absolute top-4 left-4 z-10">
                           <Badge variant="highlight">{flagshipProject.status}</Badge>
                         </div>
@@ -377,7 +369,7 @@ export default async function HomePage() {
                               className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
                             />
                           </div>
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent" />
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface/70 via-transparent to-transparent" />
                           <div className="absolute top-3 left-3 z-10">
                             <Badge variant="secondary">{project.status}</Badge>
                           </div>
@@ -453,7 +445,7 @@ export default async function HomePage() {
                             className="object-cover"
                           />
                         </div>
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-obsidian/55 via-transparent to-obsidian/30" />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-surface/40 via-transparent to-surface/20 dark:from-obsidian/55 dark:to-obsidian/30" />
                         <div className="absolute top-4 left-4 z-10 flex gap-2">
                           <Badge
                             variant={
@@ -493,7 +485,7 @@ export default async function HomePage() {
                             </div>
                             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-obsidian">
                               <div
-                                className="h-full bg-accent-secondary shadow-[0_0_8px_#C6F24E]"
+                                className="h-full bg-accent-secondary dark:shadow-[0_0_8px_#C6F24E]"
                                 style={{
                                   width: `${Math.min(
                                     100,
@@ -510,7 +502,7 @@ export default async function HomePage() {
 
                           <div className="grid grid-cols-1 gap-3 border-t border-border pt-3.5 sm:grid-cols-2 sm:gap-4">
                             <div>
-                              <span className="block font-mono text-xs uppercase text-[#B7C0BA]">
+                              <span className="block font-mono text-xs uppercase text-text-muted">
                                 Venue
                               </span>
                               <span className="text-sm font-medium text-soft-white">
@@ -518,7 +510,7 @@ export default async function HomePage() {
                               </span>
                             </div>
                             <div>
-                              <span className="block font-mono text-xs uppercase text-[#B7C0BA]">
+                              <span className="block font-mono text-xs uppercase text-text-muted">
                                 Who Can Join
                               </span>
                               <span className="text-sm font-medium text-soft-white">
@@ -531,7 +523,7 @@ export default async function HomePage() {
                         <div className="flex flex-wrap items-center gap-3">
                           <Link
                             href={`/events/${featuredEvent.slug}#register`}
-                            className="anamorphic-btn inline-flex items-center justify-center rounded bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-obsidian hover:bg-accent-hover sm:px-6"
+                            className="anamorphic-btn inline-flex items-center justify-center rounded bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-on-accent hover:bg-accent-hover sm:px-6"
                           >
                             REGISTER NOW
                           </Link>
@@ -560,11 +552,11 @@ export default async function HomePage() {
 
             <div
               data-home-stagger
-              className="mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12 lg:gap-8"
+              className="mx-auto grid max-w-[1360px] grid-cols-1 items-stretch gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12"
             >
-              <div data-home-card className="flex flex-col gap-6 lg:col-span-5">
-                <TiltCard className="flex h-full flex-col justify-between gap-5 p-5 sm:p-6">
-                  <div className="flex flex-col gap-3.5">
+              <div data-home-card className="flex lg:col-span-5">
+                <TiltCard className="flex flex-1 flex-col gap-5 p-5 sm:p-6">
+                  <div className="flex flex-col gap-3">
                     <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
                       Our Workshop
                     </span>
@@ -577,7 +569,10 @@ export default async function HomePage() {
                     </p>
                   </div>
 
-                  <div data-blueprint-wipe className="relative h-52 overflow-hidden rounded border border-border sm:h-56">
+                  <div
+                    data-blueprint-wipe
+                    className="relative min-h-[240px] flex-1 overflow-hidden rounded border border-border sm:min-h-[280px]"
+                  >
                     <div data-home-parallax className="bc-home-parallax-img absolute -inset-3">
                       <CinematicImage
                         src="/images/campus-studio.webp"
@@ -587,51 +582,72 @@ export default async function HomePage() {
                         className="object-cover"
                       />
                     </div>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/85 via-background/15 to-transparent"
+                    />
+                    <div className="relative z-10 flex h-full items-end p-3.5 sm:p-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {["Soldering stations", "3D design", "Sensors"].map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded border border-border-strong bg-surface/90 px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-text-primary backdrop-blur-xs"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </TiltCard>
               </div>
 
-              <div className="flex flex-col gap-5 lg:col-span-7">
-                {/* Faculty Mentors Teaser */}
-                <div data-home-card>
-                  <FacultyCoordinators variant="compact" />
-                </div>
-
-                <div data-home-card className="glass-metal hud-corners rounded-lg p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                    <div>
-                      <span className="font-mono text-xs font-semibold uppercase text-accent-secondary">
-                        Our Team
-                      </span>
-                      <h3 className="font-display text-xl font-bold text-soft-white">
-                        Student Leads &amp; Coordinators
-                      </h3>
-                    </div>
-                    <Link
-                      href="/team"
-                      className="font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
-                    >
-                      Meet our team →
-                    </Link>
+              <div className="flex flex-col gap-6 lg:col-span-7">
+                {/* Mentors & Student Leads side-by-side */}
+                <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
+                  <div data-home-card className="flex">
+                    <FacultyCoordinators variant="compact" />
                   </div>
 
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {previewTeam.map((m) => (
-                      <div
-                        key={m.id}
-                        className="glass-metal-subtle flex items-center justify-between gap-3 rounded px-3.5 py-2.5"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-soft-white">
-                            {m.role}
-                          </p>
-                          <p className="truncate font-mono text-xs text-titanium">
-                            {m.working_group}
-                          </p>
-                        </div>
-                        <Badge variant="neutral">{m.branch || "Member"}</Badge>
+                  <div
+                    data-home-card
+                    className="glass-metal hud-corners flex flex-col justify-between gap-4 rounded-lg p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                      <div>
+                        <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary">
+                          Our Team
+                        </span>
+                        <h3 className="font-display text-lg font-bold text-soft-white">
+                          Student Leads &amp; Coordinators
+                        </h3>
                       </div>
-                    ))}
+                      <Link
+                        href="/team"
+                        className="font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
+                      >
+                        Meet our team →
+                      </Link>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {previewTeam.slice(0, 3).map((m) => (
+                        <div
+                          key={m.id}
+                          className="glass-metal-subtle flex items-center justify-between gap-3 rounded px-3.5 py-2.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-soft-white">
+                              {m.role}
+                            </p>
+                            <p className="truncate font-mono text-xs text-titanium">
+                              {m.working_group}
+                            </p>
+                          </div>
+                          <Badge variant="neutral">{m.branch || "Member"}</Badge>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

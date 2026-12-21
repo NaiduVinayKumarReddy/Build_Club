@@ -2,8 +2,13 @@
 
 .bc-team-m {
   position: relative;
-  background-color: #07090B;
-  color: #F3F1EA;
+  background-color: #f4f1ea;
+  color: #121513;
+}
+
+.dark .bc-team-m {
+  background-color: #07090b;
+  color: #f3f1ea;
 }
 
 .bc-team-m .bc-team-m-dust {
@@ -91,7 +96,7 @@
 .bc-team-m a:focus-visible,
 .bc-team-m button:focus-visible,
 .bc-team-m input:focus-visible {
-  outline: 2px solid #B6F23A;
+  outline: 2px solid var(--accent-secondary);
   outline-offset: 2px;
 }
 

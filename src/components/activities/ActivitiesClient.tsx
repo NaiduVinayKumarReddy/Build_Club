@@ -180,7 +180,7 @@ export function ActivitiesClient({
                     className={cn(
                       "flex h-10 w-10 shrink-0 items-center justify-center rounded border",
                       isSelected
-                        ? "border-accent bg-accent text-obsidian"
+                        ? "border-accent bg-accent text-on-accent"
                         : "border-border bg-surface-secondary text-accent-secondary"
                     )}
                   >
@@ -247,7 +247,7 @@ export function ActivitiesClient({
               </motion.div>
             </AnimatePresence>
 
-            <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-surface/92 via-surface/35 to-transparent dark:from-obsidian dark:via-obsidian/25" />
             <div className="absolute right-5 bottom-4 left-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <Badge variant="highlight">{active.code}</Badge>
@@ -271,7 +271,7 @@ export function ActivitiesClient({
                 <span>What You&apos;ll Learn</span>
                 <span className="text-accent-secondary tabular-nums">{active.progress}%</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-obsidian">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
                 <div
                   className="h-full bg-accent transition-all duration-500 shadow-[0_0_8px_#E0652F]"
                   style={{ width: `${active.progress}%` }}
@@ -305,7 +305,7 @@ export function ActivitiesClient({
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/events"
-                className="anamorphic-btn inline-flex items-center gap-1.5 rounded bg-accent px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-obsidian hover:bg-accent-hover"
+                className="anamorphic-btn inline-flex items-center gap-1.5 rounded bg-accent px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-on-accent hover:bg-accent-hover"
               >
                 <span>VIEW UPCOMING EVENTS</span>
                 <ArrowUpRight className="h-4 w-4" />
@@ -393,7 +393,7 @@ export function ActivitiesClient({
                     sizes="360px"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/35 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-surface/94 via-surface/45 to-transparent dark:from-obsidian dark:via-obsidian/35" />
                   <div className="absolute top-3 left-3">
                     <Badge variant={isSelected ? "accent" : "neutral"}>{track.code}</Badge>
                   </div>

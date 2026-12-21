@@ -53,7 +53,7 @@ export function TeamMobileBusView({
                 aria-hidden="true"
                 className={`absolute top-1/2 -left-[22px] h-3 w-3 -translate-y-1/2 rounded-full border-2 ${
                   isRouter
-                    ? "border-accent bg-obsidian shadow-[0_0_8px_rgba(224,101,47,0.7)]"
+                    ? "border-accent bg-surface shadow-[0_0_8px_rgba(224,101,47,0.45)]"
                     : "border-border-strong bg-surface"
                 }`}
               />

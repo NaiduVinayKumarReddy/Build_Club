@@ -13,7 +13,7 @@ const VARIANT_CLASSES: Record<Variant, string> = {
   tertiary:
     "bg-surface-secondary text-titanium border border-border hover:border-accent hover:text-text-primary",
   concrete:
-    "bg-obsidian text-soft-white border border-obsidian hover:bg-graphite",
+    "bg-[#1B1F1D] text-[#F4F1EA] border border-[#1B1F1D] hover:bg-[#3A403C] dark:bg-[#F4F1EA] dark:text-[#121513] dark:border-[#F4F1EA] dark:hover:bg-[#E0DDD4]",
   ghost:
     "bg-transparent text-accent-secondary hover:bg-surface border border-transparent",
   danger:

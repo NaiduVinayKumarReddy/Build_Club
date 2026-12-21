@@ -5,17 +5,25 @@
   isolation: isolate;
 }
 
-/* Cinematic Color Grade: +9% brightness, crushed-not-clipped contrast, subtle mid desaturation */
+/* Color Grade: Daylight high-key clarity (:root) vs Low-Key Forge (.dark) */
 .bc-hero .bc-hero-grade {
+  filter: contrast(1.03) brightness(1.01) saturate(1.02);
+}
+.dark .bc-hero .bc-hero-grade {
   filter: contrast(1.07) brightness(1.09) saturate(0.93);
 }
 
-/* Forge Blueprint Headline — soft layered text-shadow + blurred pseudo-element halo (NEVER a filled box) */
+/* Copper Blueprint Headline — crisp daylight copper with subtle underline sweep */
 .bc-hero .bc-hero-blueprint-text {
   position: relative;
   display: inline-block;
-  color: #E8672A;
+  color: #E0652F;
   background: transparent;
+  padding-inline: 0.02em;
+  text-shadow: 0 2px 16px rgba(224, 101, 47, 0.14);
+}
+.dark .bc-hero .bc-hero-blueprint-text {
+  color: #E8672A;
   padding-inline: 0.04em;
   text-shadow:
     0 0 22px rgba(232, 103, 42, 0.42),
@@ -31,12 +39,46 @@
   border-radius: 9999px;
   background: radial-gradient(
     ellipse at center,
+    rgba(224, 101, 47, 0.16) 0%,
+    rgba(255, 138, 76, 0.06) 45%,
+    transparent 74%
+  );
+  filter: blur(20px);
+  opacity: 0.55;
+}
+.dark .bc-hero .bc-hero-blueprint-text::before {
+  background: radial-gradient(
+    ellipse at center,
     rgba(232, 103, 42, 0.36) 0%,
     rgba(255, 138, 76, 0.14) 45%,
     transparent 74%
   );
   filter: blur(22px);
   opacity: 0.65;
+}
+
+/* Subtle Copper Underline Sweep on "THE BLUEPRINT." */
+.bc-hero .bc-hero-blueprint-text::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -0.06em;
+  left: 0;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #E0652F 0%, #FF8A4C 65%, rgba(224, 101, 47, 0.2) 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: bcHeroUnderlineSweep 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.65s 1 forwards;
+}
+
+@keyframes bcHeroUnderlineSweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .bc-hero .bc-hero-glow-once {
@@ -49,19 +91,13 @@
 
 @keyframes bcHeroGlowPulse {
   0% {
-    text-shadow:
-      0 0 18px rgba(232, 103, 42, 0.28),
-      0 0 36px rgba(232, 103, 42, 0.14);
+    opacity: 0.92;
   }
   42% {
-    text-shadow:
-      0 0 34px rgba(255, 138, 76, 0.78),
-      0 0 68px rgba(232, 103, 42, 0.48);
+    text-shadow: 0 4px 28px rgba(224, 101, 47, 0.32);
   }
   100% {
-    text-shadow:
-      0 0 22px rgba(232, 103, 42, 0.42),
-      0 0 44px rgba(232, 103, 42, 0.22);
+    opacity: 1;
   }
 }
 
@@ -70,10 +106,10 @@
     opacity: 0.45;
   }
   42% {
-    opacity: 1;
+    opacity: 0.95;
   }
   100% {
-    opacity: 0.65;
+    opacity: 0.6;
   }
 }
 
@@ -92,24 +128,37 @@
   }
 }
 
-/* 2 Soft God-Ray Shafts + Pulsing Orange Rim Glow + Flickering Teal Fill */
+/* Soft Sunbeam Shafts (Light) / Volumetric Forge God-Rays (Dark) */
 .bc-hero .bc-hero-godrays {
-  background:
-    conic-gradient(
-      from 215deg at 78% 10%,
-      transparent 0deg,
-      rgba(255, 138, 76, 0.17) 14deg,
-      transparent 30deg,
-      rgba(232, 103, 42, 0.12) 48deg,
-      transparent 68deg
-    );
+  background: conic-gradient(
+    from 215deg at 78% 10%,
+    transparent 0deg,
+    rgba(224, 126, 56, 0.22) 14deg,
+    transparent 30deg,
+    rgba(255, 174, 108, 0.14) 48deg,
+    transparent 68deg
+  );
   filter: blur(22px);
   animation: bcHeroRimPulse 5.6s ease-in-out infinite;
 }
+.dark .bc-hero .bc-hero-godrays {
+  background: conic-gradient(
+    from 215deg at 78% 10%,
+    transparent 0deg,
+    rgba(255, 138, 76, 0.17) 14deg,
+    transparent 30deg,
+    rgba(232, 103, 42, 0.12) 48deg,
+    transparent 68deg
+  );
+  filter: blur(22px);
+}
 
 .bc-hero .bc-hero-teal-fill {
-  background: radial-gradient(circle at 26% 68%, rgba(36, 108, 124, 0.19), transparent 64%);
+  background: radial-gradient(circle at 26% 68%, rgba(18, 59, 58, 0.06), transparent 64%);
   animation: bcHeroTealFlicker 4.0s ease-in-out infinite;
+}
+.dark .bc-hero .bc-hero-teal-fill {
+  background: radial-gradient(circle at 26% 68%, rgba(36, 108, 124, 0.19), transparent 64%);
 }
 
 @keyframes bcHeroRimPulse {
@@ -143,9 +192,20 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(232, 103, 42, 0.14) 28%,
-    rgba(255, 182, 132, 0.58) 50%,
-    rgba(232, 103, 42, 0.14) 72%,
+    rgba(224, 101, 47, 0.26) 24%,
+    rgba(255, 148, 72, 0.78) 50%,
+    rgba(224, 101, 47, 0.26) 76%,
+    transparent 100%
+  );
+  filter: blur(1.6px);
+}
+.dark .bc-hero .bc-hero-flare {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(224, 101, 47, 0.14) 28%,
+    rgba(255, 182, 132, 0.62) 50%,
+    rgba(224, 101, 47, 0.14) 72%,
     transparent 100%
   );
   filter: blur(2px);
@@ -154,13 +214,22 @@
 /* Reactive Burst Light Flash */
 .bc-hero .bc-hero-burst-flash {
   background: radial-gradient(
-    circle at 67% 62%,
-    rgba(255, 224, 180, 0.5) 0%,
-    rgba(232, 103, 42, 0.28) 28%,
+    circle at 66% 64%,
+    rgba(255, 186, 114, 0.42) 0%,
+    rgba(224, 101, 47, 0.2) 28%,
+    transparent 64%
+  );
+  mix-blend-mode: normal;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dark .bc-hero .bc-hero-burst-flash {
+  background: radial-gradient(
+    circle at 60% 66%,
+    rgba(255, 224, 180, 0.52) 0%,
+    rgba(224, 101, 47, 0.24) 28%,
     transparent 64%
   );
   mix-blend-mode: screen;
-  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (max-width: 767px) {
@@ -189,13 +258,13 @@
   }
 }
 
-/* Primary CTA Shine Sweep */
+/* Primary CTA Shine Sweep & Colored Copper Shadow */
 .bc-hero .bc-hero-cta-primary {
   position: relative;
   overflow: hidden;
-  background-color: #E8672A;
-  color: #07090B;
-  box-shadow: 0 12px 32px -8px rgba(232, 103, 42, 0.58);
+  background-color: #E0652F;
+  color: #121513;
+  box-shadow: 0 12px 30px -8px rgba(224, 101, 47, 0.48);
 }
 
 .bc-hero .bc-hero-cta-primary::after {
@@ -205,7 +274,7 @@
   background: linear-gradient(
     105deg,
     transparent 12%,
-    rgba(255, 255, 255, 0.3) 48%,
+    rgba(255, 255, 255, 0.38) 48%,
     rgba(255, 138, 76, 0.5) 52%,
     transparent 88%
   );
@@ -222,10 +291,72 @@
   transform: translateX(130%);
 }
 
-/* Visible Lime Focus Rings */
+/* Hero Headline Sizing (immune to route CSS ordering) */
+.bc-hero .bc-hero-h1 {
+  font-size: clamp(44px, 11vw, 58px);
+  line-height: 0.92;
+}
+@media (min-width: 768px) {
+  .bc-hero .bc-hero-h1 {
+    font-size: clamp(54px, 6.8vw, 108px);
+  }
+}
+
+/* Theme-Aware Scrims & Bottom Dissolve (:root Light vs .dark) */
+.bc-hero .bc-hero-scrim-desktop {
+  background: linear-gradient(95deg, rgba(244, 241, 234, 0.96) 0%, rgba(244, 241, 234, 0.88) 36%, rgba(244, 241, 234, 0.22) 60%, rgba(244, 241, 234, 0.06) 100%);
+}
+.dark .bc-hero .bc-hero-scrim-desktop {
+  background: linear-gradient(95deg, rgba(7, 9, 11, 0.96) 0%, rgba(7, 9, 11, 0.86) 34%, rgba(7, 9, 11, 0.22) 62%, rgba(7, 9, 11, 0.52) 100%);
+}
+
+.bc-hero .bc-hero-scrim-mobile {
+  background: linear-gradient(180deg, rgba(244, 241, 234, 0.94) 0%, rgba(244, 241, 234, 0.82) 32%, rgba(244, 241, 234, 0.1) 56%, rgba(244, 241, 234, 0.28) 80%, rgba(244, 241, 234, 0.88) 100%);
+}
+.dark .bc-hero .bc-hero-scrim-mobile {
+  background: linear-gradient(180deg, rgba(7, 9, 11, 0.94) 0%, rgba(7, 9, 11, 0.72) 28%, rgba(7, 9, 11, 0.08) 54%, rgba(7, 9, 11, 0.26) 78%, rgba(7, 9, 11, 0.9) 100%);
+}
+
+.bc-hero .bc-hero-vignette {
+  background: radial-gradient(ellipse at 64% 48%, transparent 45%, rgba(232, 226, 214, 0.42) 98%);
+}
+.dark .bc-hero .bc-hero-vignette {
+  background: radial-gradient(ellipse at 64% 48%, transparent 38%, rgba(7, 9, 11, 0.62) 98%);
+}
+
+.bc-hero .bc-hero-bottom-dissolve {
+  background: linear-gradient(180deg, transparent 0%, rgba(244, 241, 234, 0.72) 60%, #F4F1EA 100%);
+}
+.dark .bc-hero .bc-hero-bottom-dissolve {
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 9, 11, 0.72) 60%, #07090B 100%);
+}
+
+.bc-hero .bc-hero-cta-secondary {
+  border-color: rgba(18, 21, 19, 0.25);
+  background-color: rgba(251, 249, 244, 0.92);
+  color: #121513;
+  box-shadow: 0 8px 20px -10px rgba(80, 40, 10, 0.16);
+}
+.bc-hero .bc-hero-cta-secondary:hover {
+  border-color: #E0652F;
+  color: #A94016;
+}
+.dark .bc-hero .bc-hero-cta-secondary {
+  border-color: rgba(243, 241, 234, 0.3);
+  background-color: rgba(18, 22, 26, 0.85);
+  color: #F3F1EA;
+  box-shadow: none;
+  backdrop-filter: blur(4px);
+}
+.dark .bc-hero .bc-hero-cta-secondary:hover {
+  border-color: #E8672A;
+  color: #FF8A4C;
+}
+
+/* Visible Focus Rings */
 .bc-hero a:focus-visible,
 .bc-hero button:focus-visible {
-  outline: 2px solid #B6F23A;
+  outline: 2px solid var(--accent-secondary);
   outline-offset: 3px;
 }
 
@@ -237,6 +368,10 @@
   .bc-hero .bc-hero-glow-once::before,
   .bc-hero .bc-hero-fg-pcb {
     animation: none !important;
+  }
+  .bc-hero .bc-hero-blueprint-text::after {
+    animation: none !important;
+    transform: scaleX(1);
   }
   .bc-hero .bc-hero-cta-primary::after {
     display: none !important;

@@ -54,7 +54,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                 className={cn(
                   "rounded px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer",
                   active
-                    ? "bg-accent text-obsidian"
+                    ? "bg-accent text-on-accent"
                     : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
                 )}
               >
@@ -107,7 +107,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                   sizes="(max-width: 1024px) 100vw, 58vw"
                   className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-surface/92 via-surface/25 to-transparent dark:from-obsidian dark:via-obsidian/20" />
                 <div className="absolute top-4 left-4 flex gap-2">
                   <Badge variant="highlight">{flagship.status}</Badge>
                 </div>
@@ -180,7 +180,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-surface/92 via-surface/25 to-transparent dark:from-obsidian dark:via-obsidian/20" />
                       <div className="absolute top-3 left-3 flex gap-2">
                         <Badge variant="secondary">{proj.status}</Badge>
                       </div>

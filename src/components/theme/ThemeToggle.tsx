@@ -1,69 +1,55 @@
 "use client";
 
 import React, { useSyncExternalStore } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
-import { useTheme, type ThemePreference } from "./ThemeProvider";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "./ThemeProvider";
 import { cn } from "@/lib/utilities/cn";
-
-const OPTIONS: Array<{ value: ThemePreference; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-];
 
 const subscribe = () => () => {};
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
-  const { preference, setPreference } = useTheme();
+/**
+ * Compact, accessible, animated icon-only Sun/Moon theme toggle.
+ */
+export function ThemeToggle({ className }: { className?: string }) {
+  const { resolvedTheme, toggleTheme } = useTheme();
   const mounted = useSyncExternalStore(
     subscribe,
     () => true,
     () => false
   );
 
-  if (!mounted) {
-    return (
-      <div
-        className="inline-flex h-9 items-center rounded-full border border-border bg-surface p-0.5"
-        aria-hidden="true"
-      >
-        <span className="h-7 w-7 rounded-full" />
-        <span className="h-7 w-7 rounded-full" />
-        <span className="h-7 w-7 rounded-full" />
-      </div>
-    );
-  }
+  const isDark = mounted ? resolvedTheme === "dark" : false;
 
   return (
-    <div
-      role="group"
-      aria-label="Color theme"
-      className="inline-flex items-center rounded-full border border-border bg-surface p-0.5"
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-pressed={isDark}
+      title={isDark ? "Daylight studio theme" : "Dark forge theme"}
+      className={cn(
+        "group relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface text-text-primary transition-all duration-200 hover:border-accent hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary cursor-pointer",
+        className
+      )}
     >
-      {OPTIONS.map((opt) => {
-        const Icon = opt.icon;
-        const active = preference === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => setPreference(opt.value)}
-            aria-label={`Use ${opt.label} theme`}
-            aria-pressed={active}
-            title={`${opt.label} theme`}
-            className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-full transition-colors duration-150",
-              compact ? "h-7 w-7" : "h-7 px-2.5 text-xs font-medium",
-              active
-                ? "bg-surface-secondary text-text-primary border border-border"
-                : "text-text-muted hover:text-text-primary"
-            )}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {!compact && <span className="hidden xl:inline">{opt.label}</span>}
-          </button>
-        );
-      })}
-    </div>
+      <Sun
+        aria-hidden="true"
+        className={cn(
+          "h-4 w-4 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          isDark
+            ? "rotate-90 scale-0 opacity-0"
+            : "rotate-0 scale-100 opacity-100 text-accent"
+        )}
+      />
+      <Moon
+        aria-hidden="true"
+        className={cn(
+          "absolute h-4 w-4 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          isDark
+            ? "rotate-0 scale-100 opacity-100 text-copper-hot"
+            : "-rotate-90 scale-0 opacity-0"
+        )}
+      />
+    </button>
   );
 }

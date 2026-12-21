@@ -114,7 +114,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                 className={cn(
                   "min-h-[42px] cursor-pointer rounded px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition-colors",
                   active
-                    ? "bg-accent text-obsidian"
+                    ? "bg-accent text-on-accent"
                     : "glass-metal-subtle text-titanium hover:text-soft-white"
                 )}
               >
@@ -162,11 +162,11 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   "glass-metal group relative cursor-pointer overflow-hidden rounded-lg border text-left transition-colors duration-300",
                   isWide ? "md:col-span-7" : "md:col-span-5",
                   isScanned
-                    ? "border-[#E8672A]/75 shadow-[0_18px_42px_-16px_rgba(232,103,42,0.38)]"
+                    ? "border-[#E0652F]/75 shadow-[0_18px_42px_-16px_rgba(224,101,47,0.34)]"
                     : "border-[rgba(243,241,234,0.14)]"
                 )}
               >
-                <div className="relative h-72 w-full overflow-hidden bg-[#0A0E0D] sm:h-80">
+                <div className="relative h-72 w-full overflow-hidden bg-surface-secondary dark:bg-[#0A0E0D] sm:h-80">
                   {/* Base Layer: Crisp Blueprint / Orange-Tinted Duotone with Technical Grid (NEVER blurred, NEVER dimmed) */}
                   <div aria-hidden="true" className="absolute inset-0">
                     <CinematicImage
@@ -230,16 +230,16 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                       isScanned ? "opacity-100" : "opacity-0"
                     )}
                   >
-                    <span className="absolute top-0 left-0 h-3.5 w-3.5 border-t-2 border-l-2 border-[#FF8A4C]" />
-                    <span className="absolute top-0 right-0 h-3.5 w-3.5 border-t-2 border-r-2 border-[#FF8A4C]" />
-                    <span className="absolute bottom-0 left-0 h-3.5 w-3.5 border-b-2 border-l-2 border-[#FF8A4C]" />
-                    <span className="absolute right-0 bottom-0 h-3.5 w-3.5 border-r-2 border-b-2 border-[#FF8A4C]" />
+                    <span className="absolute top-0 left-0 h-3.5 w-3.5 border-t-2 border-l-2 border-[#E0652F] dark:border-[#FF8A4C]" />
+                    <span className="absolute top-0 right-0 h-3.5 w-3.5 border-t-2 border-r-2 border-[#E0652F] dark:border-[#FF8A4C]" />
+                    <span className="absolute bottom-0 left-0 h-3.5 w-3.5 border-b-2 border-l-2 border-[#E0652F] dark:border-[#FF8A4C]" />
+                    <span className="absolute right-0 bottom-0 h-3.5 w-3.5 border-r-2 border-b-2 border-[#E0652F] dark:border-[#FF8A4C]" />
                   </div>
 
                   {/* Bottom Text Contrast Scrim Only */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-36 bg-gradient-to-t from-[#07090B]/95 via-[#07090B]/65 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-36 bg-gradient-to-t from-[#FBF9F4]/96 via-[#FBF9F4]/78 to-transparent dark:from-[#07090B]/95 dark:via-[#07090B]/65"
                   />
 
                   <div className="absolute top-3.5 left-3.5 z-20 flex items-center gap-2">
@@ -247,19 +247,19 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   </div>
 
                   {item.media_type === "video" && (
-                    <span className="absolute top-3.5 right-3.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded border border-accent bg-obsidian/90 text-accent">
+                    <span className="absolute top-3.5 right-3.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded border border-accent bg-surface/92 text-accent-text dark:bg-obsidian/90 dark:text-accent">
                       <Play className="h-4 w-4" aria-hidden="true" />
                     </span>
                   )}
 
                   <div className="absolute right-5 bottom-4 left-5 z-20">
-                    <span className="font-mono text-xs uppercase tracking-wider text-[#B6F23A]">
+                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary">
                       {item.captured_label}
                     </span>
                     <h2 className="mt-0.5 font-display text-xl font-bold text-soft-white">
                       {item.title}
                     </h2>
-                    <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#E6E9E6]">
+                    <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-text-secondary dark:text-[#E6E9E6]">
                       {item.caption}
                     </p>
                   </div>
@@ -283,7 +283,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label={activeItem.title}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/95 p-4 backdrop-blur-md sm:p-8"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-[#121513]/88 p-4 backdrop-blur-md sm:p-8 dark:bg-obsidian/95"
               >
                 <div
                   onPointerDown={(e) => {
@@ -303,7 +303,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   }}
                   className="glass-metal hud-corners relative flex w-full max-w-5xl flex-col overflow-hidden rounded-lg"
                 >
-                  <div className="flex items-center justify-between border-b border-border bg-obsidian/90 px-5 py-3.5">
+                  <div className="flex items-center justify-between border-b border-border bg-surface px-5 py-3.5 dark:bg-obsidian/90">
                     <div className="flex items-center gap-2.5">
                       <Badge variant="secondary">{activeItem.category}</Badge>
                       <span className="font-mono text-xs text-titanium tabular-nums">
@@ -320,7 +320,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                     </button>
                   </div>
 
-                  <div className="relative h-[58vh] w-full border-y-8 border-obsidian bg-[#060908]">
+                  <div className="relative h-[58vh] w-full border-y border-border bg-surface-secondary dark:border-y-8 dark:border-obsidian dark:bg-[#060908]">
                     {activeItem.media_type === "video" ? (
                       <video
                         src={activeItem.media_url}
@@ -361,7 +361,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-obsidian/90 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-surface p-5 dark:bg-obsidian/90">
                     <div>
                       <h3 className="font-display text-lg font-bold text-soft-white">
                         {activeItem.title}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import {
@@ -77,6 +77,21 @@ interface RealismRigProps {
  * - Soft ContactShadows
  * - Tiered postprocessing (Bloom threshold 0.85 intensity 0.6, Vignette, Noise, ChromaticAberration, desktop DoF)
  */
+function subscribeThemeClass(cb: () => void) {
+  if (typeof document === "undefined") return () => {};
+  const obs = new MutationObserver(cb);
+  obs.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-theme"],
+  });
+  return () => obs.disconnect();
+}
+
+function getIsDarkClass() {
+  if (typeof document === "undefined") return false;
+  return document.documentElement.classList.contains("dark");
+}
+
 export function RealismRig({
   enableContactShadows = true,
   shadowY = -1.35,
@@ -84,18 +99,21 @@ export function RealismRig({
   fogDensity = 0.042,
 }: RealismRigProps) {
   const profile = useDeviceTier();
+  const isDark = useSyncExternalStore(subscribeThemeClass, getIsDarkClass, () => false);
   const caOffset = useMemo(() => new THREE.Vector2(0.0005, 0.0003), []);
+
+  const fogHex = isDark ? "#07090B" : "#ECE7DC";
 
   return (
     <>
-      <fogExp2 attach="fog" args={["#07090B", fogDensity]} />
+      <fogExp2 attach="fog" args={[fogHex, isDark ? fogDensity : fogDensity * 0.45]} />
 
       {/* Warehouse HDRI Simulation via Local Lightformers */}
-      <Environment resolution={256} frames={1} environmentIntensity={0.88}>
-        <color attach="background" args={["#07090B"]} />
+      <Environment resolution={256} frames={1} environmentIntensity={isDark ? 0.88 : 1.15}>
+        <color attach="background" args={[isDark ? "#07090B" : "#F4F1EA"]} />
         <Lightformer
           form="rect"
-          intensity={2.6}
+          intensity={isDark ? 2.6 : 3.2}
           color="#F3F1EA"
           position={[0, 6.5, 1.5]}
           rotation={[Math.PI / 2, 0, 0]}
@@ -112,7 +130,7 @@ export function RealismRig({
         <Lightformer
           form="rect"
           intensity={1.9}
-          color="#4A7A8C"
+          color={isDark ? "#788882" : "#DCE2DE"}
           position={[-6, 2.0, -2.2]}
           rotation={[0, Math.PI / 2.5, 0]}
           scale={[6.5, 3.8, 1]}
@@ -120,32 +138,32 @@ export function RealismRig({
         <Lightformer
           form="ring"
           intensity={1.15}
-          color="#B6F23A"
+          color={isDark ? "#B6F23A" : "#E0652F"}
           position={[0, -3.5, 2]}
           rotation={[-Math.PI / 2, 0, 0]}
           scale={[4.5, 4.5, 1]}
         />
       </Environment>
 
-      {/* 3-Point Anamorphic Lab Lighting */}
-      <ambientLight intensity={0.32} color="#9FB5BE" />
+      {/* 3-Point Anamorphic Studio Lighting */}
+      <ambientLight intensity={isDark ? 0.32 : 0.72} color={isDark ? "#B8C4BE" : "#FBF9F4"} />
       <directionalLight
         position={[4.5, 6.8, 4.5]}
-        intensity={2.05}
-        color="#FFF2E6"
+        intensity={isDark ? 2.05 : 2.35}
+        color="#FFF6EC"
       />
-      <pointLight position={[2.8, 1.8, 2.5]} intensity={5.4} distance={11} color="#E8672A" />
-      <pointLight position={[-3.4, 2.4, -1.6]} intensity={2.6} distance={10} color="#3E6E80" />
+      <pointLight position={[2.8, 1.8, 2.5]} intensity={isDark ? 5.4 : 3.4} distance={11} color="#E8672A" />
+      <pointLight position={[-3.4, 2.4, -1.6]} intensity={isDark ? 2.6 : 2.2} distance={10} color="#C9C5BB" />
 
       {enableContactShadows && profile.tier !== "minimal" && (
         <ContactShadows
           position={[0, shadowY, 0]}
-          opacity={0.58}
+          opacity={isDark ? 0.58 : 0.28}
           scale={9.5}
           blur={2.4}
           far={4.2}
           resolution={profile.tier === "high" ? 512 : 256}
-          color="#020304"
+          color={isDark ? "#020304" : "#3A3028"}
         />
       )}
 
@@ -153,9 +171,9 @@ export function RealismRig({
         <EffectComposer multisampling={profile.tier === "high" ? 2 : 0}>
           <Bloom
             mipmapBlur
-            luminanceThreshold={0.85}
+            luminanceThreshold={isDark ? 0.85 : 0.94}
             luminanceSmoothing={0.22}
-            intensity={0.6}
+            intensity={isDark ? 0.6 : 0.32}
           />
           <ChromaticAberration
             blendFunction={BlendFunction.NORMAL}
@@ -163,8 +181,8 @@ export function RealismRig({
             radialModulation
             modulationOffset={0.28}
           />
-          <Noise opacity={0.024} blendFunction={BlendFunction.SOFT_LIGHT} />
-          <Vignette eskil={false} offset={0.22} darkness={0.58} />
+          <Noise opacity={isDark ? 0.024 : 0.014} blendFunction={BlendFunction.SOFT_LIGHT} />
+          <Vignette eskil={false} offset={0.22} darkness={isDark ? 0.58 : 0.16} />
           {enableDoF && profile.allowDepthOfField ? (
             <DepthOfField focusDistance={0.014} focalLength={0.042} bokehScale={1.8} />
           ) : (

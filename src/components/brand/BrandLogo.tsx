@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useId } from "react";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { cn } from "@/lib/utilities/cn";
 
 export type BrandLogoVariant = "full" | "simple" | "mono";
+export type BrandLogoTone = "auto" | "dark" | "light";
 
 export interface BrandLogoProps {
   variant?: BrandLogoVariant;
+  tone?: BrandLogoTone;
   animated?: boolean;
   decorative?: boolean;
   className?: string;
@@ -60,11 +63,11 @@ const GEAR_SIMPLE_PATH = buildGearPath(652, 550, 11, 146, 112, 50, -18, 0.26);
 
 /**
  * Build Club VB Emblem as a clean, transparent, animatable multi-layer SVG.
- * Exposes predictable layer IDs (`#glow`, `#gear`, `#mark`, `#mark-facet`, `#circuit`, `#orbit`)
- * scoped cleanly with optional `idPrefix`, plus `data-layer` attributes for GSAP timelines.
+ * Automatically switches between Daylight Graphite+Copper and Dark Bone-Steel+Copper palettes.
  */
 export function BrandLogo({
   variant = "full",
+  tone = "auto",
   animated = false,
   decorative = false,
   className,
@@ -74,11 +77,15 @@ export function BrandLogo({
   svgRef,
 }: BrandLogoProps) {
   const reactId = useId().replace(/:/g, "");
+  const { resolvedTheme } = useTheme();
+  const isLightSurface = tone === "auto" ? resolvedTheme === "light" : tone === "light";
+
   const defId = (name: string) => `bc-${reactId}-${name}`;
   const layerId = (name: string) => (idPrefix ? `${idPrefix}-${name}` : name);
 
   const isSimple = variant === "simple";
   const isMono = variant === "mono";
+  const monoFill = isLightSurface ? "#121513" : "#F4F1EA";
   const gearPath = isSimple ? GEAR_SIMPLE_PATH : GEAR_FULL_PATH;
 
   return (
@@ -93,6 +100,7 @@ export function BrandLogo({
       aria-label={decorative ? undefined : "Build Club"}
       aria-hidden={decorative ? true : undefined}
       data-variant={variant}
+      data-tone={isLightSurface ? "light" : "dark"}
       data-animated={animated ? "true" : undefined}
       className={cn("block shrink-0 select-none", className)}
       style={{ aspectRatio: "855 / 635" }}
@@ -108,9 +116,19 @@ export function BrandLogo({
           y2="646"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#F4F1EA" />
-          <stop offset="52%" stopColor="#D7D2C8" />
-          <stop offset="100%" stopColor="#B9B4AA" />
+          {isLightSurface ? (
+            <>
+              <stop offset="0%" stopColor="#1B1F1D" />
+              <stop offset="52%" stopColor="#2B312D" />
+              <stop offset="100%" stopColor="#3A403C" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#F4F1EA" />
+              <stop offset="52%" stopColor="#D7D2C8" />
+              <stop offset="100%" stopColor="#B9B4AA" />
+            </>
+          )}
         </linearGradient>
 
         <linearGradient
@@ -121,9 +139,18 @@ export function BrandLogo({
           y2="646"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#EAE6DD" />
-          <stop offset="60%" stopColor="#C9C4BA" />
-          <stop offset="100%" stopColor="#A6A197" />
+          {isLightSurface ? (
+            <>
+              <stop offset="0%" stopColor="#242926" />
+              <stop offset="100%" stopColor="#3A403C" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#EAE6DD" />
+              <stop offset="60%" stopColor="#C9C4BA" />
+              <stop offset="100%" stopColor="#A6A197" />
+            </>
+          )}
         </linearGradient>
 
         <linearGradient
@@ -134,9 +161,19 @@ export function BrandLogo({
           y2="680"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#EFECE4" />
-          <stop offset="50%" stopColor="#C9C4BA" />
-          <stop offset="100%" stopColor="#9A958C" />
+          {isLightSurface ? (
+            <>
+              <stop offset="0%" stopColor="#C9C5BB" />
+              <stop offset="55%" stopColor="#A8ACA8" />
+              <stop offset="100%" stopColor="#8A8F8B" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#EFECE4" />
+              <stop offset="50%" stopColor="#C9C4BA" />
+              <stop offset="100%" stopColor="#9A958C" />
+            </>
+          )}
         </linearGradient>
 
         <linearGradient
@@ -147,9 +184,9 @@ export function BrandLogo({
           y2="510"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#FFA97A" />
-          <stop offset="42%" stopColor="#FF8A4C" />
-          <stop offset="100%" stopColor="#E0652F" />
+          <stop offset="0%" stopColor={isLightSurface ? "#FF8A4C" : "#FFA97A"} />
+          <stop offset="45%" stopColor={isLightSurface ? "#E0652F" : "#FF8A4C"} />
+          <stop offset="100%" stopColor={isLightSurface ? "#C44E1E" : "#E0652F"} />
         </linearGradient>
 
         <linearGradient
@@ -160,9 +197,8 @@ export function BrandLogo({
           y2="525"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#FF8A4C" />
-          <stop offset="45%" stopColor="#E0652F" />
-          <stop offset="100%" stopColor="#AE4217" />
+          <stop offset="0%" stopColor={isLightSurface ? "#E0652F" : "#FF8A4C"} />
+          <stop offset="100%" stopColor={isLightSurface ? "#A53F15" : "#AE4217"} />
         </linearGradient>
 
         <linearGradient
@@ -173,11 +209,23 @@ export function BrandLogo({
           y2="195"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#FF8A4C" />
-          <stop offset="28%" stopColor="#E0652F" />
-          <stop offset="62%" stopColor="#FF8A4C" />
-          <stop offset="82%" stopColor="#FFC299" />
-          <stop offset="100%" stopColor="#E0652F" />
+          {isLightSurface ? (
+            <>
+              <stop offset="0%" stopColor="#C44E1E" />
+              <stop offset="32%" stopColor="#E0652F" />
+              <stop offset="68%" stopColor="#FF8A4C" />
+              <stop offset="86%" stopColor="#FFB385" />
+              <stop offset="100%" stopColor="#E0652F" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#FF8A4C" />
+              <stop offset="28%" stopColor="#E0652F" />
+              <stop offset="62%" stopColor="#FF8A4C" />
+              <stop offset="82%" stopColor="#FFC299" />
+              <stop offset="100%" stopColor="#E0652F" />
+            </>
+          )}
         </linearGradient>
 
         <linearGradient
@@ -188,14 +236,24 @@ export function BrandLogo({
           y2="658"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#FF8A4C" />
-          <stop offset="100%" stopColor="#E0652F" />
+          <stop offset="0%" stopColor={isLightSurface ? "#E0652F" : "#FF8A4C"} />
+          <stop offset="100%" stopColor={isLightSurface ? "#B84A1E" : "#E0652F"} />
         </linearGradient>
 
         <radialGradient id={defId("glow-rad")} cx="52%" cy="54%" r="50%">
-          <stop offset="0%" stopColor="#FF8A4C" stopOpacity="0.34" />
-          <stop offset="58%" stopColor="#E0652F" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#E0652F" stopOpacity="0" />
+          {isLightSurface ? (
+            <>
+              <stop offset="0%" stopColor="#50280A" stopOpacity="0.14" />
+              <stop offset="60%" stopColor="#50280A" stopOpacity="0.05" />
+              <stop offset="100%" stopColor="#50280A" stopOpacity="0" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#FF8A4C" stopOpacity="0.34" />
+              <stop offset="58%" stopColor="#E0652F" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#E0652F" stopOpacity="0" />
+            </>
+          )}
         </radialGradient>
 
         <clipPath id={defId("gear-arc")}>
@@ -239,10 +297,10 @@ export function BrandLogo({
       >
         <ellipse
           cx="520"
-          cy="495"
+          cy={isLightSurface ? 510 : 495}
           rx="340"
           ry="215"
-          transform="rotate(-28 520 495)"
+          transform={`rotate(-28 520 ${isLightSurface ? 510 : 495})`}
           fill={`url(#${defId("glow-rad")})`}
         />
       </g>
@@ -262,9 +320,9 @@ export function BrandLogo({
         >
           <path
             d={gearPath}
-            fill={isMono ? "#F4F1EA" : `url(#${defId("gear")})`}
+            fill={isMono ? monoFill : `url(#${defId("gear")})`}
             fillRule="evenodd"
-            stroke={isMono ? "none" : "#172221"}
+            stroke={isMono ? "none" : isLightSurface ? "#3A403C" : "#172221"}
             strokeWidth={isSimple ? 5 : 3.5}
             strokeLinejoin="round"
           />
@@ -275,9 +333,9 @@ export function BrandLogo({
                 cy="550"
                 r={isSimple ? 82 : 88}
                 fill="none"
-                stroke="#172221"
+                stroke={isLightSurface ? "#3A403C" : "#172221"}
                 strokeWidth={isSimple ? 8.5 : 6.5}
-                opacity="0.55"
+                opacity="0.52"
               />
               {!isSimple && (
                 <circle
@@ -295,17 +353,17 @@ export function BrandLogo({
                 cy="550"
                 r={isSimple ? 50 : 52}
                 fill="none"
-                stroke="#FF8A4C"
-                strokeWidth={isSimple ? 3.5 : 2.4}
-                opacity="0.48"
+                stroke={isLightSurface ? "#E0652F" : "#FF8A4C"}
+                strokeWidth={isSimple ? 4 : 2.6}
+                opacity={isLightSurface ? 0.72 : 0.48}
               />
               {!isSimple && (
                 <path
                   d={gearPath}
                   fill="none"
-                  stroke="#FF8A4C"
+                  stroke={isLightSurface ? "#E0652F" : "#FF8A4C"}
                   strokeWidth="1.5"
-                  opacity="0.38"
+                  opacity={isLightSurface ? 0.45 : 0.38}
                 />
               )}
             </>
@@ -322,38 +380,37 @@ export function BrandLogo({
         <path
           data-layer="mark-upper"
           d={B_UPPER_PATH}
-          fill={isMono ? "#F4F1EA" : `url(#${defId("steel")})`}
-          stroke={isMono ? "none" : "#172221"}
-          strokeWidth={isSimple ? 5 : 4}
+          fill={isMono ? monoFill : `url(#${defId("steel")})`}
+          stroke={isMono ? "none" : isLightSurface ? "#121513" : "#172221"}
+          strokeWidth={isSimple ? 4.8 : 3.8}
           strokeLinejoin="round"
         />
         {!isMono && !isSimple && (
           <path
             d="M 318 232 L 632 232 L 691 292 L 691 369"
             fill="none"
-            stroke="#FFFFFF"
+            stroke={isLightSurface ? "#F4F1EA" : "#FFFFFF"}
             strokeWidth="2.2"
-            opacity="0.48"
+            opacity="0.52"
           />
         )}
         <path
           data-layer="mark-lower"
           d={B_LOWER_PATH}
-          fill={isMono ? "#F4F1EA" : `url(#${defId("steel-lower")})`}
-          stroke={isMono ? "none" : "#172221"}
-          strokeWidth={isSimple ? 5 : 4}
+          fill={isMono ? monoFill : `url(#${defId("steel-lower")})`}
+          stroke={isMono ? "none" : isLightSurface ? "#121513" : "#172221"}
+          strokeWidth={isSimple ? 4.8 : 3.8}
           strokeLinejoin="round"
         />
         {!isMono && !isSimple && (
           <path
             d="M 399 479 L 399 638"
             fill="none"
-            stroke="#FFFFFF"
+            stroke={isLightSurface ? "#F4F1EA" : "#FFFFFF"}
             strokeWidth="2"
-            opacity="0.35"
+            opacity="0.38"
           />
         )}
-        {/* Copper ignition edge trace overlay (revealed during loader/hover) */}
         {animated && !isMono && (
           <g data-layer="mark-edges" opacity="0">
             <path
@@ -387,7 +444,7 @@ export function BrandLogo({
             <path
               data-layer="circuit-trace"
               d="M 212 378 L 298 464 L 298 584 L 270 612"
-              stroke="#E0652F"
+              stroke={isLightSurface ? "#B84A1E" : "#E0652F"}
               strokeWidth="15"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -396,7 +453,7 @@ export function BrandLogo({
             <path
               data-layer="circuit-trace"
               d="M 262 290 L 262 365 L 348 451 L 348 594 L 314 628"
-              stroke="#FF8A4C"
+              stroke={isLightSurface ? "#E0652F" : "#FF8A4C"}
               strokeWidth="15"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -404,13 +461,13 @@ export function BrandLogo({
             />
             <g
               data-layer="circuit-nodes"
-              stroke="#C6F24E"
-              strokeWidth="8.5"
-              fill="#0B0F0E"
+              stroke={isLightSurface ? "#121513" : "#C6F24E"}
+              strokeWidth={isLightSurface ? 7.5 : 8.5}
+              fill={isLightSurface ? "#C6F24E" : "#0B0F0E"}
             >
-              <circle data-layer="circuit-node" cx="204" cy="370" r="17" />
-              <circle data-layer="circuit-node" cx="262" cy="274" r="17" />
-              <circle data-layer="circuit-node" cx="262" cy="620" r="16" />
+              <circle data-layer="circuit-node" cx="204" cy="370" r={isLightSurface ? 18 : 17} />
+              <circle data-layer="circuit-node" cx="262" cy="274" r={isLightSurface ? 18 : 17} />
+              <circle data-layer="circuit-node" cx="262" cy="620" r={isLightSurface ? 17 : 16} />
             </g>
           </>
         ) : (
@@ -418,7 +475,7 @@ export function BrandLogo({
             <path
               data-layer="circuit-trace"
               d="M 205 390 L 296 481 L 296 577 L 273 600"
-              stroke={isMono ? "#F4F1EA" : `url(#${defId("circuit")})`}
+              stroke={isMono ? monoFill : `url(#${defId("circuit")})`}
               strokeWidth="8.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -427,7 +484,7 @@ export function BrandLogo({
             <path
               data-layer="circuit-trace"
               d="M 230 328 L 230 385 L 330 485 L 330 604 L 297 637 L 297 646"
-              stroke={isMono ? "#F4F1EA" : `url(#${defId("circuit")})`}
+              stroke={isMono ? monoFill : `url(#${defId("circuit")})`}
               strokeWidth="8.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -436,7 +493,7 @@ export function BrandLogo({
             <path
               data-layer="circuit-trace"
               d="M 287 280 L 287 364 L 364 441 L 364 592 L 332 624"
-              stroke={isMono ? "#F4F1EA" : `url(#${defId("circuit")})`}
+              stroke={isMono ? monoFill : `url(#${defId("circuit")})`}
               strokeWidth="8.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -445,7 +502,7 @@ export function BrandLogo({
             <path
               data-layer="circuit-trace"
               d="M 332 325 L 332 344 L 348 360"
-              stroke={isMono ? "#F4F1EA" : `url(#${defId("circuit")})`}
+              stroke={isMono ? monoFill : `url(#${defId("circuit")})`}
               strokeWidth="9"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -453,17 +510,27 @@ export function BrandLogo({
             />
             <g
               data-layer="circuit-nodes"
-              stroke={isMono ? "#F4F1EA" : "#C6F24E"}
-              strokeWidth={isMono ? 6 : 5.5}
-              fill={isMono ? "none" : "#0B0F0E"}
+              stroke={isMono ? monoFill : isLightSurface ? "#121513" : "#C6F24E"}
+              strokeWidth={isMono ? 6 : isLightSurface ? 4.5 : 5.5}
+              fill={isMono ? "none" : isLightSurface ? "#C6F24E" : "#0B0F0E"}
             >
-              <circle data-layer="circuit-node" cx="196" cy="381" r="11.5" />
-              <circle data-layer="circuit-node" cx="230" cy="315" r="11.5" />
-              <circle data-layer="circuit-node" cx="287" cy="267" r="11.5" />
-              <circle data-layer="circuit-node" cx="332" cy="312" r="11.5" />
-              <circle data-layer="circuit-node" cx="266" cy="608" r="11" />
-              <circle data-layer="circuit-node" cx="297" cy="658" r="11" />
+              <circle data-layer="circuit-node" cx="196" cy="381" r={isLightSurface ? 12.5 : 11.5} />
+              <circle data-layer="circuit-node" cx="230" cy="315" r={isLightSurface ? 12.5 : 11.5} />
+              <circle data-layer="circuit-node" cx="287" cy="267" r={isLightSurface ? 12.5 : 11.5} />
+              <circle data-layer="circuit-node" cx="332" cy="312" r={isLightSurface ? 12.5 : 11.5} />
+              <circle data-layer="circuit-node" cx="266" cy="608" r={isLightSurface ? 12 : 11} />
+              <circle data-layer="circuit-node" cx="297" cy="658" r={isLightSurface ? 12 : 11} />
             </g>
+            {!isMono && isLightSurface && (
+              <g fill="#121513">
+                <circle cx="196" cy="381" r="4" />
+                <circle cx="230" cy="315" r="4" />
+                <circle cx="287" cy="267" r="4" />
+                <circle cx="332" cy="312" r="4" />
+                <circle cx="266" cy="608" r="3.8" />
+                <circle cx="297" cy="658" r="3.8" />
+              </g>
+            )}
           </>
         )}
       </g>
@@ -472,9 +539,9 @@ export function BrandLogo({
       <g id={layerId("mark-facet")} data-layer="mark-facet">
         <path
           d={V_FACET_PATH}
-          fill={isMono ? "#F4F1EA" : `url(#${defId("facet")})`}
-          stroke={isMono ? "none" : "#172221"}
-          strokeWidth={isSimple ? 4.5 : 3.2}
+          fill={isMono ? monoFill : `url(#${defId("facet")})`}
+          stroke={isMono ? "none" : isLightSurface ? "#121513" : "#172221"}
+          strokeWidth={isSimple ? 4.2 : 3.1}
           strokeLinejoin="round"
           opacity={isMono ? 0.92 : undefined}
         />
@@ -501,17 +568,17 @@ export function BrandLogo({
         <path
           data-layer="orbit-main"
           d={ORBIT_MAIN_PATH}
-          fill={isMono ? "#F4F1EA" : `url(#${defId("orbit")})`}
+          fill={isMono ? monoFill : `url(#${defId("orbit")})`}
         />
         {!isMono && !isSimple && (
           <>
             <path
               data-layer="orbit-highlight"
               d="M 140 704 C 190 738, 336 692, 535 574 C 722 464, 862 326, 892 232"
-              stroke="#FFD8BE"
-              strokeWidth="4"
+              stroke={isLightSurface ? "#FFE6D4" : "#FFD8BE"}
+              strokeWidth="3.8"
               strokeLinecap="round"
-              opacity="0.72"
+              opacity="0.7"
             />
             <path
               data-layer="orbit-arc"
@@ -548,17 +615,16 @@ export function BrandLogo({
         {isMono && (
           <path
             d="M 730 220 C 810 202, 864 206, 862 246 C 858 272, 840 295, 816 322 C 836 282, 840 246, 810 232 C 788 222, 760 222, 730 220 Z"
-            fill="#F4F1EA"
+            fill={monoFill}
             opacity="0.85"
           />
         )}
-        {/* Animatable comet stroke overlay (hidden at rest, drawn via stroke-dashoffset during Ignition / Hover) */}
         {animated && !isMono && (
           <path
             data-layer="orbit-sweep"
             d={ORBIT_SWEEP_PATH}
             fill="none"
-            stroke="#FFD6BA"
+            stroke={isLightSurface ? "#FF8A4C" : "#FFD6BA"}
             strokeWidth={isSimple ? 22 : 16}
             strokeLinecap="round"
             pathLength={100}

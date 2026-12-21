@@ -73,7 +73,7 @@ export function TiltCard({
           style={{
             opacity: active ? 1 : 0,
             padding: "1px",
-            background: `radial-gradient(240px circle at ${glowPos.x}% ${glowPos.y}%, rgba(255, 138, 76, 0.72), rgba(232, 103, 42, 0.18) 45%, transparent 72%)`,
+            background: `radial-gradient(240px circle at ${glowPos.x}% ${glowPos.y}%, rgba(224, 101, 47, 0.72), rgba(255, 138, 76, 0.22) 45%, transparent 72%)`,
             WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
             WebkitMaskComposite: "xor",
             maskComposite: "exclude",

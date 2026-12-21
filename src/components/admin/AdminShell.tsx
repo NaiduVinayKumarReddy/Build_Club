@@ -89,7 +89,7 @@ export function AdminShell({
                   className={cn(
                     "flex items-center gap-2.5 rounded px-3 py-2 font-mono text-xs font-semibold transition-colors",
                     active
-                      ? "bg-accent text-obsidian"
+                      ? "bg-accent text-on-accent"
                       : "text-titanium hover:bg-surface hover:text-soft-white"
                   )}
                 >

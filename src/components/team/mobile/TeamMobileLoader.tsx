@@ -11,7 +11,7 @@ const LazyTeamScene3DMobile = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[70svh] items-center justify-center bg-[#07090B] font-mono text-xs uppercase tracking-[0.16em] text-[#B6F23A]">
+      <div className="flex min-h-[70svh] items-center justify-center bg-background font-mono text-xs uppercase tracking-[0.16em] text-accent-secondary">
         Loading team...
       </div>
     ),

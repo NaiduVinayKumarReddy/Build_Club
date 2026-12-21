@@ -201,7 +201,7 @@ export function TeamDatasheetPanel({
                 className="mesh-datasheet-pins pointer-events-none absolute -inset-x-2.5 top-3 bottom-3 border-x-2 border-dashed border-accent/65"
               />
               {member.photo ? (
-                <div className="relative h-24 w-24 overflow-hidden rounded-lg border-2 border-accent bg-obsidian">
+                <div className="relative h-24 w-24 overflow-hidden rounded-lg border-2 border-accent bg-surface-secondary">
                   <Image
                     src={member.photo}
                     alt={member.name}
@@ -218,7 +218,7 @@ export function TeamDatasheetPanel({
             </div>
 
             <div className="min-w-0 flex-1">
-              <span className="inline-block rounded border border-accent/40 bg-obsidian px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent-secondary">
+              <span className="inline-block rounded border border-accent/40 bg-surface-secondary px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent-secondary">
                 {getTierDisplayLabel(member.tier)}
               </span>
               <h3 className="mt-2 font-display text-2xl font-bold leading-tight text-soft-white">

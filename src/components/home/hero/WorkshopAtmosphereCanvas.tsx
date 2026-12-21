@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { memo, useEffect, useRef } from "react";
 
 interface WorkshopAtmosphereCanvasProps {
   active: boolean;
   isMobile: boolean;
+  isLight?: boolean;
   reducedMotion: boolean;
   burstSignal: number;
   pointerRef: React.RefObject<{ x: number; y: number }>;
@@ -57,9 +58,10 @@ interface SmokeWisp {
  * - Subtle burst-reactive anamorphic flare
  * Automatically pauses when off-screen, tab hidden, or prefers-reduced-motion.
  */
-export function WorkshopAtmosphereCanvas({
+export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
   active,
   isMobile,
+  isLight = false,
   reducedMotion,
   burstSignal,
   pointerRef,
@@ -68,6 +70,11 @@ export function WorkshopAtmosphereCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const burstSignalRef = useRef(burstSignal);
   const onSparkBurstRef = useRef(onSparkBurst);
+  const isLightRef = useRef(isLight);
+
+  useEffect(() => {
+    isLightRef.current = isLight;
+  }, [isLight]);
 
   useEffect(() => {
     onSparkBurstRef.current = onSparkBurst;
@@ -197,6 +204,8 @@ export function WorkshopAtmosphereCanvas({
     let rafId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
+    let smoothPx = pointerRef.current?.x ?? 0;
+    let smoothPy = pointerRef.current?.y ?? 0;
 
     const render = (now: number) => {
       rafId = requestAnimationFrame(render);
@@ -221,13 +230,19 @@ export function WorkshopAtmosphereCanvas({
       flashLevel *= Math.exp(-4.5 * dt);
       ctx.clearRect(0, 0, width, height);
 
-      const px = pointerRef.current?.x ?? 0;
-      const py = pointerRef.current?.y ?? 0;
+      const targetPx = Math.max(-1, Math.min(1, pointerRef.current?.x ?? 0));
+      const targetPy = Math.max(-1, Math.min(1, pointerRef.current?.y ?? 0));
+      const pointerEase = 1 - Math.exp(-5.0 * dt);
+      smoothPx += (targetPx - smoothPx) * pointerEase;
+      smoothPy += (targetPy - smoothPy) * pointerEase;
+      const px = smoothPx;
+      const py = smoothPy;
       const origin = getSolderOrigin();
 
-      // 1. Volumetric light shafts through workshop haze
+      // 1. Volumetric light shafts (warm daylight amber sunbeam in light, copper forge shaft in dark)
+      const lightMode = isLightRef.current;
       ctx.save();
-      ctx.globalCompositeOperation = "screen";
+      ctx.globalCompositeOperation = lightMode ? "source-over" : "screen";
       const beamShift = Math.sin(elapsed * 0.35) * 18 + px * 16;
       const shaftGrad = ctx.createLinearGradient(
         width * 0.82 + beamShift,
@@ -235,9 +250,15 @@ export function WorkshopAtmosphereCanvas({
         origin.x - 90,
         origin.y + 120
       );
-      shaftGrad.addColorStop(0, `rgba(255, 152, 92, ${0.07 + flashLevel * 0.05})`);
-      shaftGrad.addColorStop(0.55, `rgba(232, 103, 42, ${0.045 + flashLevel * 0.04})`);
-      shaftGrad.addColorStop(1, "rgba(11, 15, 14, 0)");
+      if (lightMode) {
+        shaftGrad.addColorStop(0, `rgba(224, 128, 56, ${0.15 + flashLevel * 0.07})`);
+        shaftGrad.addColorStop(0.5, `rgba(255, 196, 132, ${0.10 + flashLevel * 0.06})`);
+        shaftGrad.addColorStop(1, "rgba(244, 241, 234, 0)");
+      } else {
+        shaftGrad.addColorStop(0, `rgba(255, 152, 92, ${0.07 + flashLevel * 0.05})`);
+        shaftGrad.addColorStop(0.55, `rgba(232, 103, 42, ${0.045 + flashLevel * 0.04})`);
+        shaftGrad.addColorStop(1, "rgba(11, 15, 14, 0)");
+      }
       ctx.fillStyle = shaftGrad;
       ctx.beginPath();
       ctx.moveTo(width * 0.68 + beamShift, 0);
@@ -265,12 +286,18 @@ export function WorkshopAtmosphereCanvas({
         w.x += (w.vx + Math.sin(elapsed * 1.4 + w.seed) * 9) * dt;
         w.y += w.vy * dt;
         const r = w.radius * (1 + p * 1.9);
-        const alpha = Math.sin(p * Math.PI) * 0.065;
+        const alpha = Math.sin(p * Math.PI) * (lightMode ? 0.075 : 0.065);
         if (alpha > 0.004) {
           const g = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, r);
-          g.addColorStop(0, `rgba(210, 218, 214, ${alpha})`);
-          g.addColorStop(0.6, `rgba(140, 165, 162, ${alpha * 0.45})`);
-          g.addColorStop(1, "rgba(0, 0, 0, 0)");
+          if (lightMode) {
+            g.addColorStop(0, `rgba(82, 76, 68, ${alpha})`);
+            g.addColorStop(0.6, `rgba(116, 108, 98, ${alpha * 0.48})`);
+            g.addColorStop(1, "rgba(244, 241, 234, 0)");
+          } else {
+            g.addColorStop(0, `rgba(210, 218, 214, ${alpha})`);
+            g.addColorStop(0.6, `rgba(140, 165, 162, ${alpha * 0.45})`);
+            g.addColorStop(1, "rgba(0, 0, 0, 0)");
+          }
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(w.x, w.y, r, 0, Math.PI * 2);
@@ -281,17 +308,23 @@ export function WorkshopAtmosphereCanvas({
 
       // 3. Soft warm SMD LED glows
       ctx.save();
-      ctx.globalCompositeOperation = "screen";
+      ctx.globalCompositeOperation = lightMode ? "source-over" : "screen";
       for (let i = 0; i < smdLeds.length; i++) {
         const led = smdLeds[i];
         const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * led.rate + led.phase));
         const lx = width * led.rx + px * 5;
         const ly = height * led.ry + py * 4;
-        const r = isMobile ? 11 : 14;
+        const r = isMobile ? 12 : 15;
         const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, r);
-        g.addColorStop(0, `rgba(255, 240, 220, ${0.55 * pulse})`);
-        g.addColorStop(0.35, `rgba(${led.color}, ${0.38 * pulse})`);
-        g.addColorStop(1, `rgba(${led.color}, 0)`);
+        if (lightMode) {
+          g.addColorStop(0, `rgba(255, 226, 180, ${(0.88 * pulse).toFixed(3)})`);
+          g.addColorStop(0.28, `rgba(224, 96, 36, ${(0.68 * pulse).toFixed(3)})`);
+          g.addColorStop(1, "rgba(224, 96, 36, 0)");
+        } else {
+          g.addColorStop(0, `rgba(255, 240, 220, ${0.55 * pulse})`);
+          g.addColorStop(0.35, `rgba(${led.color}, ${0.38 * pulse})`);
+          g.addColorStop(1, `rgba(${led.color}, 0)`);
+        }
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(lx, ly, r, 0, Math.PI * 2);
@@ -299,9 +332,9 @@ export function WorkshopAtmosphereCanvas({
       }
       ctx.restore();
 
-      // 4. Drifting dust motes with DOF bokeh
+      // 4. Drifting dust motes with soft bokeh orbs
       ctx.save();
-      ctx.globalCompositeOperation = "screen";
+      ctx.globalCompositeOperation = lightMode ? "source-over" : "screen";
       for (let i = 0; i < dust.length; i++) {
         const d = dust[i];
         d.x += (d.vx * 24 + Math.sin(elapsed * 0.7 + d.phase) * 4 * d.depth) * dt;
@@ -315,21 +348,31 @@ export function WorkshopAtmosphereCanvas({
         const twinkle = 0.65 + 0.35 * Math.sin(elapsed * 1.3 + d.phase);
         const a = d.alpha * twinkle;
 
-        const g = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, d.radius * 2.2);
-        const rgb = d.warm ? "255, 194, 148" : "220, 226, 222";
-        g.addColorStop(0, `rgba(${rgb}, ${a})`);
-        g.addColorStop(0.5, `rgba(${rgb}, ${a * 0.4})`);
-        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        const isBokeh = d.depth > 0.74;
+        const orbRadius = lightMode && isBokeh ? d.radius * 3.1 : d.radius * 2.2;
+        const g = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, orbRadius);
+        if (lightMode) {
+          const lightAlpha = isBokeh ? a * 1.45 : a * 1.55;
+          const rgb = d.warm ? "214, 96, 38" : "74, 70, 64";
+          g.addColorStop(0, `rgba(${rgb}, ${Math.min(0.46, lightAlpha).toFixed(3)})`);
+          g.addColorStop(0.5, `rgba(${rgb}, ${(lightAlpha * 0.38).toFixed(3)})`);
+          g.addColorStop(1, `rgba(${rgb}, 0)`);
+        } else {
+          const rgb = d.warm ? "255, 194, 148" : "220, 226, 222";
+          g.addColorStop(0, `rgba(${rgb}, ${a})`);
+          g.addColorStop(0.5, `rgba(${rgb}, ${a * 0.42})`);
+          g.addColorStop(1, `rgba(${rgb}, 0)`);
+        }
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(drawX, drawY, d.radius * 2.2, 0, Math.PI * 2);
+        ctx.arc(drawX, drawY, orbRadius, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
       // 5. Micro welding/solder sparks arcing with gravity & cooling into embers
       ctx.save();
-      ctx.globalCompositeOperation = "screen";
+      ctx.globalCompositeOperation = lightMode ? "source-over" : "screen";
       ctx.lineCap = "round";
       const gravity = isMobile ? 340 : 410;
       for (let i = 0; i < sparks.length; i++) {
@@ -357,27 +400,52 @@ export function WorkshopAtmosphereCanvas({
 
         const t = s.age / s.life;
         const fade = (1 - t) * (1 - t * 0.5);
-        const r = Math.round(255 - t * 65);
-        const g = Math.round(238 - t * 175);
-        const b = Math.round(205 - t * 195);
 
-        ctx.strokeStyle = `rgba(${r}, ${Math.max(40, g)}, ${Math.max(10, b)}, ${fade.toFixed(3)})`;
-        ctx.lineWidth = s.size * (1 - t * 0.45);
-        ctx.beginPath();
-        ctx.moveTo(s.px, s.py);
-        ctx.lineTo(s.x, s.y);
-        ctx.stroke();
+        if (lightMode) {
+          // Outer burnt-copper ember trail so hot sparks read crisply on daylight bench
+          ctx.strokeStyle = `rgba(186, 60, 14, ${(fade * 0.78).toFixed(3)})`;
+          ctx.lineWidth = s.size * 2.0 * (1 - t * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(s.px, s.py);
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+
+          // Inner incandescent gold-copper core
+          ctx.strokeStyle = `rgba(255, ${Math.round(218 - t * 110)}, ${Math.round(138 - t * 110)}, ${fade.toFixed(3)})`;
+          ctx.lineWidth = s.size * 0.95 * (1 - t * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(s.px, s.py);
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+        } else {
+          const r = Math.round(255 - t * 65);
+          const g = Math.round(238 - t * 175);
+          const b = Math.round(205 - t * 195);
+
+          ctx.strokeStyle = `rgba(${r}, ${Math.max(24, g)}, ${Math.max(10, b)}, ${fade.toFixed(3)})`;
+          ctx.lineWidth = s.size * (1 - t * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(s.px, s.py);
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+        }
       }
 
       // 6. Occasional subtle optical flare at solder point
       if (flashLevel > 0.04) {
         const flareW = (isMobile ? 90 : 140) * (0.7 + flashLevel * 0.5);
         const fg = ctx.createLinearGradient(origin.x - flareW, origin.y, origin.x + flareW, origin.y);
-        fg.addColorStop(0, "rgba(232, 103, 42, 0)");
-        fg.addColorStop(0.5, `rgba(255, 206, 160, ${(flashLevel * 0.42).toFixed(3)})`);
-        fg.addColorStop(1, "rgba(232, 103, 42, 0)");
+        fg.addColorStop(0, "rgba(224, 101, 47, 0)");
+        if (lightMode) {
+          fg.addColorStop(0.35, `rgba(224, 101, 47, ${(flashLevel * 0.34).toFixed(3)})`);
+          fg.addColorStop(0.5, `rgba(255, 198, 128, ${(flashLevel * 0.72).toFixed(3)})`);
+          fg.addColorStop(0.65, `rgba(224, 101, 47, ${(flashLevel * 0.34).toFixed(3)})`);
+        } else {
+          fg.addColorStop(0.5, `rgba(255, 198, 146, ${(flashLevel * 0.42).toFixed(3)})`);
+        }
+        fg.addColorStop(1, "rgba(224, 101, 47, 0)");
         ctx.fillStyle = fg;
-        ctx.fillRect(origin.x - flareW, origin.y - 1.5, flareW * 2, 3);
+        ctx.fillRect(origin.x - flareW, origin.y - (lightMode ? 2 : 1.5), flareW * 2, lightMode ? 4 : 3);
       }
       ctx.restore();
     };
@@ -399,4 +467,4 @@ export function WorkshopAtmosphereCanvas({
       className="pointer-events-none absolute inset-0 h-full w-full"
     />
   );
-}
+});

@@ -96,7 +96,7 @@ export default function AboutPage() {
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-surface/70 via-transparent to-transparent" />
               </div>
               <div className="flex items-center justify-between border-t border-border px-5 py-3 font-mono text-xs text-titanium">
                 <span>Open Workshop Table</span>
@@ -116,7 +116,7 @@ export default function AboutPage() {
               sizes="100vw"
               className="object-cover opacity-20"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-obsidian via-obsidian/85 to-obsidian" />
+            <div className="absolute inset-0 bg-gradient-to-b from-background via-background/85 to-background" />
           </div>
 
           <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-8 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
@@ -169,7 +169,7 @@ export default function AboutPage() {
                       sizes="(max-width: 768px) 100vw, 33vw"
                       className="object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/30 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-surface/80 via-surface/15 to-transparent" />
                   </div>
                   <div className="p-6">
                     <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">

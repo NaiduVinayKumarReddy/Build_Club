@@ -31,7 +31,7 @@ export function AnnouncementsClient({ items }: { items: Announcement[] }) {
             className={cn(
               "rounded px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer",
               category === cat
-                ? "bg-accent text-obsidian"
+                ? "bg-accent text-on-accent"
                 : "border border-border bg-surface text-titanium hover:text-soft-white"
             )}
           >

@@ -102,7 +102,7 @@ export function BuildCycleTimeline() {
   return (
     <section
       ref={wrapperRef}
-      className="relative overflow-hidden border-y border-border bg-[#0E1312] py-[clamp(40px,5vw,68px)]"
+      className="relative overflow-hidden border-y border-border bg-surface-secondary py-[clamp(40px,5vw,68px)] dark:bg-[#0E1312]"
     >
       <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -155,12 +155,12 @@ export function BuildCycleTimeline() {
                     sizes="(max-width: 1024px) 100vw, 330px"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/30 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-surface/80 via-surface/20 to-transparent dark:from-obsidian dark:via-obsidian/30" />
                   <span
                     className={cn(
                       "absolute top-3 left-3 rounded px-2.5 py-1 font-mono text-xs font-bold tabular-nums",
                       lit
-                        ? "bg-accent text-obsidian"
+                        ? "bg-accent text-on-accent"
                         : "bg-surface text-titanium border border-border"
                     )}
                   >

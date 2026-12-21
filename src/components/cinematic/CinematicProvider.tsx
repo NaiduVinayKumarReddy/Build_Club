@@ -48,7 +48,7 @@ export function CinematicProvider({ children }: { children: React.ReactNode }) {
   const [letterbox, setLetterbox] = useState(false);
   const [preloaderActive, setPreloaderActive] = useState(true);
   const [dockedTick, setDockedTick] = useState(0);
-  const [scrollLocked, setScrollLocked] = useState(true);
+  const [scrollLocked, setScrollLocked] = useState(false);
 
   const notifyNavbarDock = useCallback(() => {
     setDockedTick((t) => t + 1);

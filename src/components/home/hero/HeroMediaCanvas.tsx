@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef } from "react";
+import React, { memo, Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import {
@@ -13,6 +13,48 @@ import {
 import { BlendFunction } from "postprocessing";
 import * as THREE from "three";
 
+const HERO_TEXTURE_CACHE = new Map<string, THREE.Texture>();
+const HERO_TEXTURE_PROMISES = new Map<string, Promise<THREE.Texture>>();
+
+function loadCachedHeroTexture(url: string, isColor: boolean): Promise<THREE.Texture> {
+  const cached = HERO_TEXTURE_CACHE.get(url);
+  if (cached) return Promise.resolve(cached);
+
+  const pending = HERO_TEXTURE_PROMISES.get(url);
+  if (pending) return pending;
+
+  const promise = new Promise<THREE.Texture>((resolve, reject) => {
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      url,
+      (tex) => {
+        if (isColor) {
+          tex.colorSpace = THREE.SRGBColorSpace;
+        }
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        HERO_TEXTURE_CACHE.set(url, tex);
+        HERO_TEXTURE_PROMISES.delete(url);
+        resolve(tex);
+      },
+      undefined,
+      (err) => {
+        HERO_TEXTURE_PROMISES.delete(url);
+        reject(err);
+      }
+    );
+  });
+
+  HERO_TEXTURE_PROMISES.set(url, promise);
+  return promise;
+}
+
+function notifyHeroReadyOnce() {
+  if (typeof window === "undefined") return;
+  (window as unknown as { __bcHeroReady?: boolean }).__bcHeroReady = true;
+  window.dispatchEvent(new CustomEvent("buildclub:hero-ready"));
+}
+
 export interface HeroPointerRef {
   x: number;
   y: number;
@@ -20,6 +62,7 @@ export interface HeroPointerRef {
 
 interface HeroMediaCanvasProps {
   mode: "depth" | "procedural";
+  isLight?: boolean;
   keyframeSrc: string | null;
   depthSrc: string | null;
   active: boolean;
@@ -40,11 +83,13 @@ interface HeroMediaCanvasProps {
 function DepthRackFocusPlane({
   keyframeSrc,
   depthSrc,
+  isLight,
   pointerRef,
   allowDepthBlur,
 }: {
   keyframeSrc: string;
   depthSrc: string;
+  isLight: boolean;
   pointerRef: React.RefObject<HeroPointerRef>;
   allowDepthBlur: boolean;
 }) {
@@ -52,37 +97,37 @@ function DepthRackFocusPlane({
   const meshRef = useRef<THREE.Mesh>(null);
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const loadStartRef = useRef<number | null>(null);
+  const readySignaledRef = useRef(false);
+
+  const allowBlurRef = useRef(allowDepthBlur);
+  const isLightRef = useRef(isLight);
 
   useEffect(() => {
-    let loadedCount = 0;
-    const markReady = () => {
-      loadedCount += 1;
-      if (loadedCount >= 2 && materialRef.current) {
-        materialRef.current.uniforms.uLoaded.value = 1.0;
-      }
-    };
+    allowBlurRef.current = allowDepthBlur;
+  }, [allowDepthBlur]);
 
-    const loader = new THREE.TextureLoader();
-    const colorTex = loader.load(keyframeSrc, markReady);
-    colorTex.colorSpace = THREE.SRGBColorSpace;
-    colorTex.minFilter = THREE.LinearFilter;
-    colorTex.magFilter = THREE.LinearFilter;
+  useEffect(() => {
+    isLightRef.current = isLight;
+    if (materialRef.current) {
+      materialRef.current.uniforms.uIsLight.value = isLight ? 1.0 : 0.0;
+    }
+  }, [isLight]);
 
-    const depthTex = loader.load(depthSrc, markReady);
-    depthTex.minFilter = THREE.LinearFilter;
-    depthTex.magFilter = THREE.LinearFilter;
+  useEffect(() => {
+    if (materialRef.current) return;
 
     const mat = new THREE.ShaderMaterial({
       uniforms: {
-        uColorMap: { value: colorTex },
-        uDepthMap: { value: depthTex },
+        uColorMap: { value: null },
+        uDepthMap: { value: null },
         uOffset: { value: new THREE.Vector2(0, 0) },
         uScale: { value: new THREE.Vector2(1, 1) },
         uTime: { value: 0 },
         uDolly: { value: 1.06 },
         uFocusDist: { value: 0.15 },
-        uBlurAmount: { value: allowDepthBlur ? 1.0 : 0.0 },
+        uBlurAmount: { value: allowBlurRef.current ? 1.0 : 0.0 },
         uLoaded: { value: 0.0 },
+        uIsLight: { value: isLightRef.current ? 1.0 : 0.0 },
         uResolution: { value: new THREE.Vector2(1440, 900) },
       },
       vertexShader: /* glsl */ `
@@ -102,6 +147,7 @@ function DepthRackFocusPlane({
         uniform float uFocusDist;
         uniform float uBlurAmount;
         uniform float uLoaded;
+        uniform float uIsLight;
         uniform vec2 uResolution;
         varying vec2 vUv;
 
@@ -112,7 +158,7 @@ function DepthRackFocusPlane({
           return pivot + vec2(d.x * c - d.y * s, d.x * s + d.y * c);
         }
 
-        vec3 gradeAndHalation(vec2 uv, float coc) {
+        vec3 gradeAndHalation(vec2 uv, float coc, float midMask) {
           vec3 base = texture2D(uColorMap, uv).rgb;
           if (uBlurAmount > 0.01 && coc > 0.0008) {
             vec2 px = coc / uResolution;
@@ -128,8 +174,21 @@ function DepthRackFocusPlane({
             base = acc / 9.0;
           }
 
-          // Subtle highlight halation on hot sparks/servo rings
+          // Highlight halation on hot sparks/servo rings
           float luma = dot(base, vec3(0.299, 0.587, 0.114));
+          if (uIsLight > 0.5) {
+            // Daylight studio grade: warm copper highlight shimmer shifting smoothly across arm plates + molten spark pop
+            float chroma = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));
+            if (luma > 0.72 && chroma > 0.11) {
+              base += vec3(0.09, 0.04, 0.0);
+            }
+            float armHighlightBand = smoothstep(0.18, 0.75, midMask) * smoothstep(0.22, 0.85, luma);
+            float sweepWave = 0.5 + 0.5 * sin(uTime * 0.85 + uv.x * 4.5 - uv.y * 2.5);
+            base += armHighlightBand * sweepWave * vec3(0.048, 0.022, 0.004);
+            base = mix(base, vec3(0.957, 0.945, 0.918), 0.02);
+            return clamp(base, 0.0, 1.0);
+          }
+
           if (luma > 0.68) {
             vec2 hStep = vec2(6.0) / uResolution;
             vec3 bleed = (
@@ -153,13 +212,13 @@ function DepthRackFocusPlane({
         }
 
         void main() {
-          // Cover framing shifted slightly right/down to keep full arm + gripper readable in right-center third
-          vec2 frameUv = (vUv - vec2(0.56, 0.48)) * uScale / uDolly + vec2(0.54, 0.48);
+          // Symmetric cover framing with >= 1.09 overscan so parallax never exposes texture borders
+          vec2 frameUv = (vUv - vec2(0.5)) * uScale / max(uDolly, 1.09) + vec2(0.5);
 
           // Handheld camera micro-shake (+/- 0.3px equivalent in UV)
           vec2 shake = vec2(
-            sin(uTime * 1.9) * 0.00025 + cos(uTime * 3.1) * 0.00014,
-            cos(uTime * 2.3) * 0.00025 + sin(uTime * 2.7) * 0.00014
+            sin(uTime * 1.9) * 0.00022 + cos(uTime * 3.1) * 0.00012,
+            cos(uTime * 2.3) * 0.00022 + sin(uTime * 2.7) * 0.00012
           );
 
           vec2 sampleUv = clamp(frameUv + shake, 0.002, 0.998);
@@ -168,8 +227,8 @@ function DepthRackFocusPlane({
           // Split into 3 depth bands (bg < 0.24, mid 0.24..0.72, fg > 0.72)
           float midMask = smoothstep(0.18, 0.3, depth) * (1.0 - smoothstep(0.68, 0.8, depth));
           float fgMask = smoothstep(0.68, 0.8, depth);
-          float layerSpeed = mix(0.25, 0.65, midMask);
-          layerSpeed = mix(layerSpeed, 1.15, fgMask);
+          float layerSpeed = mix(0.22, 0.55, midMask);
+          layerSpeed = mix(layerSpeed, 0.85, fgMask);
 
           // Slow robotic arm mid-layer rotational sway (max 0.6 deg = 0.0104 rad over 8s sine) + gripper plunge
           float armWave = sin(uTime * (6.2831853 / 8.0));
@@ -181,7 +240,7 @@ function DepthRackFocusPlane({
 
           // Depth-based circle of confusion for rack focus pull
           float coc = abs(depth - uFocusDist) * 14.0 * uBlurAmount;
-          vec3 finalCol = gradeAndHalation(parallaxUv, coc);
+          vec3 finalCol = gradeAndHalation(parallaxUv, coc, midMask);
           gl_FragColor = vec4(finalCol, uLoaded);
         }
       `,
@@ -197,10 +256,36 @@ function DepthRackFocusPlane({
     return () => {
       materialRef.current = null;
       mat.dispose();
-      colorTex.dispose();
-      depthTex.dispose();
     };
-  }, [keyframeSrc, depthSrc, allowDepthBlur]);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      loadCachedHeroTexture(keyframeSrc, true),
+      loadCachedHeroTexture(depthSrc, false),
+    ])
+      .then(([colorTex, depthTex]) => {
+        if (cancelled || !materialRef.current) return;
+        materialRef.current.uniforms.uColorMap.value = colorTex;
+        materialRef.current.uniforms.uDepthMap.value = depthTex;
+        materialRef.current.uniforms.uLoaded.value = 1.0;
+        if (!readySignaledRef.current) {
+          readySignaledRef.current = true;
+          requestAnimationFrame(() => notifyHeroReadyOnce());
+        }
+      })
+      .catch(() => {
+        if (!cancelled && !readySignaledRef.current) {
+          readySignaledRef.current = true;
+          notifyHeroReadyOnce();
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [keyframeSrc, depthSrc]);
 
   useFrame((state, delta) => {
     const mat = materialRef.current;
@@ -220,7 +305,7 @@ function DepthRackFocusPlane({
 
     // Subtle blur breath (stronger during initial rack pull, settled crisp focus afterwards)
     const introBlurBoost = (1 - rackEase) * 1.45;
-    mat.uniforms.uBlurAmount.value = allowDepthBlur ? 0.42 + introBlurBoost : 0;
+    mat.uniforms.uBlurAmount.value = allowBlurRef.current ? 0.42 + introBlurBoost : 0;
 
     // Slow ping-pong dolly-in (1.08 -> 1.14 over 20s)
     const dollyWave = 0.5 - 0.5 * Math.cos((t / 20.0) * Math.PI * 2.0);
@@ -229,19 +314,19 @@ function DepthRackFocusPlane({
 
     const px = THREE.MathUtils.clamp(pointerRef.current?.x ?? 0, -1, 1);
     const py = THREE.MathUtils.clamp(pointerRef.current?.y ?? 0, -1, 1);
-    const targetX = px * 0.015 + Math.sin(t * 0.42) * 0.004;
-    const targetY = py * 0.013 + Math.cos(t * 0.36) * 0.003;
+    const targetX = px * 0.0045 + Math.sin(t * 0.42) * 0.0025;
+    const targetY = py * 0.0038 + Math.cos(t * 0.36) * 0.002;
 
     const offset = mat.uniforms.uOffset.value as THREE.Vector2;
     offset.x = THREE.MathUtils.lerp(
       offset.x,
-      THREE.MathUtils.clamp(targetX, -0.02, 0.02),
-      1 - Math.exp(-5 * dt)
+      THREE.MathUtils.clamp(targetX, -0.007, 0.007),
+      1 - Math.exp(-4.8 * dt)
     );
     offset.y = THREE.MathUtils.lerp(
       offset.y,
-      THREE.MathUtils.clamp(targetY, -0.02, 0.02),
-      1 - Math.exp(-5 * dt)
+      THREE.MathUtils.clamp(targetY, -0.006, 0.006),
+      1 - Math.exp(-4.8 * dt)
     );
 
     const scale = mat.uniforms.uScale.value as THREE.Vector2;
@@ -296,6 +381,10 @@ function ProceduralRoboticArmFallback({
   useEffect(() => {
     onBurstRef.current = onPlacementBurst;
   }, [onPlacementBurst]);
+
+  useEffect(() => {
+    notifyHeroReadyOnce();
+  }, []);
 
   const { normalMap, roughnessMap } = useMemo(() => {
     const size = 128;
@@ -584,8 +673,9 @@ function ProceduralRoboticArmFallback({
   );
 }
 
-export function HeroMediaCanvas({
+export const HeroMediaCanvas = memo(function HeroMediaCanvas({
   mode,
+  isLight = false,
   keyframeSrc,
   depthSrc,
   active,
@@ -610,8 +700,8 @@ export function HeroMediaCanvas({
         alpha: true,
         antialias: mode === "procedural",
         powerPreference: "high-performance",
-        toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.08,
+        toneMapping: isLight ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping,
+        toneMappingExposure: isLight ? 1.0 : 1.08,
       }}
     >
       <Suspense fallback={null}>
@@ -619,6 +709,7 @@ export function HeroMediaCanvas({
           <DepthRackFocusPlane
             keyframeSrc={keyframeSrc}
             depthSrc={depthSrc}
+            isLight={isLight}
             pointerRef={pointerRef}
             allowDepthBlur={allowDepthBlur}
           />
@@ -634,4 +725,4 @@ export function HeroMediaCanvas({
       </Suspense>
     </Canvas>
   );
-}
+});

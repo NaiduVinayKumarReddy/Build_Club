@@ -4,5 +4,8 @@
   "heroKeyframe": "/assets/hero-keyframe.webp",
   "heroDepth": "/assets/hero-depth.webp",
   "heroLoopMobile": null,
-  "heroKeyframeMobile": "/assets/hero-keyframe-mobile.webp"
+  "heroKeyframeMobile": "/assets/hero-keyframe-mobile.webp",
+  "heroKeyframeLight": "/assets/hero-keyframe-light.webp",
+  "heroDepthLight": "/assets/hero-depth-light.webp",
+  "heroKeyframeMobileLight": "/assets/hero-keyframe-mobile-light.webp"
 }

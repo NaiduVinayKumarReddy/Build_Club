@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import {
   getMemberMonogram,
   isPlaceholderMember,
@@ -41,6 +42,8 @@ export function MeshNetworkCanvas({
   selectedMemberId,
   onSelectMember,
 }: MeshNetworkCanvasProps) {
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme !== "dark";
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const staticCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -204,10 +207,13 @@ export function MeshNetworkCanvas({
 
     // Subtle PCB texture for static layer
     const pcbBg = new Image();
-    pcbBg.src = "/images/team/pcb-board-texture.webp";
+    pcbBg.src = isLight
+      ? "/images/light/team/pcb-board-texture.webp"
+      : "/images/dark/team/pcb-board-texture.webp";
     pcbBg.onload = () => {
       staticDirtyRef.current = true;
     };
+    staticDirtyRef.current = true;
 
     // Ambient packets
     const MAX_PACKETS = 52;
@@ -235,12 +241,12 @@ export function MeshNetworkCanvas({
       sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       sCtx.clearRect(0, 0, width, height);
 
-      // Base dark obsidian + faint PCB texture
-      sCtx.fillStyle = "#0B0F0E";
+      // Base surface + faint PCB texture
+      sCtx.fillStyle = isLight ? "#ECE7DC" : "#0B0F0E";
       sCtx.fillRect(0, 0, width, height);
       if (pcbBg.complete && pcbBg.naturalWidth > 0) {
         sCtx.save();
-        sCtx.globalAlpha = 0.28;
+        sCtx.globalAlpha = isLight ? 0.34 : 0.28;
         const pat = sCtx.createPattern(pcbBg, "repeat");
         if (pat) {
           sCtx.fillStyle = pat;
@@ -270,17 +276,27 @@ export function MeshNetworkCanvas({
         sCtx.lineTo(tp.x, tp.y);
 
         if (isHighlighted) {
-          sCtx.strokeStyle = "rgba(255, 138, 76, 0.78)";
+          sCtx.strokeStyle = isLight
+            ? "rgba(224, 101, 47, 0.88)"
+            : "rgba(255, 138, 76, 0.78)";
           sCtx.lineWidth = 1.9;
         } else if (!sMatch || !tMatch) {
-          sCtx.strokeStyle = "rgba(42, 52, 50, 0.26)";
+          sCtx.strokeStyle = isLight
+            ? "rgba(18, 21, 19, 0.14)"
+            : "rgba(42, 52, 50, 0.26)";
           sCtx.lineWidth = 0.9;
         } else {
           sCtx.strokeStyle =
             edge.kind === "backbone"
-              ? "rgba(224, 101, 47, 0.42)"
+              ? isLight
+                ? "rgba(169, 64, 22, 0.44)"
+                : "rgba(224, 101, 47, 0.42)"
               : edge.kind === "domain"
-              ? "rgba(224, 101, 47, 0.28)"
+              ? isLight
+                ? "rgba(169, 64, 22, 0.28)"
+                : "rgba(224, 101, 47, 0.28)"
+              : isLight
+              ? "rgba(88, 94, 89, 0.18)"
               : "rgba(183, 192, 186, 0.14)";
           sCtx.lineWidth = edge.kind === "backbone" ? 1.35 : 1;
         }
@@ -307,9 +323,15 @@ export function MeshNetworkCanvas({
         // Chip perimeter pins (top/bottom/left/right)
         const pinCount = m.tier === "faculty" ? 5 : m.tier === "lead" || m.tier === "domain-lead" ? 4 : 3;
         sCtx.strokeStyle = isActive
-          ? "#FF8A4C"
+          ? isLight
+            ? "#E0652F"
+            : "#FF8A4C"
           : m.tier === "faculty" || m.tier === "lead"
-          ? "rgba(224, 101, 47, 0.75)"
+          ? isLight
+            ? "rgba(169, 64, 22, 0.75)"
+            : "rgba(224, 101, 47, 0.75)"
+          : isLight
+          ? "rgba(88, 94, 89, 0.45)"
           : "rgba(183, 192, 186, 0.45)";
         sCtx.lineWidth = 1.3;
         for (let p = 0; p < pinCount; p++) {
@@ -328,22 +350,40 @@ export function MeshNetworkCanvas({
           sCtx.stroke();
         }
 
-        // Glow ring on active / gateway
+        // Subtle rim glow on active / gateway
         if (isActive || m.tier === "faculty") {
-          sCtx.shadowColor = isActive ? "rgba(255, 138, 76, 0.7)" : "rgba(224, 101, 47, 0.45)";
-          sCtx.shadowBlur = isActive ? 16 : 10;
+          sCtx.shadowColor = isLight
+            ? isActive
+              ? "rgba(224, 101, 47, 0.38)"
+              : "rgba(80, 40, 10, 0.18)"
+            : isActive
+            ? "rgba(255, 138, 76, 0.7)"
+            : "rgba(224, 101, 47, 0.45)";
+          sCtx.shadowBlur = isActive ? 14 : 8;
         }
 
         // Chip body
-        sCtx.fillStyle = isActive ? "#182120" : "#121817";
+        sCtx.fillStyle = isLight
+          ? isActive
+            ? "#FFFFFF"
+            : "#FBF9F4"
+          : isActive
+          ? "#182120"
+          : "#121817";
         sCtx.strokeStyle = isActive
-          ? "#FF8A4C"
+          ? isLight
+            ? "#E0652F"
+            : "#FF8A4C"
           : isNeighbor || isOnPath
-          ? "#C6F24E"
+          ? isLight
+            ? "#526C00"
+            : "#C6F24E"
           : m.tier === "faculty"
           ? "#E0652F"
           : m.tier === "lead" || m.tier === "domain-lead"
           ? "rgba(224, 101, 47, 0.65)"
+          : isLight
+          ? "#C5BEB0"
           : "#2A3432";
         sCtx.lineWidth = isActive || m.tier === "faculty" ? 1.8 : 1.25;
 
@@ -372,8 +412,18 @@ export function MeshNetworkCanvas({
           sCtx.restore();
         } else {
           const mono = getMemberMonogram(m);
-          sCtx.fillStyle = isActive ? "#F4F1EA" : isPlaceholderMember(m) ? "#B7C0BA" : "#F4F1EA";
-          sCtx.font = `600 ${Math.max(8, Math.round(r * 0.56))}px "IBM Plex Mono", monospace`;
+          sCtx.fillStyle = isLight
+            ? isActive
+              ? "#121513"
+              : isPlaceholderMember(m)
+              ? "#585E59"
+              : "#121513"
+            : isActive
+            ? "#F4F1EA"
+            : isPlaceholderMember(m)
+            ? "#B7C0BA"
+            : "#F4F1EA";
+          sCtx.font = `600 ${Math.max(8, Math.round(r * 0.56))}px "JetBrains Mono", monospace`;
           sCtx.textAlign = "center";
           sCtx.textBaseline = "middle";
           sCtx.fillText(mono, pt.x, pt.y + 0.5);
@@ -449,7 +499,7 @@ export function MeshNetworkCanvas({
           x: pt.x,
           y: pt.y,
           born: now,
-          color: "rgba(198, 242, 78, 0.7)",
+          color: isLight ? "rgba(82, 108, 0, 0.58)" : "rgba(198, 242, 78, 0.7)",
         });
       }
 
@@ -493,7 +543,13 @@ export function MeshNetworkCanvas({
         const px = sp.x + (tp.x - sp.x) * pkt.t;
         const py = sp.y + (tp.y - sp.y) * pkt.t;
 
-        ctx.fillStyle = isHot ? "#FF8A4C" : "rgba(198, 242, 78, 0.85)";
+        ctx.fillStyle = isHot
+          ? isLight
+            ? "#E0652F"
+            : "#FF8A4C"
+          : isLight
+          ? "rgba(82, 108, 0, 0.85)"
+          : "rgba(198, 242, 78, 0.85)";
         ctx.beginPath();
         ctx.arc(px, py, isHot ? 2.4 : 1.7, 0, Math.PI * 2);
         ctx.fill();
@@ -508,7 +564,9 @@ export function MeshNetworkCanvas({
         const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.003 + phase));
         ctx.fillStyle =
           m.id === activeId
-            ? "#FF8A4C"
+            ? "#E0652F"
+            : isLight
+            ? `rgba(82, 108, 0, ${pulse.toFixed(2)})`
             : `rgba(198, 242, 78, ${pulse.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(pt.x + r - 3, pt.y - r + 3, 2.1, 0, Math.PI * 2);
@@ -547,6 +605,7 @@ export function MeshNetworkCanvas({
     adjMap,
     gatewayPathMap,
     getNodeScreenCoords,
+    isLight,
   ]);
 
   // Pointer hit-testing + pan/zoom + click packet
@@ -686,7 +745,7 @@ export function MeshNetworkCanvas({
     <div
       ref={containerRef}
       data-mesh-stage="true"
-      className="relative w-full overflow-hidden rounded-xl border border-border bg-obsidian"
+      className="relative w-full overflow-hidden rounded-xl border border-border bg-surface-secondary dark:bg-obsidian"
       style={{ height: "clamp(620px, 86vh, 980px)" }}
     >
       <canvas
@@ -732,7 +791,7 @@ export function MeshNetworkCanvas({
       {hoveredMember && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-20 w-56 rounded-lg border border-accent/60 bg-obsidian/95 px-3.5 py-2.5 shadow-xl"
+          className="pointer-events-none absolute z-20 w-56 rounded-lg border border-accent/60 bg-surface/96 px-3.5 py-2.5 shadow-xl dark:bg-obsidian/95"
           style={{
             left: Math.min(
               Math.max(12, hoveredMember.sx - 112),

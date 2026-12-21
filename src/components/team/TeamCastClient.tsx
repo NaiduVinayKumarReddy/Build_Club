@@ -172,7 +172,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                 className={cn(
                   "rounded px-3.5 py-2 font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer",
                   active
-                    ? "border border-accent bg-accent font-bold text-obsidian"
+                    ? "border border-accent bg-accent font-bold text-on-accent"
                     : "glass-metal-subtle text-titanium hover:border-accent-secondary hover:text-soft-white"
                 )}
               >
@@ -211,9 +211,9 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
               className="pointer-events-none absolute inset-x-0 top-12 z-0 flex justify-center overflow-hidden px-6 select-none"
             >
               <span
-                className="font-display text-[84px] font-bold uppercase leading-none tracking-[-0.05em] whitespace-nowrap opacity-15 lg:text-[132px]"
+                className="font-display text-[84px] font-bold uppercase leading-none tracking-[-0.05em] whitespace-nowrap opacity-35 dark:opacity-15 lg:text-[132px]"
                 style={{
-                  WebkitTextStroke: "1.5px rgba(244, 241, 234, 0.55)",
+                  WebkitTextStroke: "1.5px var(--border-strong)",
                   color: "transparent",
                 }}
               >
@@ -330,14 +330,14 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                             >
                               <polygon
                                 points="60,6 108,33 108,87 60,114 12,87 12,33"
-                                fill="#121817"
-                                stroke={isFocused ? "#E0652F" : "#3E4C49"}
+                                fill="var(--surface-secondary)"
+                                stroke={isFocused ? "var(--accent)" : "var(--border-strong)"}
                                 strokeWidth="2.5"
                               />
                               <polygon
                                 points="60,16 98,38 98,82 60,104 22,82 22,38"
                                 fill="none"
-                                stroke={isFocused ? "#C6F24E" : "#2A3432"}
+                                stroke={isFocused ? "var(--accent-secondary)" : "var(--border)"}
                                 strokeWidth="1"
                                 strokeDasharray="5 3"
                               />

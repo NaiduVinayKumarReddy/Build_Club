@@ -1,14 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
-export type ThemePreference = "light" | "dark" | "system";
+export type ThemePreference = "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 
 interface ThemeContextValue {
   preference: ThemePreference;
   resolvedTheme: ResolvedTheme;
   setPreference: (pref: ThemePreference) => void;
+  toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -22,26 +23,20 @@ function emitThemeChange() {
 
 function subscribeTheme(cb: () => void) {
   themeListeners.add(cb);
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  media.addEventListener("change", cb);
   window.addEventListener("storage", cb);
   return () => {
     themeListeners.delete(cb);
-    media.removeEventListener("change", cb);
     window.removeEventListener("storage", cb);
   };
 }
 
 function getPreferenceSnapshot(): ThemePreference {
+  if (typeof window === "undefined") return "light";
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === "light" || stored === "dark" || stored === "system") {
+  if (stored === "dark" || stored === "light") {
     return stored;
   }
-  return "system";
-}
-
-function getSystemTheme(): ResolvedTheme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "light";
 }
 
 function applyThemeToDom(resolved: ResolvedTheme) {
@@ -58,34 +53,32 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const preference = useSyncExternalStore<ThemePreference>(
     subscribeTheme,
     getPreferenceSnapshot,
-    () => "system"
-  );
-
-  const resolvedTheme = useSyncExternalStore<ResolvedTheme>(
-    subscribeTheme,
-    () => {
-      const pref = getPreferenceSnapshot();
-      return pref === "system" ? getSystemTheme() : pref;
-    },
     () => "light"
   );
+
+  const resolvedTheme: ResolvedTheme = preference;
 
   useEffect(() => {
     applyThemeToDom(resolvedTheme);
   }, [resolvedTheme]);
 
-  const setPreference = (next: ThemePreference) => {
+  const setPreference = useCallback((next: ThemePreference) => {
     window.localStorage.setItem(STORAGE_KEY, next);
-    const resolved = next === "system" ? getSystemTheme() : next;
-    applyThemeToDom(resolved);
+    applyThemeToDom(next);
     emitThemeChange();
-  };
+  }, []);
 
-  return (
-    <ThemeContext.Provider value={{ preference, resolvedTheme, setPreference }}>
-      {children}
-    </ThemeContext.Provider>
+  const toggleTheme = useCallback(() => {
+    const next: ThemePreference = getPreferenceSnapshot() === "dark" ? "light" : "dark";
+    setPreference(next);
+  }, [setPreference]);
+
+  const value = useMemo(
+    () => ({ preference, resolvedTheme, setPreference, toggleTheme }),
+    [preference, resolvedTheme, setPreference, toggleTheme]
   );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

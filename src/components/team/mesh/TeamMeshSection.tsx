@@ -31,7 +31,7 @@ const MeshNetworkCanvas = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="flex w-full items-center justify-center rounded-xl border border-border bg-obsidian font-mono text-xs uppercase tracking-widest text-titanium"
+        className="flex w-full items-center justify-center rounded-xl border border-border bg-surface-secondary font-mono text-xs uppercase tracking-widest text-titanium"
         style={{ height: "clamp(620px, 86vh, 980px)" }}
       >
         Initializing network mesh...
@@ -219,7 +219,7 @@ export function TeamMeshSection({ members, network }: TeamMeshSectionProps) {
           <div
             role="tablist"
             aria-label="Team view mode"
-            className="relative inline-grid grid-cols-3 rounded-lg border border-border bg-obsidian p-1"
+            className="relative inline-grid grid-cols-3 rounded-lg border border-border bg-surface-secondary p-1"
           >
             {(["mesh", "board", "list"] as ViewMode[]).map((mode) => {
               const active = view === mode;
@@ -231,7 +231,7 @@ export function TeamMeshSection({ members, network }: TeamMeshSectionProps) {
                   aria-selected={active}
                   onClick={() => handleViewChange(mode)}
                   className={`relative z-10 min-h-[36px] rounded px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
-                    active ? "text-obsidian" : "text-titanium hover:text-soft-white"
+                    active ? "text-on-accent" : "text-titanium hover:text-soft-white"
                   }`}
                 >
                   {active && (
@@ -260,7 +260,7 @@ export function TeamMeshSection({ members, network }: TeamMeshSectionProps) {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search name, role, or skill..."
                 aria-label="Search team members"
-                className="w-full rounded-lg border border-border bg-obsidian py-2 pr-8 pl-9 font-mono text-xs text-soft-white placeholder:text-text-muted focus:border-accent-secondary focus:outline-none"
+                className="w-full rounded-lg border border-border bg-surface-secondary py-2 pr-8 pl-9 font-mono text-xs text-soft-white placeholder:text-text-muted focus:border-accent-secondary focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -278,7 +278,7 @@ export function TeamMeshSection({ members, network }: TeamMeshSectionProps) {
               aria-label="Filter by year"
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="min-h-[36px] rounded-lg border border-border bg-obsidian px-3 py-1.5 font-mono text-xs text-soft-white focus:border-accent-secondary focus:outline-none"
+              className="min-h-[36px] rounded-lg border border-border bg-surface-secondary px-3 py-1.5 font-mono text-xs text-soft-white focus:border-accent-secondary focus:outline-none"
             >
               {years.map((yr) => (
                 <option key={yr} value={yr}>
@@ -313,7 +313,7 @@ export function TeamMeshSection({ members, network }: TeamMeshSectionProps) {
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-[11px] transition-colors cursor-pointer ${
                   active
                     ? "border-accent-secondary bg-accent-secondary/15 text-accent-secondary"
-                    : "border-border bg-obsidian/80 text-titanium hover:border-border-strong hover:text-soft-white"
+                    : "border-border bg-surface-secondary/80 text-titanium hover:border-border-strong hover:text-soft-white"
                 }`}
               >
                 <span>{domain}</span>

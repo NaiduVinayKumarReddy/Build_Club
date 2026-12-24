@@ -230,17 +230,21 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
       flashLevel *= Math.exp(-4.5 * dt);
       ctx.clearRect(0, 0, width, height);
 
-      const targetPx = Math.max(-1, Math.min(1, pointerRef.current?.x ?? 0));
-      const targetPy = Math.max(-1, Math.min(1, pointerRef.current?.y ?? 0));
-      const pointerEase = 1 - Math.exp(-5.0 * dt);
-      smoothPx += (targetPx - smoothPx) * pointerEase;
-      smoothPy += (targetPy - smoothPy) * pointerEase;
-      const px = smoothPx;
-      const py = smoothPy;
-      const origin = getSolderOrigin();
-
       // 1. Volumetric light shafts (warm daylight amber sunbeam in light, copper forge shaft in dark)
       const lightMode = isLightRef.current;
+      let px = pointerRef.current?.x ?? 0;
+      let py = pointerRef.current?.y ?? 0;
+      if (lightMode) {
+        const targetPx = Math.max(-1, Math.min(1, px));
+        const targetPy = Math.max(-1, Math.min(1, py));
+        const pointerEase = 1 - Math.exp(-5.0 * dt);
+        smoothPx += (targetPx - smoothPx) * pointerEase;
+        smoothPy += (targetPy - smoothPy) * pointerEase;
+        px = smoothPx;
+        py = smoothPy;
+      }
+      const origin = getSolderOrigin();
+
       ctx.save();
       ctx.globalCompositeOperation = lightMode ? "source-over" : "screen";
       const beamShift = Math.sin(elapsed * 0.35) * 18 + px * 16;
@@ -314,7 +318,7 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
         const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * led.rate + led.phase));
         const lx = width * led.rx + px * 5;
         const ly = height * led.ry + py * 4;
-        const r = isMobile ? 12 : 15;
+        const r = lightMode ? (isMobile ? 12 : 15) : isMobile ? 11 : 14;
         const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, r);
         if (lightMode) {
           g.addColorStop(0, `rgba(255, 226, 180, ${(0.88 * pulse).toFixed(3)})`);
@@ -422,7 +426,7 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
           const g = Math.round(238 - t * 175);
           const b = Math.round(205 - t * 195);
 
-          ctx.strokeStyle = `rgba(${r}, ${Math.max(24, g)}, ${Math.max(10, b)}, ${fade.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${r}, ${Math.max(40, g)}, ${Math.max(10, b)}, ${fade.toFixed(3)})`;
           ctx.lineWidth = s.size * (1 - t * 0.45);
           ctx.beginPath();
           ctx.moveTo(s.px, s.py);
@@ -435,15 +439,17 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
       if (flashLevel > 0.04) {
         const flareW = (isMobile ? 90 : 140) * (0.7 + flashLevel * 0.5);
         const fg = ctx.createLinearGradient(origin.x - flareW, origin.y, origin.x + flareW, origin.y);
-        fg.addColorStop(0, "rgba(224, 101, 47, 0)");
         if (lightMode) {
+          fg.addColorStop(0, "rgba(224, 101, 47, 0)");
           fg.addColorStop(0.35, `rgba(224, 101, 47, ${(flashLevel * 0.34).toFixed(3)})`);
           fg.addColorStop(0.5, `rgba(255, 198, 128, ${(flashLevel * 0.72).toFixed(3)})`);
           fg.addColorStop(0.65, `rgba(224, 101, 47, ${(flashLevel * 0.34).toFixed(3)})`);
+          fg.addColorStop(1, "rgba(224, 101, 47, 0)");
         } else {
-          fg.addColorStop(0.5, `rgba(255, 198, 146, ${(flashLevel * 0.42).toFixed(3)})`);
+          fg.addColorStop(0, "rgba(232, 103, 42, 0)");
+          fg.addColorStop(0.5, `rgba(255, 206, 160, ${(flashLevel * 0.42).toFixed(3)})`);
+          fg.addColorStop(1, "rgba(232, 103, 42, 0)");
         }
-        fg.addColorStop(1, "rgba(224, 101, 47, 0)");
         ctx.fillStyle = fg;
         ctx.fillRect(origin.x - flareW, origin.y - (lightMode ? 2 : 1.5), flareW * 2, lightMode ? 4 : 3);
       }

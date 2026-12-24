@@ -212,14 +212,20 @@ function DepthRackFocusPlane({
         }
 
         void main() {
-          // Symmetric cover framing with >= 1.09 overscan so parallax never exposes texture borders
-          vec2 frameUv = (vUv - vec2(0.5)) * uScale / max(uDolly, 1.09) + vec2(0.5);
+          vec2 frameUv = uIsLight > 0.5
+            ? (vUv - vec2(0.5)) * uScale / max(uDolly, 1.09) + vec2(0.5)
+            : (vUv - vec2(0.56, 0.48)) * uScale / uDolly + vec2(0.54, 0.48);
 
           // Handheld camera micro-shake (+/- 0.3px equivalent in UV)
-          vec2 shake = vec2(
-            sin(uTime * 1.9) * 0.00022 + cos(uTime * 3.1) * 0.00012,
-            cos(uTime * 2.3) * 0.00022 + sin(uTime * 2.7) * 0.00012
-          );
+          vec2 shake = uIsLight > 0.5
+            ? vec2(
+                sin(uTime * 1.9) * 0.00022 + cos(uTime * 3.1) * 0.00012,
+                cos(uTime * 2.3) * 0.00022 + sin(uTime * 2.7) * 0.00012
+              )
+            : vec2(
+                sin(uTime * 1.9) * 0.00025 + cos(uTime * 3.1) * 0.00014,
+                cos(uTime * 2.3) * 0.00025 + sin(uTime * 2.7) * 0.00014
+              );
 
           vec2 sampleUv = clamp(frameUv + shake, 0.002, 0.998);
           float depth = texture2D(uDepthMap, sampleUv).r;
@@ -227,8 +233,8 @@ function DepthRackFocusPlane({
           // Split into 3 depth bands (bg < 0.24, mid 0.24..0.72, fg > 0.72)
           float midMask = smoothstep(0.18, 0.3, depth) * (1.0 - smoothstep(0.68, 0.8, depth));
           float fgMask = smoothstep(0.68, 0.8, depth);
-          float layerSpeed = mix(0.22, 0.55, midMask);
-          layerSpeed = mix(layerSpeed, 0.85, fgMask);
+          float layerSpeed = uIsLight > 0.5 ? mix(0.22, 0.55, midMask) : mix(0.25, 0.65, midMask);
+          layerSpeed = mix(layerSpeed, uIsLight > 0.5 ? 0.85 : 1.15, fgMask);
 
           // Slow robotic arm mid-layer rotational sway (max 0.6 deg = 0.0104 rad over 8s sine) + gripper plunge
           float armWave = sin(uTime * (6.2831853 / 8.0));
@@ -314,19 +320,27 @@ function DepthRackFocusPlane({
 
     const px = THREE.MathUtils.clamp(pointerRef.current?.x ?? 0, -1, 1);
     const py = THREE.MathUtils.clamp(pointerRef.current?.y ?? 0, -1, 1);
-    const targetX = px * 0.0045 + Math.sin(t * 0.42) * 0.0025;
-    const targetY = py * 0.0038 + Math.cos(t * 0.36) * 0.002;
+    const lightMode = isLightRef.current;
+    const targetX = lightMode
+      ? px * 0.0045 + Math.sin(t * 0.42) * 0.0025
+      : px * 0.015 + Math.sin(t * 0.42) * 0.004;
+    const targetY = lightMode
+      ? py * 0.0038 + Math.cos(t * 0.36) * 0.002
+      : py * 0.013 + Math.cos(t * 0.36) * 0.003;
+    const maxRangeX = lightMode ? 0.007 : 0.02;
+    const maxRangeY = lightMode ? 0.006 : 0.02;
+    const lerpSpeed = lightMode ? 4.8 : 5;
 
     const offset = mat.uniforms.uOffset.value as THREE.Vector2;
     offset.x = THREE.MathUtils.lerp(
       offset.x,
-      THREE.MathUtils.clamp(targetX, -0.007, 0.007),
-      1 - Math.exp(-4.8 * dt)
+      THREE.MathUtils.clamp(targetX, -maxRangeX, maxRangeX),
+      1 - Math.exp(-lerpSpeed * dt)
     );
     offset.y = THREE.MathUtils.lerp(
       offset.y,
-      THREE.MathUtils.clamp(targetY, -0.006, 0.006),
-      1 - Math.exp(-4.8 * dt)
+      THREE.MathUtils.clamp(targetY, -maxRangeY, maxRangeY),
+      1 - Math.exp(-lerpSpeed * dt)
     );
 
     const scale = mat.uniforms.uScale.value as THREE.Vector2;

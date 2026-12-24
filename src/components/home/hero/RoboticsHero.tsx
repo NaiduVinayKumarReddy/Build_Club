@@ -330,13 +330,43 @@ export function RoboticsHero() {
     return () => window.clearInterval(id);
   }, [hasDesktopVideos, desktopVideos.length, inView, tabVisible, reducedMotion]);
 
-  // Hero-bounds normalized cursor parallax (RAF + 0.08 lerp, clamped +-12px image / +-5px depth, overscanned)
+  // Pointer / cursor parallax: Light uses overscanned hero-bounds RAF lerp (+-12px/+-5px);
+  // Dark restores original window pointer tracking + deviceorientation (shader/particles only, no DOM layer shift)
   useEffect(() => {
-    const section = sectionRef.current;
     const parallaxEl = parallaxLayerRef.current;
+    const depthEl = depthLayerRef.current;
+
+    if (!isLight) {
+      if (parallaxEl) parallaxEl.style.transform = "";
+      if (depthEl) depthEl.style.transform = "";
+      if (reducedMotion || tierProfile.tier === "LOW") return;
+
+      const onPointer = (e: PointerEvent) => {
+        if (e.pointerType === "touch") return;
+        const w = Math.max(1, window.innerWidth);
+        const h = Math.max(1, window.innerHeight);
+        pointerRef.current.x = (e.clientX / w) * 2 - 1;
+        pointerRef.current.y = -((e.clientY / h) * 2 - 1);
+      };
+
+      const onOrient = (e: DeviceOrientationEvent) => {
+        if (e.gamma == null || e.beta == null) return;
+        pointerRef.current.x = Math.max(-1, Math.min(1, e.gamma / 30));
+        pointerRef.current.y = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+      };
+
+      window.addEventListener("pointermove", onPointer, { passive: true });
+      window.addEventListener("deviceorientation", onOrient, { passive: true });
+      return () => {
+        window.removeEventListener("pointermove", onPointer);
+        window.removeEventListener("deviceorientation", onOrient);
+      };
+    }
+
+    const section = sectionRef.current;
     if (reducedMotion || tierProfile.tier === "LOW" || !section || !parallaxEl) {
       if (parallaxEl) parallaxEl.style.transform = "";
-      if (depthLayerRef.current) depthLayerRef.current.style.transform = "";
+      if (depthEl) depthEl.style.transform = "";
       return;
     }
 
@@ -416,7 +446,7 @@ export function RoboticsHero() {
       section.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("blur", onPointerLeave);
     };
-  }, [reducedMotion, tierProfile.tier]);
+  }, [isLight, reducedMotion, tierProfile.tier]);
 
   // Preload fallback posters for zero-flash Light <-> Dark toggling
   useEffect(() => {
@@ -645,28 +675,36 @@ export function RoboticsHero() {
       ref={sectionRef}
       data-hero-root="true"
       aria-label="BUILD CLUB Workshop Hero"
-      className="bc-hero relative flex h-[calc(100svh-64px)] min-h-[540px] items-stretch overflow-hidden bg-background pt-4 pb-[max(16px,env(safe-area-inset-bottom,16px))] md:h-auto md:min-h-[calc(100svh-72px)] md:items-center md:py-[clamp(36px,5vh,64px)]"
+      className="bc-hero relative flex h-[calc(100svh-64px)] min-h-[540px] items-stretch overflow-hidden bg-background pt-4 pb-[max(16px,env(safe-area-inset-bottom,16px))] dark:bg-[#07090B] md:h-auto md:min-h-[calc(100svh-72px)] md:items-center md:py-[clamp(36px,5vh,64px)]"
     >
-      {/* LAYER 1: MEDIA FRAME (Static Outer Frame + Overscanned Inner Parallax + Static Overlays) */}
+      {/* LAYER 1: MEDIA FRAME */}
       <div
         ref={mediaWrapRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        {/* Inner Overscanned Parallax Layer (-5% inset so +-12px translation never exposes edges) */}
+        {/* Inner Parallax Layer: overscanned (-5%) in Light; full-bleed inset-0 in Dark */}
         <div
           ref={parallaxLayerRef}
-          className="pointer-events-none absolute -inset-[5%] overflow-hidden"
-          style={{ willChange: "transform" }}
+          className={`pointer-events-none absolute overflow-hidden ${
+            isLight ? "-inset-[5%]" : "inset-0"
+          }`}
+          style={{ willChange: isLight ? "transform" : undefined }}
         >
           <Image
             src={desktopPoster}
             alt="Matte-black 6-axis industrial robotic arm assembling a glowing circuit board inside BUILD CLUB"
             fill
             priority
-            sizes="108vw"
-            className={`bc-hero-grade hidden object-cover object-[58%_46%] md:block ${
-              useDesktopDolly ? "bc-hero-dolly" : "scale-[1.03]"
+            sizes={isLight ? "108vw" : "100vw"}
+            className={`bc-hero-grade hidden md:block object-cover ${
+              isLight ? "object-[58%_46%]" : "object-[62%_44%]"
+            } ${
+              useDesktopDolly
+                ? "bc-hero-dolly"
+                : isLight
+                ? "scale-[1.03]"
+                : "scale-[1.04]"
             }`}
           />
 
@@ -675,18 +713,22 @@ export function RoboticsHero() {
             alt="Matte-black 6-axis industrial robotic arm assembling a glowing circuit board inside BUILD CLUB"
             fill
             priority
-            sizes="108vw"
+            sizes={isLight ? "108vw" : "100vw"}
             className={`bc-hero-grade block object-cover object-[52%_100%] md:hidden ${
-              useMobileDolly ? "bc-hero-dolly" : "scale-[1.03]"
+              useMobileDolly
+                ? "bc-hero-dolly"
+                : isLight
+                ? "scale-[1.03]"
+                : "scale-[1.04]"
             }`}
           />
 
-          {/* Foreground Blurred PCB Depth Layer (smaller clamped parallax) */}
+          {/* Foreground Blurred PCB Depth Layer */}
           {!reducedMotion && (
             <div
               ref={depthLayerRef}
               className="pointer-events-none absolute inset-0"
-              style={{ willChange: "transform" }}
+              style={{ willChange: isLight ? "transform" : undefined }}
             >
               <Image
                 src={
@@ -696,7 +738,7 @@ export function RoboticsHero() {
                 }
                 alt=""
                 fill
-                sizes="108vw"
+                sizes={isLight ? "108vw" : "100vw"}
                 className={`bc-hero-fg-pcb pointer-events-none object-cover object-bottom ${
                   isLight
                     ? "opacity-15 mix-blend-multiply"
@@ -817,11 +859,11 @@ export function RoboticsHero() {
       >
         <div className="flex max-w-xl flex-col items-start md:contents">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent-secondary sm:text-[13px]">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent-secondary dark:text-[#B6F23A] sm:text-[13px]">
               BUILD CLUB WORKSHOP
             </p>
 
-            <h1 className="bc-hero-h1 mt-1.5 font-display font-extrabold tracking-[-0.03em] text-text-primary md:mt-3">
+            <h1 className="bc-hero-h1 mt-1.5 font-display font-extrabold tracking-[-0.03em] text-text-primary dark:font-bold dark:tracking-[-0.04em] dark:text-[#F3F1EA] md:mt-3">
               <span ref={line1MaskRef} className="block overflow-visible">
                 <span ref={line1Ref} className="block">
                   BUILD BEYOND
@@ -837,11 +879,11 @@ export function RoboticsHero() {
               </span>
             </h1>
 
-            <p className="mt-2 font-display text-[1.28rem] leading-[1.2] font-semibold tracking-tight text-text-primary/90 sm:text-2xl md:mt-3.5">
+            <p className="mt-2 font-display text-[1.28rem] leading-[1.2] font-semibold tracking-tight text-text-primary/90 dark:text-[#F3F1EA]/95 sm:text-2xl md:mt-3.5">
               Ideas don&apos;t build themselves. We do.
             </p>
 
-            <p className="mt-2 max-w-lg text-[1.03rem] leading-[1.6] text-text-secondary [text-wrap:pretty] md:mt-2.5 md:text-[clamp(15px,1.1vw,18px)]">
+            <p className="mt-2 max-w-lg text-[1.03rem] leading-[1.6] text-text-secondary dark:text-[#B7C0BA] [text-wrap:pretty] md:mt-2.5 md:text-[clamp(15px,1.1vw,18px)] dark:md:text-[clamp(15px,1.15vw,17px)]">
               A community of curious minds, creative thinkers and ambitious builders turning
               imagination into working hardware, software and experimental technology.
             </p>

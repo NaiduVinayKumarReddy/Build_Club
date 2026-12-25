@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 
   if (!clientId || !clientSecret || !isJwtConfigured()) {
     return NextResponse.redirect(
-      new URL("/login?error=oauth_not_configured", origin)
+      new URL("/?auth_error=oauth_not_configured", origin)
     );
   }
 

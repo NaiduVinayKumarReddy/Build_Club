@@ -22,30 +22,30 @@ export default async function EventsPage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
           eyebrow="EVENTS & REGISTRATIONS"
           title="Workshops, Jams & Open Lab Sessions"
           description={
             CLUB_SECTIONS_READY.events
-              ? "Browse upcoming events, check available seats, and register online."
-              : "Upcoming event dates, workshop schedules, and online registrations will be updated shortly."
+              ? "Browse upcoming events, check open seats, and register online."
+              : "Upcoming workshop dates, schedules, and online registration will be shared soon."
           }
         />
 
-        <section className="py-[clamp(36px,4.5vw,64px)]">
+        <section className="py-[clamp(24px,3vw,40px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             {CLUB_SECTIONS_READY.events ? (
               <EventsClient events={events} />
             ) : (
               <ComingSoonPanel
                 eyebrow="EVENTS COMING SOON"
-                title="Event schedule will be announced shortly."
-                description="Upcoming workshops, build jams, and open lab registration windows are currently being finalized."
+                title="Event dates will be shared soon."
+                description="Our team is planning upcoming hands-on workshops, build days, and open lab hours."
                 ctaHref="/join"
                 ctaLabel="Join Build Club"
                 secondaryHref="/contact"
-                secondaryLabel="Contact Organizers"
+                secondaryLabel="Contact Us"
               />
             )}
           </div>

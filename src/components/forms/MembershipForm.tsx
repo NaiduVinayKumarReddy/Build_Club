@@ -27,7 +27,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<{
     application: MembershipApplication;
-    mode: "supabase" | "demo";
+    mode: "mongodb" | "supabase" | "demo";
   } | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -84,12 +84,12 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
 
   if (!membershipOpen) {
     return (
-      <div className="glass-metal rounded-2xl p-6">
+      <div className="glass-metal rounded-2xl p-5 sm:p-6">
         <span className="font-mono text-xs uppercase text-status-warning">
-          COHORT INTAKE PAUSED
+          APPLICATIONS PAUSED
         </span>
         <h3 className="mt-1 font-display text-xl font-bold text-text-primary">
-          Applications are currently closed between cohorts.
+          Applications are closed right now.
         </h3>
         <p className="mt-2 text-sm text-text-secondary">
           You can still attend open workshops on the Events page or reach out via Contact.
@@ -315,7 +315,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
             <span>Submitting Application...</span>
           </>
         ) : (
-          <span>TRANSMIT APPLICATION</span>
+          <span>Submit Application</span>
         )}
       </Button>
     </form>

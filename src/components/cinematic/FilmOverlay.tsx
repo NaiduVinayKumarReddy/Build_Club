@@ -11,14 +11,13 @@ export function FilmOverlay() {
 
   return (
     <>
-      {/* Paper Grain (light <= 0.05) / 35mm Film Grain (dark) + Radial Vignette */}
+      {/* Subtle Paper Grain / Film Texture (GPU-light without full-screen blend stall) */}
       {!reduceEffects && (
         <div
           aria-hidden="true"
           className="film-grain-layer pointer-events-none fixed inset-0 z-30"
           style={{
-            opacity: isLight ? 0.045 : 0.55,
-            mixBlendMode: isLight ? "multiply" : "overlay",
+            opacity: isLight ? 0.03 : 0.08,
           }}
         />
       )}

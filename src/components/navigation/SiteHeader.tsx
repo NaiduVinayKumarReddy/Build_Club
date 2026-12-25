@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import gsap from "gsap";
-import { ArrowUpRight, LogOut, User, X } from "lucide-react";
+import { AlertCircle, ArrowUpRight, LogOut, User, X } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
@@ -43,7 +43,11 @@ export function SiteHeader() {
     dockedTick,
     setScrollLocked,
   } = useCinematic();
-  const { user, loggingOut, logout } = useAuth();
+  const { user, loggingOut, authError, clearAuthError, logout } = useAuth();
+  const googleLoginHref =
+    pathname && pathname !== "/"
+      ? `/api/auth/google?next=${encodeURIComponent(pathname)}`
+      : "/api/auth/google";
   const { resolvedTheme } = useTheme();
   const visiblePrimaryNav = getVisiblePrimaryNav();
   const visibleUtilityNav = getVisibleUtilityNav();
@@ -489,8 +493,8 @@ export function SiteHeader() {
                 </div>
               ) : (
                 <Magnetic strength={0.25} className="hidden lg:block">
-                  <Link
-                    href="/login"
+                  <a
+                    href={googleLoginHref}
                     onMouseEnter={handleJoinHover}
                     onMouseLeave={() => setCursorMode("default")}
                     className="anamorphic-btn relative inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_8px_22px_-6px_rgba(224,101,47,0.42)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_8px_22px_-6px_rgba(224,101,47,0.6)]"
@@ -506,7 +510,7 @@ export function SiteHeader() {
                     />
                     <span className="relative z-10">Login</span>
                     <ArrowUpRight className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
+                  </a>
                 </Magnetic>
               )}
 
@@ -557,6 +561,28 @@ export function SiteHeader() {
             />
           </div>
         </header>
+
+        {authError && (
+          <div
+            role="alert"
+            className="fixed top-16 right-0 left-0 z-40 border-b border-status-error bg-surface-secondary px-4 py-2.5 text-sm font-medium text-status-error shadow-sm lg:top-[72px]"
+          >
+            <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{authError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={clearAuthError}
+                aria-label="Dismiss sign-in notice"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-text-primary hover:border-accent"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Full-Screen Cinematic Mobile Menu (< 1024px) */}
@@ -714,14 +740,14 @@ export function SiteHeader() {
                   </button>
                 </div>
               ) : (
-                <Link
-                  href="/login"
+                <a
+                  href={googleLoginHref}
                   onClick={() => setDrawerOpen(false)}
                   className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded bg-accent py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_12px_28px_-8px_rgba(224,101,47,0.45)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_12px_28px_-8px_rgba(224,101,47,0.55)]"
                 >
                   <span>Login</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                </a>
               )}
             </div>
           </motion.div>

@@ -26,13 +26,17 @@ export function LenisScroll() {
 
   useEffect(() => {
     if (reduceEffects) return;
+    const isCoarsePointer =
+      window.matchMedia("(pointer: coarse)").matches ||
+      navigator.maxTouchPoints > 0;
+    if (isCoarsePointer) return;
 
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 0.8,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.35,
+      touchMultiplier: 1.25,
     });
     lenisRef.current = lenis;
 

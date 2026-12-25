@@ -108,8 +108,8 @@ export function SiteFooter() {
       </div>
 
       {/* Outlined BUILD CLUB Watermark + Next Build CTA */}
-      <div className="atelier-grid relative border-b border-border bg-surface/85 py-8 transition-colors duration-300 sm:py-10 lg:py-12">
-        <div className="mx-auto flex max-w-[1360px] flex-col gap-5 px-[clamp(16px,4vw,48px)] md:gap-7">
+      <div className="atelier-grid relative border-b border-border bg-surface/85 py-6 transition-colors duration-300 sm:py-8">
+        <div className="mx-auto flex max-w-[1360px] flex-col gap-4 px-[clamp(16px,4vw,48px)] md:gap-5">
           <div aria-hidden="true" className="overflow-visible select-none">
             <p
               data-lit="true"
@@ -150,7 +150,7 @@ export function SiteFooter() {
       </div>
 
       {/* Footer Directory Grid */}
-      <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-8 px-[clamp(16px,4vw,48px)] py-10 md:grid-cols-12 md:gap-10 md:py-14">
+      <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-[clamp(16px,4vw,48px)] py-7 md:grid-cols-12 md:gap-8 md:py-9">
         <Reveal delay={0.02} className="flex flex-col gap-3.5 md:col-span-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-12 shrink-0 items-center justify-center rounded border border-border-strong bg-surface px-1.5">
@@ -172,7 +172,7 @@ export function SiteFooter() {
           </p>
 
           <p className="font-mono text-xs tracking-wide text-text-secondary">
-            Affiliated institution: Vishnu Institute of Technology, Bhimavaram
+            Vishnu Institute of Technology, Bhimavaram
           </p>
         </Reveal>
 

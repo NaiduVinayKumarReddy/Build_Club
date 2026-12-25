@@ -18,17 +18,17 @@ const CHAPTERS = [
   {
     eyebrow: "MISSION",
     title: "Put real tools into students' hands early.",
-    body: "Give every engineering student—from first-year beginners to final-year leads—direct access to oscilloscopes, soldering stations, fabrication tools, and peer mentors.",
+    body: "Give every engineering student—from first-year beginners to final-year leads—direct access to testing meters, soldering irons, 3D/cutting tools, and peer mentors.",
   },
   {
-    eyebrow: "Vision",
-    title: "A campus culture where real projects outnumber slide decks.",
-    body: "Bring students from different branches together. Mechanical parts, custom circuit boards (KiCad), robot code (ROS2), and web apps come together on one table.",
+    eyebrow: "VISION",
+    title: "Where students build real projects, not just slides.",
+    body: "Bring students from different branches together. Mechanical parts, circuit boards (KiCad), robot code (ROS2), and web apps come together on one table.",
   },
   {
     eyebrow: "VALUES",
-    title: "Honest build notes & fearless experimenting.",
-    body: "Document what failed alongside what worked so future student teams learn faster from real experience.",
+    title: "Learn by trying, testing, and sharing.",
+    body: "Write down what failed along with what worked so future student teams learn faster from real hands-on work.",
   },
 ];
 
@@ -58,7 +58,7 @@ export default function AboutPage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
           eyebrow="ABOUT US"
           title="An engineering workshop built by students who learn by making."
@@ -66,8 +66,8 @@ export default function AboutPage() {
         />
 
         {/* Editorial Storytelling Split */}
-        <section className="cv-auto relative border-b border-border py-[clamp(40px,5.5vw,72px)]">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-1 items-center gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
+        <section className="cv-auto relative border-b border-border py-[clamp(26px,3.6vw,46px)]">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-1 items-center gap-7 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <Reveal className="flex flex-col gap-5 lg:col-span-6">
               <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
                 WHY BUILD CLUB EXISTS
@@ -107,7 +107,7 @@ export default function AboutPage() {
         </section>
 
         {/* Pinned Film-Credits Mission / Vision / Values */}
-        <section className="cv-auto relative overflow-hidden py-[clamp(40px,5.5vw,72px)]">
+        <section className="cv-auto relative overflow-hidden py-[clamp(26px,3.6vw,46px)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
             <CinematicImage
               src="/images/hero-workshop.webp"
@@ -119,12 +119,12 @@ export default function AboutPage() {
             <div className="absolute inset-0 bg-gradient-to-b from-background via-background/85 to-background" />
           </div>
 
-          <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-8 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
+          <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <div className="lg:sticky lg:top-28 lg:col-span-4 lg:h-fit">
               <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                OUR CHARTER
+                WHAT GUIDES US
               </span>
-              <h2 className="mt-2 font-display text-[clamp(30px,4vw,48px)] font-bold leading-[1.06] tracking-tight text-soft-white [text-wrap:balance]">
+              <h2 className="mt-2 font-display text-[clamp(28px,3.8vw,44px)] font-bold leading-[1.06] tracking-tight text-soft-white [text-wrap:balance]">
                 Mission, Vision &amp; Values.
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
@@ -136,7 +136,7 @@ export default function AboutPage() {
               {CHAPTERS.map((ch) => (
                 <Reveal key={ch.eyebrow}>
                   <TiltCard className="p-6 sm:p-8" maxTilt={3}>
-                    <span className="font-mono text-xs uppercase tracking-widest text-accent">
+                    <span className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-text">
                       {ch.eyebrow}
                     </span>
                     <h3 className="mt-2 font-display text-2xl font-bold text-soft-white sm:text-3xl">
@@ -156,8 +156,8 @@ export default function AboutPage() {
         <BuildCycleTimeline />
 
         {/* Three Culture Pillars with Image Headers + Tilt */}
-        <section className="cv-auto py-[clamp(40px,5.5vw,72px)]">
-          <Reveal className="mx-auto flex max-w-[1360px] flex-col gap-10 px-[clamp(16px,4vw,48px)]">
+        <section className="cv-auto py-[clamp(26px,3.6vw,46px)]">
+          <Reveal className="mx-auto flex max-w-[1360px] flex-col gap-7 px-[clamp(16px,4vw,48px)]">
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               {CULTURE_PILLARS.map((pillar) => (
                 <TiltCard key={pillar.title} className="overflow-hidden p-0">

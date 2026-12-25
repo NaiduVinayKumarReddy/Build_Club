@@ -21,26 +21,26 @@ export default async function GalleryPage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
           eyebrow="GALLERY"
           title="Inside the Workshop"
           description={
             CLUB_SECTIONS_READY.gallery
-              ? "Photos from build nights, PCB workshops, robotics testing, and project demos."
-              : "Photos from build nights, PCB workshops, and student demos will be added shortly."
+              ? "Photos from build nights, circuit workshops, robotics testing, and student demos."
+              : "Photos from workshops, electronics sessions, and student builds will be added soon."
           }
         />
 
-        <section className="py-[clamp(36px,4.5vw,64px)]">
+        <section className="py-[clamp(24px,3vw,40px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             {CLUB_SECTIONS_READY.gallery ? (
               <GalleryClient items={items} />
             ) : (
               <ComingSoonPanel
                 eyebrow="GALLERY COMING SOON"
-                title="Workshop gallery will be updated shortly."
-                description="Photos from upcoming build sessions, soldering clinics, and hardware demos will appear here once sessions begin."
+                title="Workshop photos will be added soon."
+                description="Photos from upcoming build sessions, soldering classes, and hardware demos will appear here once sessions start."
                 ctaHref="/join"
                 ctaLabel="Join Build Club"
               />

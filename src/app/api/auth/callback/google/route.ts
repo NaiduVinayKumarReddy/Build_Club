@@ -44,7 +44,7 @@ function statesMatch(a: string, b: string): boolean {
 
 function loginErrorRedirect(origin: string, code: string) {
   const res = NextResponse.redirect(
-    new URL(`/login?error=${encodeURIComponent(code)}`, origin)
+    new URL(`/?auth_error=${encodeURIComponent(code)}`, origin)
   );
   res.cookies.delete(OAUTH_STATE_COOKIE);
   return res;

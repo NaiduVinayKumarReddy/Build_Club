@@ -6,9 +6,9 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 
 const PRELOADER_SEEN_KEY = "buildclub-preloader-seen-v1";
-const LINE_DURATION_SEC = 0.6;
-const EXIT_DURATION_SEC = 0.3;
-const FAILSAFE_MS = 2000;
+const LINE_DURATION_SEC = 0.35;
+const EXIT_DURATION_SEC = 0.22;
+const FAILSAFE_MS = 1400;
 
 function readPreloaderSkipped(): boolean {
   if (typeof window === "undefined") return false;
@@ -106,10 +106,11 @@ export function Preloader() {
       exitTl.to(
         stageEl,
         {
-          y: -18,
+          y: -12,
+          scale: 0.98,
           opacity: 0,
           duration: EXIT_DURATION_SEC,
-          ease: "power3.inOut",
+          ease: "power2.out",
         },
         0
       );

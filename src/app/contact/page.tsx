@@ -27,16 +27,16 @@ export default function ContactPage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
           eyebrow="CONTACT US"
           title="Get in Touch with BUILD CLUB"
-          description="Questions about joining, proposing a workshop, or collaborating across departments."
+          description="Ask about joining, planning a workshop, or working together across branches."
         />
 
-        <section className="py-[clamp(36px,4.5vw,64px)]">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
-            <div className="flex flex-col gap-5 lg:col-span-5">
+        <section className="py-[clamp(24px,3.2vw,42px)]">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12 lg:gap-8">
+            <div className="flex flex-col gap-4 lg:col-span-5">
               <TiltCard className="p-6" maxTilt={3.5}>
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
                   WORKSHOP DESK

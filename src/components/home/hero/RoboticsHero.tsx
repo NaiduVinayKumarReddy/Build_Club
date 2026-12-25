@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ArrowRight, Cpu } from "lucide-react";
@@ -167,6 +167,7 @@ export function RoboticsHero() {
 
   const [inView, setInView] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
+  const [effectsReady, setEffectsReady] = useState(false);
   const [burstSignal, setBurstSignal] = useState(0);
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
 
@@ -669,6 +670,58 @@ export function RoboticsHero() {
       : "/images/workshop/hero-workshop-9x16.webp");
   const activeRun = inView && tabVisible && !reducedMotion;
 
+  const posterAlt =
+    "Matte-black 6-axis industrial robotic arm assembling a glowing circuit board inside BUILD CLUB";
+  const { props: desktopImgProps } = getImageProps({
+    src: desktopPoster,
+    alt: posterAlt,
+    fill: true,
+    priority: true,
+    sizes: isLight ? "108vw" : "100vw",
+    quality: 80,
+  });
+  const { props: mobileImgProps } = getImageProps({
+    src: mobilePoster,
+    alt: posterAlt,
+    fill: true,
+    priority: true,
+    sizes: isLight ? "108vw" : "100vw",
+    quality: 80,
+  });
+
+  const [webglReady, setWebglReady] = useState(false);
+
+  // Defer 2D particles briefly after first paint, and defer Three.js shader mount until browser idle / pointer interaction so LCP & TBT stay fast
+  useEffect(() => {
+    if (reducedMotion) return;
+    let timer = 0;
+    let glTimer = 0;
+    const activateFx = () => setEffectsReady(true);
+    const activateGl = () => setWebglReady(true);
+
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(activateFx, { timeout: 200 });
+      glTimer = window.setTimeout(activateGl, 1400);
+      const sec = sectionRef.current;
+      sec?.addEventListener("pointerenter", activateGl, { once: true, passive: true });
+      return () => {
+        w.cancelIdleCallback?.(id);
+        window.clearTimeout(glTimer);
+        sec?.removeEventListener("pointerenter", activateGl);
+      };
+    }
+    timer = window.setTimeout(activateFx, 90);
+    glTimer = window.setTimeout(activateGl, 1400);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(glTimer);
+    };
+  }, [reducedMotion]);
+
   // Fallback readiness notification when WebGL depth shader isn't mounted (mobile, low-tier, video, reduced-motion)
   useEffect(() => {
     if (useDesktopDepthShader || useProceduralArm) return;
@@ -698,37 +751,31 @@ export function RoboticsHero() {
           }`}
           style={{ willChange: isLight ? "transform" : undefined }}
         >
-          <Image
-            src={desktopPoster}
-            alt="Matte-black 6-axis industrial robotic arm assembling a glowing circuit board inside BUILD CLUB"
-            fill
-            priority
-            sizes={isLight ? "108vw" : "100vw"}
-            className={`bc-hero-grade hidden md:block object-cover ${
-              isLight ? "object-[58%_46%]" : "object-[62%_44%]"
-            } ${
-              useDesktopDolly
-                ? "bc-hero-dolly"
-                : isLight
-                ? "scale-[1.03]"
-                : "scale-[1.04]"
-            }`}
-          />
-
-          <Image
-            src={mobilePoster}
-            alt="Matte-black 6-axis industrial robotic arm assembling a glowing circuit board inside BUILD CLUB"
-            fill
-            priority
-            sizes={isLight ? "108vw" : "100vw"}
-            className={`bc-hero-grade block object-cover object-[52%_100%] md:hidden ${
-              useMobileDolly
-                ? "bc-hero-dolly"
-                : isLight
-                ? "scale-[1.03]"
-                : "scale-[1.04]"
-            }`}
-          />
+          <picture>
+            <source media="(min-width: 768px)" srcSet={desktopImgProps.srcSet} sizes={desktopImgProps.sizes} />
+            <img
+              {...mobileImgProps}
+              alt={posterAlt}
+              loading="eager"
+              fetchPriority="high"
+              decoding="sync"
+              className={`bc-hero-grade object-cover object-[52%_100%] ${
+                isLight ? "md:object-[58%_46%]" : "md:object-[62%_44%]"
+              } ${
+                useMobileDolly
+                  ? "max-md:bc-hero-dolly"
+                  : isLight
+                  ? "max-md:scale-[1.03]"
+                  : "max-md:scale-[1.04]"
+              } ${
+                useDesktopDolly
+                  ? "md:bc-hero-dolly"
+                  : isLight
+                  ? "md:scale-[1.03]"
+                  : "md:scale-[1.04]"
+              }`}
+            />
+          </picture>
 
           {/* Foreground Blurred PCB Depth Layer (Dark theme only) */}
           {!reducedMotion && !isLight && (
@@ -782,7 +829,7 @@ export function RoboticsHero() {
             </video>
           )}
 
-          {(useDesktopDepthShader || useProceduralArm) && (
+          {webglReady && (useDesktopDepthShader || useProceduralArm) && (
             <div className="absolute inset-0 hidden md:block">
               <HeroMediaCanvas
                 mode={useDesktopDepthShader ? "depth" : "procedural"}
@@ -830,7 +877,7 @@ export function RoboticsHero() {
       </div>
 
       {/* LAYER 3: LIGHTWEIGHT WORKSHOP ATMOSPHERE CANVAS */}
-      {!reducedMotion && !useProceduralArm && (
+      {effectsReady && !reducedMotion && !useProceduralArm && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[4]">
           <WorkshopAtmosphereCanvas
             active={activeRun}

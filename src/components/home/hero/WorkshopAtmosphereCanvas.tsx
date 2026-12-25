@@ -201,6 +201,29 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
           { rx: 0.73, ry: 0.70, rate: 2.7, phase: 0.8, color: "255, 148, 82" },
         ];
 
+    const createSoftOrb = (rgb: string) => {
+      const c = document.createElement("canvas");
+      c.width = 64;
+      c.height = 64;
+      const gCtx = c.getContext("2d");
+      if (gCtx) {
+        const g = gCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, `rgba(${rgb}, 1)`);
+        g.addColorStop(0.5, `rgba(${rgb}, 0.4)`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        gCtx.fillStyle = g;
+        gCtx.fillRect(0, 0, 64, 64);
+      }
+      return c;
+    };
+
+    const sprites = {
+      warmLight: createSoftOrb("214, 96, 38"),
+      coolLight: createSoftOrb("74, 70, 64"),
+      warmDark: createSoftOrb("255, 194, 148"),
+      coolDark: createSoftOrb("220, 226, 222"),
+    };
+
     let rafId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
@@ -214,7 +237,11 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
         return;
       }
 
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const rawDt = (now - lastTime) / 1000;
+      if (isMobile && rawDt < 0.028) {
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, rawDt));
       lastTime = now;
       elapsed += dt;
 
@@ -336,7 +363,7 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
       }
       ctx.restore();
 
-      // 4. Drifting dust motes with soft bokeh orbs
+      // 4. Drifting dust motes with pre-baked bokeh orbs (zero per-frame gradient allocations)
       ctx.save();
       ctx.globalCompositeOperation = lightMode ? "source-over" : "screen";
       for (let i = 0; i < dust.length; i++) {
@@ -354,24 +381,17 @@ export const WorkshopAtmosphereCanvas = memo(function WorkshopAtmosphereCanvas({
 
         const isBokeh = d.depth > 0.74;
         const orbRadius = lightMode && isBokeh ? d.radius * 3.1 : d.radius * 2.2;
-        const g = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, orbRadius);
-        if (lightMode) {
-          const lightAlpha = isBokeh ? a * 1.45 : a * 1.55;
-          const rgb = d.warm ? "214, 96, 38" : "74, 70, 64";
-          g.addColorStop(0, `rgba(${rgb}, ${Math.min(0.46, lightAlpha).toFixed(3)})`);
-          g.addColorStop(0.5, `rgba(${rgb}, ${(lightAlpha * 0.38).toFixed(3)})`);
-          g.addColorStop(1, `rgba(${rgb}, 0)`);
-        } else {
-          const rgb = d.warm ? "255, 194, 148" : "220, 226, 222";
-          g.addColorStop(0, `rgba(${rgb}, ${a})`);
-          g.addColorStop(0.5, `rgba(${rgb}, ${a * 0.42})`);
-          g.addColorStop(1, `rgba(${rgb}, 0)`);
-        }
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(drawX, drawY, orbRadius, 0, Math.PI * 2);
-        ctx.fill();
+        const sprite = lightMode
+          ? d.warm
+            ? sprites.warmLight
+            : sprites.coolLight
+          : d.warm
+          ? sprites.warmDark
+          : sprites.coolDark;
+        ctx.globalAlpha = lightMode ? Math.min(0.46, isBokeh ? a * 1.45 : a * 1.55) : a;
+        ctx.drawImage(sprite, drawX - orbRadius, drawY - orbRadius, orbRadius * 2, orbRadius * 2);
       }
+      ctx.globalAlpha = 1;
       ctx.restore();
 
       // 5. Micro welding/solder sparks arcing with gravity & cooling into embers

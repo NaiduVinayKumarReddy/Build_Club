@@ -28,19 +28,19 @@ export default async function TeamPage() {
       <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
         <SiteHeader />
 
-        <main className="flex-1">
+        <main id="main-content" tabIndex={-1} className="flex-1">
           <PageBanner
             eyebrow="OUR TEAM"
             title="Meet Our Team."
-            description="Faculty mentors, student leads, and working group coordinators will be announced shortly."
+            description="Student leads, faculty mentors, and workshop coordinators will be listed here soon."
           />
 
-          <section className="py-[clamp(36px,5vw,64px)]">
+          <section className="py-[clamp(24px,3vw,40px)]">
             <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
               <ComingSoonPanel
-                eyebrow="TEAM & MENTORS COMING SOON"
-                title="Team roster & faculty mentor profiles coming soon."
-                description="We are updating the finalized student lead, faculty mentor, and working group member details. Interested in joining the team?"
+                eyebrow="TEAM COMING SOON"
+                title="Team members & mentors will be shared soon."
+                description="We are updating the list of student leads, mentors, and team members. Want to join us?"
                 ctaHref="/join"
                 ctaLabel="Apply to Join"
                 secondaryHref="/contact"
@@ -67,7 +67,7 @@ export default async function TeamPage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Mobile/Tablet (<1024px) Faculty Coordinators + 3D Scene Experience */}
         <div className="block lg:hidden">
           <div className="border-b border-border bg-surface-secondary px-4 py-6">

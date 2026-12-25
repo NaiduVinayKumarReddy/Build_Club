@@ -18,21 +18,21 @@ export const metadata = {
 export default async function JoinPage() {
   const settings = await getClubSettings();
   const cohortText = /\[Placeholder:/i.test(settings.membership_cohort_label)
-    ? "Current semester cohort intake"
+    ? "Current semester intake"
     : settings.membership_cohort_label;
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
           eyebrow="JOIN US"
           title="Join the BUILD CLUB Workshop."
-          description="Open to students from every branch and year. Curiosity and willingness to build matter more than prior experience."
+          description="Open to students from every branch and year. Being curious and ready to build matters more than past experience."
         />
 
-        <section className="relative overflow-hidden py-[clamp(36px,4.5vw,64px)]">
+        <section className="relative overflow-hidden py-[clamp(24px,3.2vw,42px)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-20">
             <CinematicImage
               src="/images/og-forge-film.webp"
@@ -44,37 +44,36 @@ export default async function JoinPage() {
             <div className="absolute inset-0 bg-gradient-to-b from-background via-background/80 to-background" />
           </div>
 
-          <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
-            <div className="flex flex-col gap-6 lg:col-span-4">
-              <TiltCard className="p-6" maxTilt={3.5}>
+          <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12 lg:gap-8">
+            <div className="flex flex-col gap-5 lg:col-span-4">
+              <TiltCard className="p-5 sm:p-6" maxTilt={3.5}>
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
                   WHO CAN APPLY
                 </span>
                 <h2 className="mt-1 font-display text-xl font-bold text-soft-white">
-                  Open to All Student Builders
+                  Open to All Students
                 </h2>
                 <ul className="mt-3 space-y-2 text-sm text-titanium">
-                  <li>• 1st through 4th year students across all branches</li>
-                  <li>• Builders curious about robotics, IoT, software, or design</li>
-                  <li>• First-time tinkerers ready to learn alongside peer mentors</li>
+                  <li>• 1st through 4th year students from any branch</li>
+                  <li>• Students curious about robotics, electronics, software, or design</li>
+                  <li>• Beginners ready to learn alongside student mentors</li>
                 </ul>
               </TiltCard>
 
-              <TiltCard className="p-6" maxTilt={3.5}>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent">
-                  ACTIVE COHORT
+              <TiltCard className="p-5 sm:p-6" maxTilt={3.5}>
+                <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent-text">
+                  CURRENT BATCH
                 </span>
                 <p className="mt-1 font-display text-xl font-bold text-soft-white">
                   {cohortText}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
-                  Applications are reviewed by student leads weekly. Shortlisted applicants
-                  are invited to an informal bench conversation inside the studio.
+                  Student leads check applications every week and invite selected students for a quick, friendly workshop chat.
                 </p>
               </TiltCard>
             </div>
 
-            <div className="glass-metal hud-corners rounded-lg p-6 sm:p-8 lg:col-span-8">
+            <div className="glass-metal rounded-lg p-5 sm:p-7 lg:col-span-8">
               <div className="mb-6 border-b border-border pb-4">
                 <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
                   JOIN BUILD CLUB

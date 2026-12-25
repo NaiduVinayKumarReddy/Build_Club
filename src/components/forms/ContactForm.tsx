@@ -20,7 +20,7 @@ export function ContactForm() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [sentMode, setSentMode] = useState<"supabase" | "demo" | null>(null);
+  const [sentMode, setSentMode] = useState<"mongodb" | "supabase" | "demo" | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -179,10 +179,10 @@ export function ContactForm() {
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Transmitting...</span>
+            <span>Sending...</span>
           </>
         ) : (
-          <span>TRANSMIT SIGNAL</span>
+          <span>Send Message</span>
         )}
       </Button>
     </form>

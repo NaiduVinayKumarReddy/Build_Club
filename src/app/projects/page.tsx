@@ -22,7 +22,7 @@ export default async function ProjectsPage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
           eyebrow="OUR PROJECTS"
           title="Hardware, Robotics &amp; Software Built on Campus."
@@ -33,7 +33,7 @@ export default async function ProjectsPage() {
           }
         />
 
-        <section className="py-[clamp(36px,4.5vw,64px)]">
+        <section className="py-[clamp(24px,3vw,40px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             {CLUB_SECTIONS_READY.projects ? (
               <ProjectsClient projects={projects} />
@@ -41,11 +41,11 @@ export default async function ProjectsPage() {
               <ComingSoonPanel
                 eyebrow="PROJECTS COMING SOON"
                 title="Student project builds are coming soon."
-                description="Project logs, schematics, and live demo showcases from upcoming cohorts will be updated shortly."
+                description="Photos, build notes, and live demos from upcoming student projects will be posted here soon."
                 ctaHref="/join"
                 ctaLabel="Join to build"
                 secondaryHref="/about"
-                secondaryLabel="Our Charter"
+                secondaryLabel="What Guides Us"
               />
             )}
           </div>

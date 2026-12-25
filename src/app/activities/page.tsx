@@ -24,7 +24,7 @@ export default async function ActivitiesPage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
           eyebrow="OUR WORKSHOP"
           title="Workshop Activities"
@@ -35,15 +35,15 @@ export default async function ActivitiesPage() {
           }
         />
 
-        <section className="py-10 lg:py-12">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <section className="py-[clamp(24px,3vw,40px)]">
+          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
             {CLUB_SECTIONS_READY.activities ? (
               <ActivitiesClient projects={projects} events={events} />
             ) : (
               <ComingSoonPanel
                 eyebrow="ACTIVITIES COMING SOON"
-                title="Club activities & learning tracks are coming soon."
-                description="We are finalizing our hardware workshops, robotics sprints, and open lab schedule with student leads and faculty mentors."
+                title="Workshop activities are coming soon."
+                description="We are planning hardware workshops, robotics sessions, and open lab hours with our student team."
                 ctaHref="/join"
                 ctaLabel="Join Build Club"
                 secondaryHref="/about"

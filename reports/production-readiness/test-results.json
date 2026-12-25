@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-25T13:36:30+05:30",
+  "verdict": "CONDITIONALLY READY",
+  "build": {
+    "typecheck": "passed",
+    "eslint": "passed",
+    "nextBuild": "passed",
+    "npmAuditVulnerabilities": 0
+  },
+  "suites": {
+    "vitestUnit": { "total": 8, "passed": 8, "failed": 0, "skipped": 0 },
+    "vitestApiDb": { "total": 5, "passed": 5, "failed": 0, "skipped": 0 },
+    "playwrightE2E": { "total": 5, "passed": 5, "failed": 0, "skipped": 0 },
+    "liveGoogleOAuthConsentScreen": { "total": 1, "passed": 0, "failed": 0, "blocked": 1 }
+  },
+  "axeCore": {
+    "scans": 12,
+    "violations": 0
+  },
+  "lighthouse": {
+    "desktop": {
+      "performance": 99,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "fcp": "0.3 s",
+      "lcp": "0.9 s",
+      "tbt": "0 ms",
+      "cls": "0.011",
+      "si": "1.2 s",
+      "ttfb": "10 ms"
+    },
+    "mobile": {
+      "performance": 86,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "fcp": "1.2 s",
+      "lcp": "4.2 s",
+      "tbt": "40 ms",
+      "cls": "0",
+      "si": "2.5 s",
+      "ttfb": "10 ms"
+    }
+  }
+}

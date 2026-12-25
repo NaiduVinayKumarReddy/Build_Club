@@ -144,7 +144,7 @@ export function BuildCycleTimeline() {
                   "glass-metal group relative flex w-full shrink-0 flex-col justify-between overflow-hidden rounded-xl border transition-all duration-300 lg:w-[330px]",
                   lit
                     ? "border-accent/65 shadow-[0_18px_40px_-14px_rgba(224,101,47,0.28)]"
-                    : "border-border opacity-70"
+                    : "border-border"
                 )}
               >
                 <div className="relative h-44 overflow-hidden">

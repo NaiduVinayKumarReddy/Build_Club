@@ -20,8 +20,8 @@ export interface ComingSoonPanelProps {
  */
 export function ComingSoonPanel({
   eyebrow = "COMING SOON",
-  title = "Details will be updated shortly.",
-  description = "We are finalizing verified club details with our organizers and mentors. Check back soon or reach out to join the upcoming cohort.",
+  title = "Details will be shared soon.",
+  description = "Our student team is updating this page with real details. Check back soon or apply to join the club.",
   ctaHref,
   ctaLabel,
   secondaryHref,
@@ -65,11 +65,11 @@ export function ComingSoonPanel({
   return (
     <div
       className={cn(
-        "glass-metal hud-corners relative overflow-hidden rounded-lg p-6 sm:p-10",
+        "glass-metal relative overflow-hidden rounded-lg p-5 sm:p-7",
         className
       )}
     >
-      <div className="flex max-w-2xl flex-col gap-3.5">
+      <div className="flex max-w-2xl flex-col gap-3">
         <div className="inline-flex w-fit items-center gap-2 rounded border border-border-strong bg-surface-secondary px-3 py-1 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
           <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{eyebrow}</span>

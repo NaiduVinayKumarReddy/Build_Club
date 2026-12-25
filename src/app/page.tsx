@@ -132,7 +132,7 @@ export default async function HomePage() {
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* ROBOTICS + IoT HERO */}
         <RoboticsHero />
 
@@ -185,31 +185,31 @@ export default async function HomePage() {
           {hasPendingSections && (
             <section
               data-section-id="building-toward"
-              className="relative z-10 border-b border-border bg-obsidian py-[clamp(40px,8vw,72px)]"
+              className="relative z-10 border-b border-border bg-obsidian py-[clamp(24px,3.6vw,44px)]"
             >
               <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
               <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-                <TiltCard className="p-6 sm:p-10">
-                  <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
-                    <div className="flex flex-col gap-3 lg:col-span-8">
+                <TiltCard className="p-5 sm:p-7">
+                  <div className="grid grid-cols-1 items-end gap-5 lg:grid-cols-12">
+                    <div className="flex flex-col gap-2.5 lg:col-span-8">
                       <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-                        NEXT COHORT
+                        OPEN TO ALL STUDENTS
                       </span>
-                      <h2 className="font-display text-[clamp(28px,4vw,52px)] font-bold leading-[1.05] tracking-tight text-soft-white [text-wrap:balance]">
-                        What we&apos;re building toward
+                      <h2 className="font-display text-[clamp(26px,3.6vw,46px)] font-bold leading-[1.06] tracking-tight text-soft-white [text-wrap:balance]">
+                        What we build together
                       </h2>
-                      <p className="max-w-2xl text-[clamp(15px,1.15vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
+                      <p className="max-w-2xl text-[clamp(15px,1.1vw,17px)] leading-relaxed text-titanium [text-wrap:pretty]">
                         Build Club brings Vishnu Institute of Technology students from every branch
-                        together to turn curiosity into working hardware, software, robotics, and
-                        creative technology builds.
+                        together to turn curiosity into real hardware, software, robotics, and tech
+                        projects.
                       </p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         {[
-                          "Hardware & Robotics",
-                          "IoT & Embedded Systems",
-                          "Software & AI Systems",
-                          "Industrial & UI Design",
-                          "Creative Technology",
+                          "Robots & Hardware",
+                          "Sensors & Electronics",
+                          "Software & AI",
+                          "3D & Product Design",
+                          "Hands-On Tech",
                         ].map((track) => (
                           <span
                             key={track}
@@ -622,7 +622,7 @@ export default async function HomePage() {
           {/* WORKSHOP, FACULTY, TEAM, GALLERY & ANNOUNCEMENTS PREVIEW */}
           <section
             data-section-id="workshop"
-            className="relative z-10 border-b border-border bg-surface-secondary/60 py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
+            className="relative z-10 border-b border-border bg-surface-secondary/60 py-[clamp(24px,3.6vw,44px)]"
           >
             <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
             <CircuitDividerSvg />

@@ -344,9 +344,13 @@ function DepthRackFocusPlane({
       1 - Math.exp(-lerpSpeed * dt)
     );
 
+    if (meshRef.current) {
+      meshRef.current.scale.set(state.viewport.width, state.viewport.height, 1);
+    }
+
     const scale = mat.uniforms.uScale.value as THREE.Vector2;
     const imgAspect = 16 / 9;
-    const viewAspect = viewport.width / Math.max(0.01, viewport.height);
+    const viewAspect = state.viewport.width / Math.max(0.01, state.viewport.height);
     if (viewAspect > imgAspect) {
       scale.set(1, imgAspect / viewAspect);
     } else {

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import gsap from "gsap";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, LogOut, User, X } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -42,6 +43,7 @@ export function SiteHeader() {
     dockedTick,
     setScrollLocked,
   } = useCinematic();
+  const { user, loggingOut, logout } = useAuth();
   const { resolvedTheme } = useTheme();
   const visiblePrimaryNav = getVisiblePrimaryNav();
   const visibleUtilityNav = getVisibleUtilityNav();
@@ -466,26 +468,47 @@ export function SiteHeader() {
                 />
               </Link>
 
-              <Magnetic strength={0.25} className="hidden lg:block">
-                <Link
-                  href="/join"
-                  onMouseEnter={handleJoinHover}
-                  onMouseLeave={() => setCursorMode("default")}
-                  className="anamorphic-btn relative inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_8px_22px_-6px_rgba(224,101,47,0.42)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_8px_22px_-6px_rgba(224,101,47,0.6)]"
-                >
+              {user ? (
+                <div className="hidden items-center gap-2 lg:flex">
                   <span
-                    ref={ctaSparkRef}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1 rounded-md opacity-0"
-                    style={{
-                      background:
-                        "radial-gradient(circle, rgba(255,216,190,0.65) 0%, rgba(255,138,76,0.2) 55%, transparent 75%)",
-                    }}
-                  />
-                  <span className="relative z-10">Join Us</span>
-                  <ArrowUpRight className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </Magnetic>
+                    title={user.email}
+                    className="inline-flex max-w-[160px] items-center gap-1.5 rounded border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-xs font-semibold text-text-primary"
+                  >
+                    <User className="h-3.5 w-3.5 shrink-0 text-accent-text" aria-hidden="true" />
+                    <span className="truncate">{user.name}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    disabled={loggingOut}
+                    className="inline-flex items-center gap-1.5 rounded border border-border-strong bg-surface-secondary px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-text-primary transition-colors hover:border-accent hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary disabled:opacity-60"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{loggingOut ? "..." : "Logout"}</span>
+                  </button>
+                </div>
+              ) : (
+                <Magnetic strength={0.25} className="hidden lg:block">
+                  <Link
+                    href="/login"
+                    onMouseEnter={handleJoinHover}
+                    onMouseLeave={() => setCursorMode("default")}
+                    className="anamorphic-btn relative inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_8px_22px_-6px_rgba(224,101,47,0.42)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_8px_22px_-6px_rgba(224,101,47,0.6)]"
+                  >
+                    <span
+                      ref={ctaSparkRef}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-1 rounded-md opacity-0"
+                      style={{
+                        background:
+                          "radial-gradient(circle, rgba(255,216,190,0.65) 0%, rgba(255,138,76,0.2) 55%, transparent 75%)",
+                      }}
+                    />
+                    <span className="relative z-10">Login</span>
+                    <ArrowUpRight className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </Magnetic>
+              )}
 
               {/* Mobile Menu Trigger (< 1024px) */}
               <button
@@ -662,16 +685,44 @@ export function SiteHeader() {
               </ul>
             </nav>
 
-            {/* Bottom Pinned Copper JOIN US CTA */}
+            {/* Bottom Pinned Auth Action (Login or Signed-in User + Logout) */}
             <div className="shrink-0 border-t border-border pt-4">
-              <Link
-                href="/join"
-                onClick={() => setDrawerOpen(false)}
-                className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded bg-accent py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_12px_28px_-8px_rgba(224,101,47,0.45)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_12px_28px_-8px_rgba(224,101,47,0.55)]"
-              >
-                <span>Join Us</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              {user ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-2.5 rounded border border-border-strong bg-surface px-3.5 py-2.5">
+                    <User className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="truncate font-sans text-sm font-semibold text-text-primary">
+                        {user.name}
+                      </p>
+                      <p className="truncate font-mono text-[11px] text-text-secondary">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await logout();
+                      setDrawerOpen(false);
+                    }}
+                    disabled={loggingOut}
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded border border-border-strong bg-surface-secondary py-3 font-mono text-sm font-bold uppercase tracking-[0.12em] text-text-primary transition-colors hover:border-accent hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary disabled:opacity-60"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span>{loggingOut ? "Logging out..." : "Logout"}</span>
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setDrawerOpen(false)}
+                  className="anamorphic-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded bg-accent py-3.5 font-mono text-sm font-bold uppercase tracking-[0.12em] text-on-accent shadow-[0_12px_28px_-8px_rgba(224,101,47,0.45)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary dark:shadow-[0_12px_28px_-8px_rgba(224,101,47,0.55)]"
+                >
+                  <span>Login</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </motion.div>
         )}

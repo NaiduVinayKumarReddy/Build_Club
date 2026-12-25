@@ -6,6 +6,7 @@ import {
   Manrope,
 } from "next/font/google";
 import "@/styles/globals.css";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { CinematicProvider } from "@/components/cinematic/CinematicProvider";
 import { DeferredCinematicSystems } from "@/components/cinematic/DeferredEffects";
@@ -107,16 +108,18 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-background text-text-primary font-sans antialiased">
-        <ThemeProvider>
-          <CinematicProvider>
-            <Preloader />
-            <DeferredCinematicSystems />
-            <FilmOverlay />
-            <div id="bc-page-shell" className="relative z-10">
-              <PageTransition>{children}</PageTransition>
-            </div>
-          </CinematicProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <CinematicProvider>
+              <Preloader />
+              <DeferredCinematicSystems />
+              <FilmOverlay />
+              <div id="bc-page-shell" className="relative z-10">
+                <PageTransition>{children}</PageTransition>
+              </div>
+            </CinematicProvider>
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

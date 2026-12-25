@@ -309,9 +309,10 @@ function DepthRackFocusPlane({
     const targetFocus = 0.15 + rackEase * 0.63 + Math.sin(t * 0.65) * 0.035;
     mat.uniforms.uFocusDist.value = targetFocus;
 
-    // Subtle blur breath (stronger during initial rack pull, settled crisp focus afterwards)
+    // Keep Light theme razor sharp; Dark theme retains subtle rack-focus breath
     const introBlurBoost = (1 - rackEase) * 1.45;
-    mat.uniforms.uBlurAmount.value = allowBlurRef.current ? 0.42 + introBlurBoost : 0;
+    mat.uniforms.uBlurAmount.value =
+      allowBlurRef.current && !isLightRef.current ? 0.42 + introBlurBoost : 0;
 
     // Slow ping-pong dolly-in (1.08 -> 1.14 over 20s)
     const dollyWave = 0.5 - 0.5 * Math.cos((t / 20.0) * Math.PI * 2.0);

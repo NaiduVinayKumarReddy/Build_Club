@@ -730,27 +730,18 @@ export function RoboticsHero() {
             }`}
           />
 
-          {/* Foreground Blurred PCB Depth Layer */}
-          {!reducedMotion && (
+          {/* Foreground Blurred PCB Depth Layer (Dark theme only) */}
+          {!reducedMotion && !isLight && (
             <div
               ref={depthLayerRef}
               className="pointer-events-none absolute inset-0"
-              style={{ willChange: isLight ? "transform" : undefined }}
             >
               <Image
-                src={
-                  isLight
-                    ? "/images/light/workshop/pcb-foreground-blur.webp"
-                    : "/images/workshop/pcb-foreground-blur.webp"
-                }
+                src="/images/workshop/pcb-foreground-blur.webp"
                 alt=""
                 fill
-                sizes={isLight ? "108vw" : "100vw"}
-                className={`bc-hero-fg-pcb pointer-events-none object-cover object-bottom ${
-                  isLight
-                    ? "opacity-15 mix-blend-multiply"
-                    : "opacity-45 mix-blend-screen"
-                }`}
+                sizes="100vw"
+                className="bc-hero-fg-pcb pointer-events-none object-cover object-bottom opacity-45 mix-blend-screen"
               />
             </div>
           )}
@@ -801,7 +792,7 @@ export function RoboticsHero() {
                 active={activeRun}
                 dprMax={tierProfile.dprMax}
                 allowPostprocessing={tierProfile.allowPostprocessing}
-                allowDepthBlur={tierProfile.allowDepthBlur}
+                allowDepthBlur={tierProfile.allowDepthBlur && !isLight}
                 allowChromaticAberration={tierProfile.allowChromaticAberration}
                 particleScale={tierProfile.particleScale}
                 pointerRef={pointerRef}

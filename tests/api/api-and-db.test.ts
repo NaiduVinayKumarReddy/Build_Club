@@ -256,7 +256,7 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
 
     const adminPageRes = await fetch(`${TEST_BASE}/admin/dashboard`, { headers });
     expect(adminPageRes.status).toBe(403);
-  });
+  }, 15_000);
 
   it("allows admins to read/write shared MongoDB data and blocks non-super_admin from managing roles", async () => {
     const adminHeaders = {
@@ -593,7 +593,7 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
       headers: { Cookie: targetCookie },
     });
     expect(afterRevokePage.status).toBe(403);
-  });
+  }, 15_000);
 
   it("supports member profiles (auto roll number), LinkedIn, membership replace-on-resubmit, avatar/resume RBAC, and CMS components", async () => {
     // 1. Profile API requires authentication

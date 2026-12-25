@@ -735,7 +735,7 @@ export function RoboticsHero() {
       ref={sectionRef}
       data-hero-root="true"
       aria-label="BUILD CLUB Workshop Hero"
-      className="bc-hero relative flex h-[calc(100svh-64px)] min-h-[540px] items-stretch overflow-hidden bg-background pt-4 pb-[max(16px,env(safe-area-inset-bottom,16px))] dark:bg-[#07090B] md:h-auto md:min-h-[calc(100svh-72px)] md:items-center md:py-[clamp(36px,5vh,64px)]"
+      className="bc-hero relative flex h-auto min-h-[580px] items-start overflow-hidden bg-background pt-5 pb-44 sm:pb-52 dark:h-[calc(100svh-64px)] dark:min-h-[540px] dark:items-stretch dark:bg-[#07090B] dark:pt-4 dark:pb-[max(16px,env(safe-area-inset-bottom,16px))] md:h-auto md:min-h-[calc(100svh-72px)] md:items-center md:py-[clamp(36px,5vh,64px)] dark:md:h-auto dark:md:min-h-[calc(100svh-72px)] dark:md:items-center dark:md:py-[clamp(36px,5vh,64px)]"
     >
       {/* LAYER 1: MEDIA FRAME */}
       <div
@@ -900,7 +900,7 @@ export function RoboticsHero() {
       {/* LAYER 5: CONTENT */}
       <div
         ref={contentWrapRef}
-        className="relative z-20 mx-auto flex w-full max-w-[1480px] flex-col justify-between px-[clamp(16px,4vw,48px)] dark:max-w-[1360px] md:block md:pl-[clamp(16px,2vw,28px)] dark:md:pl-[clamp(16px,4vw,48px)]"
+        className="relative z-20 mx-auto flex w-full max-w-[1480px] flex-col justify-start gap-5 px-4 dark:max-w-[1360px] dark:justify-between dark:gap-0 dark:px-[clamp(16px,4vw,48px)] md:block md:pl-[clamp(16px,2vw,28px)] md:pr-[clamp(16px,4vw,48px)] dark:md:pl-[clamp(16px,4vw,48px)]"
       >
         <div className="flex max-w-xl flex-col items-start md:contents">
           <div>
@@ -924,11 +924,11 @@ export function RoboticsHero() {
               </span>
             </h1>
 
-            <p className="mt-2 font-display text-[1.28rem] leading-[1.2] font-semibold tracking-tight text-text-primary/90 dark:text-[#F3F1EA]/95 sm:text-2xl md:mt-3.5">
+            <p className="mt-2.5 font-display text-[1.32rem] leading-[1.2] font-semibold tracking-tight text-text-primary/95 dark:mt-2 dark:text-[1.28rem] dark:text-[#F3F1EA]/95 sm:text-2xl md:mt-3.5">
               Ideas don&apos;t build themselves. We do.
             </p>
 
-            <p className="mt-2 max-w-lg text-[1.03rem] leading-[1.6] text-text-secondary dark:text-[#B7C0BA] [text-wrap:pretty] md:mt-2.5 md:text-[clamp(15px,1.1vw,18px)] dark:md:text-[clamp(15px,1.15vw,17px)]">
+            <p className="mt-2 max-w-[24rem] text-[1.02rem] leading-[1.55] text-text-secondary dark:max-w-lg dark:text-[1.03rem] dark:leading-[1.6] dark:text-[#B7C0BA] [text-wrap:pretty] md:mt-2.5 md:max-w-lg md:text-[clamp(15px,1.1vw,18px)] dark:md:text-[clamp(15px,1.15vw,17px)]">
               A community of curious minds, creative thinkers and ambitious builders turning
               imagination into working hardware, software and experimental technology.
             </p>
@@ -937,7 +937,7 @@ export function RoboticsHero() {
 
         <div
           ref={ctasRef}
-          className="mt-3 grid w-full max-w-xl grid-cols-[1.12fr_1fr] items-stretch gap-2.5 sm:mt-6 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3"
+          className="mt-1 grid w-full max-w-md grid-cols-[1.12fr_1fr] items-stretch gap-2.5 dark:mt-3 dark:max-w-xl sm:mt-6 sm:flex sm:w-auto sm:max-w-none sm:flex-wrap sm:items-center sm:gap-3"
         >
           <HeroMagnetic disabled={reducedMotion || isLow} className="min-w-0 sm:flex-none">
             <Link

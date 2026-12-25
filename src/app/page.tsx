@@ -196,7 +196,7 @@ export default async function HomePage() {
           {hasPendingSections && sections.join_banner && (
             <section
               data-section-id="building-toward"
-              className="relative z-10 border-b border-border bg-obsidian py-[clamp(24px,3.6vw,44px)]"
+              className="relative z-10 border-b border-border bg-obsidian py-[clamp(20px,4vw,38px)]"
             >
               <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
               <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
@@ -250,7 +250,7 @@ export default async function HomePage() {
           {sections.activities && sections.disciplines && (
             <section
               data-section-id="disciplines"
-            className="relative z-10 border-b border-border bg-obsidian py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
+            className="relative z-10 border-b border-border bg-obsidian py-[clamp(28px,6vw,52px)] lg:py-[clamp(44px,5.5vw,68px)]"
           >
             <div
               aria-hidden="true"
@@ -299,7 +299,7 @@ export default async function HomePage() {
                         data-home-card
                         className={idx % 2 === 1 ? "lg:translate-y-4" : undefined}
                       >
-                        <TiltCard className="group relative flex h-full min-h-[250px] flex-col justify-between p-5 sm:min-h-[280px] sm:p-6">
+                        <TiltCard className="group relative flex h-full min-h-[215px] flex-col justify-between p-4 sm:min-h-[265px] sm:p-6">
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -352,7 +352,7 @@ export default async function HomePage() {
           {sections.projects && flagshipProject && (
             <section
               data-section-id="projects"
-            className="relative z-10 border-b border-border bg-surface-secondary/75 py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
+            className="relative z-10 border-b border-border bg-surface-secondary/75 py-[clamp(28px,6vw,52px)] lg:py-[clamp(44px,5.5vw,68px)]"
           >
             <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
             <CircuitDividerSvg />
@@ -492,7 +492,7 @@ export default async function HomePage() {
           {sections.events && featuredEvent && (
             <section
               data-section-id="events"
-            className="relative z-10 border-b border-border bg-obsidian py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
+            className="relative z-10 border-b border-border bg-obsidian py-[clamp(28px,6vw,52px)] lg:py-[clamp(44px,5.5vw,68px)]"
           >
             <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
             <CircuitDividerSvg />
@@ -551,7 +551,7 @@ export default async function HomePage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-col justify-between gap-5 p-5 sm:p-10 lg:col-span-6">
+                      <div className="flex flex-col justify-between gap-4 p-4 sm:gap-5 sm:p-8 lg:col-span-6">
                         <div className="flex flex-col gap-3.5">
                           <span className="font-mono text-xs text-titanium">
                             {featuredEvent.category.toUpperCase()}

@@ -176,7 +176,7 @@ export function SiteFooter() {
           </p>
         </Reveal>
 
-        <div className="grid grid-cols-2 gap-8 md:contents">
+        <div className="grid grid-cols-2 gap-6 md:contents">
           <Reveal delay={0.08} className="flex flex-col gap-2.5 pb-1 md:col-span-2">
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary">
               Workshop
@@ -267,7 +267,7 @@ export function SiteFooter() {
       </div>
 
       {/* Bottom Legal & Copyright Strip */}
-      <div className="relative border-t border-border bg-surface-secondary/95 py-5 pb-[calc(22px+env(safe-area-inset-bottom,0px))] transition-colors duration-300">
+      <div className="relative border-t border-border bg-surface-secondary/95 py-4 pb-[calc(18px+env(safe-area-inset-bottom,0px))] transition-colors duration-300">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,48px)] font-mono text-xs text-text-secondary">
           <span>© 2026 BUILD CLUB · Vishnu Institute of Technology</span>
           <span>Bhimavaram, Andhra Pradesh</span>

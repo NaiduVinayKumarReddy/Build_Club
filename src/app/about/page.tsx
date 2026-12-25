@@ -8,6 +8,11 @@ import { BuildCycleTimeline } from "@/components/about/BuildCycleTimeline";
 import { ImageMaskReveal, Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
+import { getVisibleCmsComponents } from "@/lib/data/repository";
+
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "About & Philosophy",
   description:
@@ -53,7 +58,9 @@ const CULTURE_PILLARS = [
   },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const cmsComponents = await getVisibleCmsComponents("about");
+
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
@@ -64,6 +71,8 @@ export default function AboutPage() {
           title="An engineering workshop built by students who learn by making."
           description="BUILD CLUB is a student-run engineering community where ideas turn into working hardware and software."
         />
+
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
 
         {/* Editorial Storytelling Split */}
         <section className="cv-auto relative border-b border-border py-[clamp(26px,3.6vw,46px)]">
@@ -201,6 +210,9 @@ export default function AboutPage() {
             </div>
           </Reveal>
         </section>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

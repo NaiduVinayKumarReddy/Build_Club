@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+export const eventCustomFieldSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[a-zA-Z0-9_-]+$/, "Field ID must be alphanumeric with hyphens or underscores."),
+  label: z.string().trim().min(1, "Field label is required.").max(120),
+  type: z.enum(["text", "textarea", "select", "checkbox", "number", "url"]),
+  required: z.boolean().default(false),
+  placeholder: z.string().trim().max(160).optional().default(""),
+  options: z.array(z.string().trim().min(1).max(80)).max(30).optional().default([]),
+});
+
 export const eventRegistrationSchema = z.object({
   event_id: z.string().min(1, "Event selection is required."),
   full_name: z
@@ -23,10 +37,9 @@ export const eventRegistrationSchema = z.object({
     .trim()
     .min(2, "Select or enter your branch.")
     .max(40, "Branch name is too long."),
-  year_of_study: z
-    .enum(["1st Year", "2nd Year", "3rd Year", "4th Year"], {
-      message: "Select your current year of study.",
-    }),
+  year_of_study: z.enum(["1st Year", "2nd Year", "3rd Year", "4th Year"], {
+    message: "Select your current year of study.",
+  }),
   phone: z
     .string()
     .trim()
@@ -45,6 +58,10 @@ export const eventRegistrationSchema = z.object({
     .max(500, "Notes must be under 500 characters.")
     .optional()
     .or(z.literal("")),
+  custom_responses: z
+    .record(z.string(), z.union([z.string().max(1000), z.boolean()]))
+    .optional()
+    .default({}),
 });
 
 export const membershipApplicationSchema = z.object({
@@ -99,6 +116,46 @@ export const contactMessageSchema = z.object({
     .max(2000),
 });
 
+export const profileUpdateSchema = z.object({
+  nickname: z
+    .string()
+    .trim()
+    .min(2, "Nickname/alias must be at least 2 characters.")
+    .max(32, "Nickname/alias must be 32 characters or fewer.")
+    .optional()
+    .or(z.literal("")),
+  linkedinUrl: z
+    .string()
+    .trim()
+    .max(220)
+    .refine(
+      (v) =>
+        !v ||
+        /^https:\/\/(www\.)?linkedin\.com\/(in|pub|company)\/[A-Za-z0-9_%\-./]+\/?$/i.test(v),
+      {
+        message: "Enter a valid https://linkedin.com/in/... profile URL.",
+      }
+    )
+    .optional()
+    .or(z.literal("")),
+  bio: z.string().trim().max(400, "Bio must be under 400 characters.").optional().or(z.literal("")),
+  rollNumber: z
+    .string()
+    .trim()
+    .max(24)
+    .refine((v) => !v || /^[A-Za-z0-9-]{4,24}$/.test(v), {
+      message: "Roll number must be 4-24 letters, numbers, or hyphens.",
+    })
+    .optional()
+    .or(z.literal("")),
+  branch: z.string().trim().max(40).optional().or(z.literal("")),
+  yearOfStudy: z
+    .enum(["", "1st Year", "2nd Year", "3rd Year", "4th Year"])
+    .optional()
+    .default(""),
+  useGooglePicture: z.boolean().optional(),
+});
+
 export const adminEventSchema = z.object({
   title: z.string().trim().min(3).max(140),
   slug: z
@@ -113,10 +170,24 @@ export const adminEventSchema = z.object({
   status: z.enum(["upcoming", "ongoing", "past"]),
   registration_status: z.enum(["open", "closing_soon", "full", "closed"]),
   event_date_label: z.string().trim().min(2).max(100),
+  starts_at: z.string().trim().nullable().optional().default(null),
+  ends_at: z.string().trim().nullable().optional().default(null),
   venue: z.string().trim().min(2).max(120),
   eligibility: z.string().trim().min(2).max(140),
   capacity: z.coerce.number().int().min(1).max(2000),
   cover_image: z.string().trim().min(1),
+  schedule: z
+    .array(
+      z.object({
+        time: z.string().trim().min(1).max(60),
+        title: z.string().trim().min(1).max(120),
+        detail: z.string().trim().max(300).default(""),
+      })
+    )
+    .optional()
+    .default([]),
+  requirements: z.array(z.string().trim().min(1).max(200)).optional().default([]),
+  custom_fields: z.array(eventCustomFieldSchema).max(25).optional().default([]),
   featured: z.boolean().default(false),
   is_published: z.boolean().default(true),
 });
@@ -190,6 +261,61 @@ export const adminAnnouncementSchema = z.object({
   is_published: z.boolean().default(true),
 });
 
+export const adminComponentSchema = z.object({
+  name: z.string().trim().min(2, "Component name is required.").max(100),
+  component_type: z.enum([
+    "banner",
+    "callout_cta",
+    "feature_grid",
+    "rich_text",
+    "media_split",
+    "faq_list",
+    "stats_strip",
+  ]),
+  target_page: z.enum([
+    "home",
+    "about",
+    "events",
+    "projects",
+    "team",
+    "gallery",
+    "activities",
+    "announcements",
+    "join",
+    "contact",
+  ]),
+  target_slot: z.enum(["top", "middle", "bottom"]),
+  display_order: z.coerce.number().int().min(0).max(999).default(1),
+  is_visible: z.boolean().default(true),
+  eyebrow: z.string().trim().max(80).default(""),
+  title: z.string().trim().min(2, "Heading is required.").max(160),
+  subtitle: z.string().trim().max(320).default(""),
+  body: z.string().trim().max(5000).default(""),
+  image_url: z.string().trim().max(300).optional().nullable().default(null),
+  cta_label: z.string().trim().max(60).optional().nullable().default(null),
+  cta_href: z
+    .string()
+    .trim()
+    .max(240)
+    .refine((v) => !v || /^(\/(?!\/)|https?:\/\/)/i.test(v), {
+      message: "CTA link must start with / or https://",
+    })
+    .optional()
+    .nullable()
+    .default(null),
+  items: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(120),
+        detail: z.string().trim().max(400).default(""),
+        badge: z.string().trim().max(40).optional().default(""),
+      })
+    )
+    .max(20)
+    .optional()
+    .default([]),
+});
+
 export const adminRoleCreateSchema = z.object({
   email: z
     .string()
@@ -220,7 +346,31 @@ export const adminSettingsUpdateSchema = z.object({
   contact_email: z.string().trim().max(140).optional(),
   membership_open: z.boolean().optional(),
   membership_cohort_label: z.string().trim().min(2).max(140).optional(),
+  sections: z
+    .object({
+      hero: z.boolean().optional(),
+      marquee: z.boolean().optional(),
+      disciplines: z.boolean().optional(),
+      workshop_showcase: z.boolean().optional(),
+      activities: z.boolean().optional(),
+      events: z.boolean().optional(),
+      projects: z.boolean().optional(),
+      team: z.boolean().optional(),
+      mentors: z.boolean().optional(),
+      gallery: z.boolean().optional(),
+      announcements: z.boolean().optional(),
+      blog: z.boolean().optional(),
+      join_banner: z.boolean().optional(),
+    })
+    .optional(),
 });
+
+export const adminMemberUpdateSchema = z
+  .object({
+    isActive: z.boolean().optional(),
+    nickname: z.string().trim().max(32).nullable().optional(),
+  })
+  .strict();
 
 export const adminRegistrationUpdateSchema = z.object({
   status: z.enum(["pending", "confirmed", "waitlisted", "cancelled"]),

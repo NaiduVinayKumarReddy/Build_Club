@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
+import { getCmsComponentsCollection, getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
+import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import type {
   AdminUserRecord,
   Announcement,
@@ -7,16 +8,36 @@ import type {
   ClubEvent,
   ClubProject,
   ClubSettings,
+  CmsComponentBlock,
+  CmsTargetPage,
   ContactMessage,
   EventRegistration,
   GalleryItem,
+  MemberProfileRecord,
   MembershipApplication,
+  SiteSectionVisibility,
   TeamMember,
 } from "@/lib/types/domain";
 
 export type RepoResult<T> =
   | { ok: true; data: T; mode: "mongodb" }
   | { ok: false; error: string; code?: "DUPLICATE" | "CLOSED" | "NOT_FOUND" | "CONFIG" | "UNKNOWN" };
+
+export const DEFAULT_SECTION_VISIBILITY: SiteSectionVisibility = {
+  hero: true,
+  marquee: true,
+  disciplines: true,
+  workshop_showcase: true,
+  activities: CLUB_SECTIONS_READY.activities,
+  events: CLUB_SECTIONS_READY.events,
+  projects: CLUB_SECTIONS_READY.projects,
+  team: CLUB_SECTIONS_READY.team,
+  mentors: CLUB_SECTIONS_READY.mentors,
+  gallery: CLUB_SECTIONS_READY.gallery,
+  announcements: CLUB_SECTIONS_READY.announcements,
+  blog: false,
+  join_banner: true,
+};
 
 const DEFAULT_SETTINGS: ClubSettings = {
   club_name: "BUILD CLUB",
@@ -27,7 +48,17 @@ const DEFAULT_SETTINGS: ClubSettings = {
   membership_open: true,
   membership_cohort_label: "Current semester intake",
   demo_mode_banner: false,
+  sections: DEFAULT_SECTION_VISIBILITY,
 };
+
+export function resolveSectionVisibility(
+  settings?: ClubSettings | null
+): SiteSectionVisibility {
+  return {
+    ...DEFAULT_SECTION_VISIBILITY,
+    ...(settings?.sections ?? {}),
+  };
+}
 
 function stripMongoId<T>(doc: T & { _id?: unknown }): T {
   const rest = { ...doc } as Record<string, unknown>;
@@ -57,9 +88,29 @@ export async function getClubSettings(): Promise<ClubSettings> {
       membership_cohort_label:
         doc.membership_cohort_label || DEFAULT_SETTINGS.membership_cohort_label,
       demo_mode_banner: false,
+      sections: {
+        ...DEFAULT_SECTION_VISIBILITY,
+        ...(doc.sections ?? {}),
+      },
     };
   } catch {
     return DEFAULT_SETTINGS;
+  }
+}
+
+export async function getVisibleCmsComponents(
+  targetPage: CmsTargetPage
+): Promise<CmsComponentBlock[]> {
+  if (!isMongoConfigured()) return [];
+  try {
+    const col = await getCmsComponentsCollection();
+    const docs = await col
+      .find({ target_page: targetPage, is_visible: true })
+      .sort({ display_order: 1, created_at: 1 })
+      .toArray();
+    return docs.map((d) => stripMongoId(d));
+  } catch {
+    return [];
   }
 }
 
@@ -196,6 +247,8 @@ export async function getPublishedAnnouncements(): Promise<Announcement[]> {
 
 export async function createEventRegistration(input: {
   event_id: string;
+  user_id?: string | null;
+  nickname?: string | null;
   full_name: string;
   email: string;
   roll_number: string;
@@ -204,6 +257,7 @@ export async function createEventRegistration(input: {
   phone?: string;
   team_name?: string;
   notes?: string;
+  custom_responses?: Record<string, string | boolean>;
 }): Promise<RepoResult<EventRegistration>> {
   if (!isMongoConfigured()) {
     return {
@@ -226,6 +280,60 @@ export async function createEventRegistration(input: {
     if (ev.registration_status === "full" || ev.registration_status === "closed") {
       return { ok: false, error: "Registration for this event is closed.", code: "CLOSED" };
     }
+
+    // Validate custom fields defined by the event in CMS
+    const cleanedResponses: Record<string, string | boolean> = {};
+    const customFields = Array.isArray(ev.custom_fields) ? ev.custom_fields : [];
+    const incoming = input.custom_responses ?? {};
+    for (const field of customFields) {
+      const rawVal = incoming[field.id];
+      if (field.type === "checkbox") {
+        const checked = Boolean(rawVal === true || rawVal === "true");
+        if (field.required && !checked) {
+          return {
+            ok: false,
+            error: `Please confirm required field: ${field.label}.`,
+            code: "UNKNOWN",
+          };
+        }
+        cleanedResponses[field.id] = checked;
+        continue;
+      }
+
+      const strVal = typeof rawVal === "string" ? rawVal.trim() : "";
+      if (field.required && !strVal) {
+        return {
+          ok: false,
+          error: `${field.label} is required.`,
+          code: "UNKNOWN",
+        };
+      }
+      if (strVal) {
+        if (field.type === "select" && field.options?.length && !field.options.includes(strVal)) {
+          return {
+            ok: false,
+            error: `Invalid option selected for ${field.label}.`,
+            code: "UNKNOWN",
+          };
+        }
+        if (field.type === "number" && Number.isNaN(Number(strVal))) {
+          return {
+            ok: false,
+            error: `${field.label} must be a valid number.`,
+            code: "UNKNOWN",
+          };
+        }
+        if (field.type === "url" && !/^https?:\/\/\S+$/i.test(strVal)) {
+          return {
+            ok: false,
+            error: `${field.label} must start with https:// or http://.`,
+            code: "UNKNOWN",
+          };
+        }
+      }
+      cleanedResponses[field.id] = strVal;
+    }
+
     const regs = db.collection<EventRegistration>("event_registrations");
     const existing = await regs.findOne({
       event_id: input.event_id,
@@ -243,6 +351,8 @@ export async function createEventRegistration(input: {
       id: `reg-${randomUUID()}`,
       event_id: ev.id,
       event_title: ev.title,
+      user_id: input.user_id ?? null,
+      nickname: input.nickname ?? null,
       full_name: input.full_name,
       email: normalizedEmail,
       roll_number: normalizedRoll,
@@ -251,6 +361,7 @@ export async function createEventRegistration(input: {
       phone: input.phone || null,
       team_name: input.team_name || null,
       notes: input.notes || null,
+      custom_responses: cleanedResponses,
       status,
       created_at: new Date().toISOString(),
     };
@@ -273,6 +384,8 @@ export async function createEventRegistration(input: {
 }
 
 export async function createMembershipApplication(input: {
+  user_id?: string | null;
+  nickname?: string | null;
   full_name: string;
   email: string;
   roll_number: string;
@@ -309,6 +422,8 @@ export async function createMembershipApplication(input: {
     }
     const record: MembershipApplication = {
       id: `app-${randomUUID()}`,
+      user_id: input.user_id ?? null,
+      nickname: input.nickname ?? null,
       full_name: input.full_name,
       email: normalizedEmail,
       roll_number: normalizedRoll,
@@ -338,6 +453,8 @@ export async function createMembershipApplication(input: {
 }
 
 export async function createContactMessage(input: {
+  user_id?: string | null;
+  nickname?: string | null;
   name: string;
   email: string;
   subject: string;
@@ -357,6 +474,8 @@ export async function createContactMessage(input: {
     const messages = db.collection<ContactMessage>("contact_messages");
     const record: ContactMessage = {
       id: `msg-${randomUUID()}`,
+      user_id: input.user_id ?? null,
+      nickname: input.nickname ?? null,
       name: input.name,
       email: input.email.trim().toLowerCase(),
       subject: input.subject,
@@ -392,6 +511,8 @@ export async function getAdminSnapshot() {
     applications,
     messages,
     adminRoles,
+    components,
+    rawUsers,
   ] = await Promise.all([
     db.collection<ClubSettings & { id?: number }>("club_settings").findOne({ id: 1 }),
     db.collection<ClubEvent>("events").find({}).sort({ created_at: -1 }).toArray(),
@@ -412,12 +533,64 @@ export async function getAdminSnapshot() {
       .toArray(),
     db.collection<ContactMessage>("contact_messages").find({}).sort({ created_at: -1 }).toArray(),
     db.collection<AdminUserRecord>("admin_roles").find({}).sort({ created_at: -1 }).toArray(),
+    db
+      .collection<CmsComponentBlock>("cms_components")
+      .find({})
+      .sort({ target_page: 1, display_order: 1, created_at: -1 })
+      .toArray(),
+    db.collection("users").find({}).sort({ lastLoginAt: -1 }).toArray(),
   ]);
 
   const eventTitleMap = new Map(events.map((e) => [e.id, e.title]));
 
+  const members: MemberProfileRecord[] = rawUsers.map((u) => {
+    const customPictureFileId =
+      typeof u.customPictureFileId === "string" ? u.customPictureFileId : null;
+    const googlePicture =
+      typeof u.googlePicture === "string"
+        ? u.googlePicture
+        : typeof u.picture === "string"
+        ? u.picture
+        : null;
+    return {
+      id: String(u._id),
+      googleId: String(u.googleId ?? ""),
+      email: String(u.email ?? ""),
+      name: String(u.name ?? ""),
+      nickname: typeof u.nickname === "string" ? u.nickname : null,
+      picture: customPictureFileId ? `/api/profile/files/${customPictureFileId}` : googlePicture,
+      googlePicture,
+      customPictureFileId,
+      linkedinUrl: typeof u.linkedinUrl === "string" ? u.linkedinUrl : null,
+      bio: typeof u.bio === "string" ? u.bio : null,
+      rollNumber: typeof u.rollNumber === "string" ? u.rollNumber : null,
+      branch: typeof u.branch === "string" ? u.branch : null,
+      yearOfStudy: typeof u.yearOfStudy === "string" ? u.yearOfStudy : null,
+      resumeFileId: typeof u.resumeFileId === "string" ? u.resumeFileId : null,
+      resumeFileName: typeof u.resumeFileName === "string" ? u.resumeFileName : null,
+      resumeMimeType: typeof u.resumeMimeType === "string" ? u.resumeMimeType : null,
+      resumeSizeBytes: typeof u.resumeSizeBytes === "number" ? u.resumeSizeBytes : null,
+      resumeUpdatedAt: typeof u.resumeUpdatedAt === "string" ? u.resumeUpdatedAt : null,
+      isActive: u.isActive !== false,
+      createdAt: String(u.createdAt ?? ""),
+      updatedAt: String(u.updatedAt ?? ""),
+      lastLoginAt: String(u.lastLoginAt ?? ""),
+    };
+  });
+
+  const normalizedSettings: ClubSettings = settingsDoc
+    ? {
+        ...DEFAULT_SETTINGS,
+        ...stripMongoId(settingsDoc),
+        sections: {
+          ...DEFAULT_SECTION_VISIBILITY,
+          ...(settingsDoc.sections ?? {}),
+        },
+      }
+    : DEFAULT_SETTINGS;
+
   return {
-    settings: settingsDoc ? stripMongoId(settingsDoc) : DEFAULT_SETTINGS,
+    settings: normalizedSettings,
     events: events.map((d) => stripMongoId(d)),
     registrations: registrations.map((r) => ({
       ...stripMongoId(r),
@@ -431,5 +604,7 @@ export async function getAdminSnapshot() {
     applications: applications.map((d) => stripMongoId(d)),
     messages: messages.map((d) => stripMongoId(d)),
     adminRoles: adminRoles.map((d) => stripMongoId(d)),
+    components: components.map((d) => stripMongoId(d)),
+    members,
   };
 }

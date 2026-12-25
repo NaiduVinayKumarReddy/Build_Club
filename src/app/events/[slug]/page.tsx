@@ -189,6 +189,7 @@ export default async function EventDetailPage({
                   eventId={event.id}
                   eventTitle={event.title}
                   registrationStatus={event.registration_status}
+                  customFields={event.custom_fields ?? []}
                 />
               </div>
             </aside>

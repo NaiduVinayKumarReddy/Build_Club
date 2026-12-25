@@ -2,38 +2,54 @@
 
 import React, { useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { LoginRequiredGate } from "@/components/forms/LoginRequiredGate";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import { eventRegistrationSchema } from "@/lib/validations/schemas";
-import type { EventRegistration, EventRegistrationStatus } from "@/lib/types/domain";
+import type {
+  EventCustomField,
+  EventRegistration,
+  EventRegistrationStatus,
+} from "@/lib/types/domain";
 
 interface EventRegistrationFormProps {
   eventId: string;
   eventTitle: string;
   registrationStatus: EventRegistrationStatus;
+  customFields?: EventCustomField[];
 }
 
 export function EventRegistrationForm({
   eventId,
   eventTitle,
   registrationStatus,
+  customFields = [],
 }: EventRegistrationFormProps) {
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [rollNumber, setRollNumber] = useState("");
-  const [branch, setBranch] = useState("CSE");
-  const [yearOfStudy, setYearOfStudy] = useState("2nd Year");
+  const { user, loading } = useAuth();
+  const [fullName, setFullName] = useState<string | null>(null);
+  const [rollNumber, setRollNumber] = useState<string | null>(null);
+  const [branch, setBranch] = useState<string | null>(null);
+  const [yearOfStudy, setYearOfStudy] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [teamName, setTeamName] = useState("");
   const [notes, setNotes] = useState("");
+  const [customResponses, setCustomResponses] = useState<
+    Record<string, string | boolean>
+  >({});
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successData, setSuccessData] = useState<{
     registration: EventRegistration;
-    mode: "supabase" | "demo";
+    mode: "mongodb" | "supabase" | "demo";
   } | null>(null);
+
+  const effectiveFullName = fullName ?? user?.name ?? "";
+  const effectiveRollNumber = rollNumber ?? user?.rollNumber ?? "";
+  const effectiveBranch = branch ?? user?.branch ?? "CSE";
+  const effectiveYearOfStudy = yearOfStudy ?? user?.yearOfStudy ?? "2nd Year";
 
   const isClosed = registrationStatus === "full" || registrationStatus === "closed";
 
@@ -42,25 +58,45 @@ export function EventRegistrationForm({
     setErrorMsg(null);
     setFieldErrors({});
 
+    const nextErrors: Record<string, string> = {};
+    for (const field of customFields) {
+      const val = customResponses[field.id];
+      if (field.type === "checkbox") {
+        if (field.required && val !== true) {
+          nextErrors[`custom_${field.id}`] = `Please check "${field.label}".`;
+        }
+      } else {
+        const str = typeof val === "string" ? val.trim() : "";
+        if (field.required && !str) {
+          nextErrors[`custom_${field.id}`] = `${field.label} is required.`;
+        } else if (str && field.type === "url" && !/^https?:\/\/\S+$/i.test(str)) {
+          nextErrors[`custom_${field.id}`] = "Enter a valid https:// or http:// URL.";
+        }
+      }
+    }
+
     const payload = {
       event_id: eventId,
-      full_name: fullName,
-      email,
-      roll_number: rollNumber,
-      branch,
-      year_of_study: yearOfStudy,
+      full_name: effectiveFullName,
+      email: user?.email || "",
+      roll_number: effectiveRollNumber,
+      branch: effectiveBranch,
+      year_of_study: effectiveYearOfStudy,
       phone,
       team_name: teamName,
       notes,
+      custom_responses: customResponses,
     };
 
     const parsed = eventRegistrationSchema.safeParse(payload);
     if (!parsed.success) {
-      const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
         const key = String(issue.path[0] ?? "form");
         if (!nextErrors[key]) nextErrors[key] = issue.message;
       }
+    }
+
+    if (Object.keys(nextErrors).length > 0 || !parsed.success) {
       setFieldErrors(nextErrors);
       setErrorMsg("Please correct the highlighted fields.");
       return;
@@ -105,11 +141,30 @@ export function EventRegistrationForm({
     );
   }
 
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-secondary p-5 text-sm text-text-secondary">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <span>Checking your @vishnu.edu.in session...</span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginRequiredGate
+        title={`Sign in to register for ${eventTitle}`}
+        description="Event slots are verified using your @vishnu.edu.in Google account. Your profile details will auto-fill once signed in."
+        nextHash="#register"
+      />
+    );
+  }
+
   if (successData) {
     return (
       <div
         role="status"
-        className="rounded-2xl border border-status-success bg-surface p-6 flex flex-col gap-3"
+        className="flex flex-col gap-3 rounded-2xl border border-status-success bg-surface p-6"
       >
         <div className="flex items-center gap-2 text-status-success">
           <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -130,12 +185,6 @@ export function EventRegistrationForm({
             {successData.registration.roll_number}
           </span>
         </p>
-        {successData.mode === "demo" && process.env.NODE_ENV !== "production" && (
-          <p className="rounded-lg border border-border bg-surface-secondary px-3 py-2 font-mono text-[11px] text-text-secondary">
-            DEMO MODE: Stored in local development store because Supabase credentials are not
-            configured.
-          </p>
-        )}
         <div className="pt-2">
           <Button
             type="button"
@@ -143,15 +192,13 @@ export function EventRegistrationForm({
             size="sm"
             onClick={() => {
               setSuccessData(null);
-              setFullName("");
-              setEmail("");
-              setRollNumber("");
               setPhone("");
               setTeamName("");
               setNotes("");
+              setCustomResponses({});
             }}
           >
-            Register another teammate
+            Done
           </Button>
         </div>
       </div>
@@ -180,7 +227,7 @@ export function EventRegistrationForm({
           id="reg-name"
           type="text"
           required
-          value={fullName}
+          value={effectiveFullName}
           onChange={(e) => setFullName(e.target.value)}
           placeholder="Your full name"
           className={inputBaseClass}
@@ -189,20 +236,19 @@ export function EventRegistrationForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FieldWrapper
-          label="College Email"
+          label="Verified College Email"
           htmlFor="reg-email"
           required
-          hint="Use your @vishnu.edu.in address if available."
+          hint="Linked to your signed-in Google account."
           error={fieldErrors.email}
         >
           <input
             id="reg-email"
             type="email"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="student@vishnu.edu.in"
-            className={inputBaseClass}
+            readOnly
+            value={user.email}
+            className={`${inputBaseClass} opacity-80`}
           />
         </FieldWrapper>
 
@@ -216,7 +262,7 @@ export function EventRegistrationForm({
             id="reg-roll"
             type="text"
             required
-            value={rollNumber}
+            value={effectiveRollNumber}
             onChange={(e) => setRollNumber(e.target.value)}
             placeholder="e.g. 23PA1A0501"
             className={inputBaseClass}
@@ -228,7 +274,7 @@ export function EventRegistrationForm({
         <FieldWrapper label="Branch" htmlFor="reg-branch" required error={fieldErrors.branch}>
           <select
             id="reg-branch"
-            value={branch}
+            value={effectiveBranch}
             onChange={(e) => setBranch(e.target.value)}
             className={inputBaseClass}
           >
@@ -252,7 +298,7 @@ export function EventRegistrationForm({
         >
           <select
             id="reg-year"
-            value={yearOfStudy}
+            value={effectiveYearOfStudy}
             onChange={(e) => setYearOfStudy(e.target.value)}
             className={inputBaseClass}
           >
@@ -287,6 +333,100 @@ export function EventRegistrationForm({
           />
         </FieldWrapper>
       </div>
+
+      {customFields.map((field) => {
+        const val = customResponses[field.id];
+        const inputId = `reg-custom-${field.id}`;
+        const err = fieldErrors[`custom_${field.id}`];
+
+        if (field.type === "checkbox") {
+          return (
+            <div key={field.id} className="flex flex-col gap-1">
+              <label
+                htmlFor={inputId}
+                className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary cursor-pointer"
+              >
+                <input
+                  id={inputId}
+                  type="checkbox"
+                  checked={val === true}
+                  onChange={(e) =>
+                    setCustomResponses((prev) => ({
+                      ...prev,
+                      [field.id]: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-border accent-accent"
+                />
+                <span>
+                  {field.label}
+                  {field.required && <span className="text-accent-text"> *</span>}
+                </span>
+              </label>
+              {err && <span className="text-xs font-medium text-status-error">{err}</span>}
+            </div>
+          );
+        }
+
+        return (
+          <FieldWrapper
+            key={field.id}
+            label={field.label}
+            htmlFor={inputId}
+            required={field.required}
+            error={err}
+          >
+            {field.type === "textarea" ? (
+              <textarea
+                id={inputId}
+                rows={3}
+                value={typeof val === "string" ? val : ""}
+                onChange={(e) =>
+                  setCustomResponses((prev) => ({
+                    ...prev,
+                    [field.id]: e.target.value,
+                  }))
+                }
+                placeholder={field.placeholder || ""}
+                className={inputBaseClass}
+              />
+            ) : field.type === "select" ? (
+              <select
+                id={inputId}
+                value={typeof val === "string" ? val : ""}
+                onChange={(e) =>
+                  setCustomResponses((prev) => ({
+                    ...prev,
+                    [field.id]: e.target.value,
+                  }))
+                }
+                className={inputBaseClass}
+              >
+                <option value="">Select an option</option>
+                {(field.options ?? []).map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={inputId}
+                type={field.type === "number" ? "number" : field.type === "url" ? "url" : "text"}
+                value={typeof val === "string" ? val : ""}
+                onChange={(e) =>
+                  setCustomResponses((prev) => ({
+                    ...prev,
+                    [field.id]: e.target.value,
+                  }))
+                }
+                placeholder={field.placeholder || ""}
+                className={inputBaseClass}
+              />
+            )}
+          </FieldWrapper>
+        );
+      })}
 
       <FieldWrapper
         label="What do you plan to bring or explore? (Optional)"

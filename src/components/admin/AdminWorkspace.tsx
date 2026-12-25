@@ -15,17 +15,23 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { inputBaseClass } from "@/components/ui/FormField";
+import { AdminComponentsManager } from "@/components/admin/AdminComponentsManager";
+import { AdminEventFieldsEditor } from "@/components/admin/AdminEventFieldsEditor";
+import { AdminMembersManager } from "@/components/admin/AdminMembersManager";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import type { DemoDatabase } from "@/lib/data/demo-store";
 import type { ResourceName } from "@/lib/data/admin-mutations";
+import type { EventCustomField, MemberProfileRecord } from "@/lib/types/domain";
 import { cn, formatDateShort, slugify } from "@/lib/utilities/cn";
 
 export type AdminSection =
   | "overview"
+  | "components"
   | "events"
   | "registrations"
   | "projects"
   | "team"
+  | "members"
   | "gallery"
   | "blog"
   | "announcements"
@@ -74,6 +80,7 @@ export function AdminWorkspace({
   const [detailModal, setDetailModal] = useState<{
     title: string;
     fields: Array<{ label: string; value: string }>;
+    links?: Array<{ label: string; href: string }>;
   } | null>(null);
 
   function notify(type: "success" | "error", text: string) {
@@ -136,14 +143,15 @@ export function AdminWorkspace({
         category: "Workshop",
         status: "upcoming",
         registration_status: "open",
-        event_date_label: "[Placeholder: Upcoming Date]",
-        venue: "[Placeholder: Campus Lab]",
+        event_date_label: "Upcoming Session",
+        venue: "BUILD CLUB Workshop Lab",
         eligibility: "All VIT Students (1st–4th Year)",
         capacity: 60,
         registered_count: 0,
-        cover_image: "/images/event-hackathon.jpg",
+        cover_image: "/images/event-hackathon.webp",
         schedule: [],
         requirements: [],
+        custom_fields: [],
         featured: false,
         is_published: true,
       },
@@ -298,11 +306,11 @@ export function AdminWorkspace({
     const stats = [
       { label: "Published Events", value: data.events.length, href: "/admin/events" },
       { label: "Event Registrations", value: data.registrations.length, href: "/admin/registrations" },
+      { label: "Member Profiles", value: data.members.length, href: "/admin/members" },
+      { label: "Custom Components", value: data.components.length, href: "/admin/components" },
       { label: "Projects Archived", value: data.projects.length, href: "/admin/projects" },
       { label: "Membership Applications", value: data.applications.length, href: "/admin/applications" },
       { label: "Team Profiles", value: data.team.length, href: "/admin/team" },
-      { label: "Gallery Items", value: data.gallery.length, href: "/admin/gallery" },
-      { label: "Journal Articles", value: data.blog.length, href: "/admin/blog" },
       { label: "Unread Messages", value: data.messages.filter((m) => m.status === "unread").length, href: "/admin/messages" },
     ];
 
@@ -394,6 +402,26 @@ export function AdminWorkspace({
             </div>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  // ---------- COMPONENTS & SECTION VISIBILITY ----------
+  if (section === "components") {
+    return (
+      <div className="flex flex-col gap-6">
+        {toast && <ToastBanner toast={toast} />}
+        <AdminComponentsManager data={data} busy={busy} onMutate={runMutation} />
+      </div>
+    );
+  }
+
+  // ---------- MEMBERS & RESUMES ----------
+  if (section === "members") {
+    return (
+      <div className="flex flex-col gap-6">
+        {toast && <ToastBanner toast={toast} />}
+        <AdminMembersManager members={data.members} busy={busy} onMutate={runMutation} />
       </div>
     );
   }
@@ -659,9 +687,54 @@ export function AdminWorkspace({
   const safePage = Math.min(page, totalPages);
   const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  const memberByEmail = new Map<string, MemberProfileRecord>(
+    data.members.map((m) => [m.email.toLowerCase(), m])
+  );
+  const eventById = new Map(data.events.map((ev) => [ev.id, ev]));
+
+  const toggleableSectionKey =
+    section === "events" ||
+    section === "projects" ||
+    section === "team" ||
+    section === "gallery" ||
+    section === "announcements"
+      ? section
+      : null;
+  const isSectionPubliclyHidden =
+    toggleableSectionKey !== null &&
+    !Boolean(data.settings.sections?.[toggleableSectionKey]);
+
   return (
     <div className="flex flex-col gap-6">
       {toast && <ToastBanner toast={toast} />}
+
+      {isSectionPubliclyHidden && toggleableSectionKey && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-status-warning/50 bg-surface p-4">
+          <div className="flex items-center gap-2.5 text-sm text-text-primary">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
+            <span>
+              The <strong className="capitalize">{toggleableSectionKey}</strong> section is currently{" "}
+              <strong>hidden</strong> on the public website (visitors see &ldquo;Coming Soon&rdquo;).
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              void runMutation({
+                resource: "settings",
+                action: "update",
+                payload: { sections: { [toggleableSectionKey]: true } },
+                successMessage: `${toggleableSectionKey} is now live on the public website.`,
+              })
+            }
+          >
+            Show {toggleableSectionKey} on Website
+          </Button>
+        </div>
+      )}
 
       {/* Toolbar */}
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -786,19 +859,51 @@ export function AdminWorkspace({
                       type="button"
                       variant="secondary"
                       size="sm"
-                      onClick={() =>
+                      onClick={() => {
+                        const member = memberByEmail.get(String(row.raw.email).toLowerCase());
+                        const ev = eventById.get(String(row.raw.event_id));
+                        const customMap =
+                          (row.raw.custom_responses as Record<string, unknown> | undefined) ?? {};
+                        const labelMap = new Map(
+                          (ev?.custom_fields ?? []).map((f) => [f.id, f.label])
+                        );
+                        const customFields = Object.entries(customMap).map(([k, v]) => ({
+                          label: labelMap.get(k) || k,
+                          value: String(v ?? ""),
+                        }));
+                        const links: Array<{ label: string; href: string }> = [];
+                        if (member?.linkedinUrl) {
+                          links.push({ label: "View LinkedIn Profile", href: member.linkedinUrl });
+                        }
+                        if (member?.resumeFileId) {
+                          links.push({
+                            label: `Download Resume (${member.resumeFileName || "PDF"})`,
+                            href: `/api/profile/files/${member.resumeFileId}?download=1`,
+                          });
+                        }
+
                         setDetailModal({
                           title: row.primary,
                           fields: [
                             { label: "Event", value: row.meta },
                             { label: "Email", value: String(row.raw.email) },
+                            ...(member?.nickname || row.raw.nickname
+                              ? [
+                                  {
+                                    label: "Nickname / Alias",
+                                    value: String(member?.nickname || row.raw.nickname),
+                                  },
+                                ]
+                              : []),
                             { label: "Branch / Year", value: `${row.raw.branch} · ${row.raw.year_of_study}` },
                             { label: "Team", value: String(row.raw.team_name || "Solo") },
                             { label: "Phone", value: String(row.raw.phone || "Not provided") },
                             { label: "Notes", value: String(row.raw.notes || "None") },
+                            ...customFields,
                           ],
-                        })
-                      }
+                          links,
+                        });
+                      }}
                     >
                       Details
                     </Button>
@@ -831,18 +936,38 @@ export function AdminWorkspace({
                       type="button"
                       variant="secondary"
                       size="sm"
-                      onClick={() =>
+                      onClick={() => {
+                        const member = memberByEmail.get(String(row.raw.email).toLowerCase());
+                        const links: Array<{ label: string; href: string }> = [];
+                        if (member?.linkedinUrl) {
+                          links.push({ label: "Member LinkedIn", href: member.linkedinUrl });
+                        }
+                        if (member?.resumeFileId) {
+                          links.push({
+                            label: `Download Resume (${member.resumeFileName || "file"})`,
+                            href: `/api/profile/files/${member.resumeFileId}?download=1`,
+                          });
+                        }
                         setDetailModal({
                           title: row.primary,
                           fields: [
                             { label: "Email", value: String(row.raw.email) },
+                            ...(member?.nickname || row.raw.nickname
+                              ? [
+                                  {
+                                    label: "Nickname / Alias",
+                                    value: String(member?.nickname || row.raw.nickname),
+                                  },
+                                ]
+                              : []),
                             { label: "Track", value: String(row.raw.primary_track) },
                             { label: "Skills / Tools", value: String(row.raw.skills_or_tools) },
                             { label: "Why Join", value: String(row.raw.why_join) },
                             { label: "Portfolio", value: String(row.raw.portfolio_url || "None") },
                           ],
-                        })
-                      }
+                          links,
+                        });
+                      }}
                     >
                       Inspect
                     </Button>
@@ -1013,6 +1138,21 @@ export function AdminWorkspace({
                   <p className="text-sm text-text-primary whitespace-pre-wrap">{f.value}</p>
                 </div>
               ))}
+              {detailModal.links && detailModal.links.length > 0 && (
+                <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                  {detailModal.links.map((lnk) => (
+                    <a
+                      key={lnk.href}
+                      href={lnk.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3 py-1.5 font-mono text-xs font-semibold text-accent-text hover:border-accent"
+                    >
+                      {lnk.label}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1251,6 +1391,54 @@ function EditorModal({
                 />
               </label>
             </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Eligibility
+                <input
+                  required
+                  value={val("eligibility")}
+                  onChange={(e) => onChange("eligibility", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Cover Image URL
+                <input
+                  required
+                  value={val("cover_image")}
+                  onChange={(e) => onChange("cover_image", e.target.value)}
+                  placeholder="/images/workshop/event-hackathon.webp"
+                  className={inputBaseClass}
+                />
+              </label>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+              <input
+                type="checkbox"
+                checked={boolVal("featured")}
+                onChange={(e) => onChange("featured", e.target.checked)}
+                className="h-4 w-4 rounded border-border accent-accent"
+              />
+              <span>Featured event on Home page</span>
+            </label>
+            <AdminEventFieldsEditor
+              schedule={
+                Array.isArray(draft.schedule)
+                  ? (draft.schedule as Array<{ time: string; title: string; detail: string }>)
+                  : []
+              }
+              requirements={
+                Array.isArray(draft.requirements) ? (draft.requirements as string[]) : []
+              }
+              customFields={
+                Array.isArray(draft.custom_fields)
+                  ? (draft.custom_fields as EventCustomField[])
+                  : []
+              }
+              onChangeSchedule={(next) => onChange("schedule", next)}
+              onChangeRequirements={(next) => onChange("requirements", next)}
+              onChangeCustomFields={(next) => onChange("custom_fields", next)}
+            />
           </>
         )}
 

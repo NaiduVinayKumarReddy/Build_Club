@@ -3,9 +3,14 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { AnnouncementsClient } from "@/components/announcements/AnnouncementsClient";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
-import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
-import { getPublishedAnnouncements } from "@/lib/data/repository";
+import {
+  getClubSettings,
+  getPublishedAnnouncements,
+  getVisibleCmsComponents,
+  resolveSectionVisibility,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +21,12 @@ export const metadata = {
 };
 
 export default async function AnnouncementsPage() {
-  const announcements = CLUB_SECTIONS_READY.announcements
-    ? await getPublishedAnnouncements()
-    : [];
+  const settings = await getClubSettings();
+  const sections = resolveSectionVisibility(settings);
+  const [announcements, cmsComponents] = await Promise.all([
+    sections.announcements ? getPublishedAnnouncements() : Promise.resolve([]),
+    getVisibleCmsComponents("announcements"),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -29,15 +37,17 @@ export default async function AnnouncementsPage() {
           eyebrow="ANNOUNCEMENTS"
           title="Club Notices &amp; Workshop Schedules"
           description={
-            CLUB_SECTIONS_READY.announcements
+            sections.announcements
               ? "Latest updates, membership openings, and open workshop schedules."
               : "Official club notices, cohort announcements, and workbench hours will be updated shortly."
           }
         />
 
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
+
         <section className="py-[clamp(24px,3vw,40px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-            {CLUB_SECTIONS_READY.announcements ? (
+            {sections.announcements ? (
               <AnnouncementsClient items={announcements} />
             ) : (
               <ComingSoonPanel
@@ -52,6 +62,9 @@ export default async function AnnouncementsPage() {
             )}
           </div>
         </section>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

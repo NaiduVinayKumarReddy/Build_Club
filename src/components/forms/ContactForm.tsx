@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { LoginRequiredGate } from "@/components/forms/LoginRequiredGate";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import { triggerForgeSparkBurst } from "@/components/cinematic/AmbientAtelierCanvas";
@@ -10,9 +12,9 @@ import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { contactMessageSchema } from "@/lib/validations/schemas";
 
 export function ContactForm() {
+  const { user, loading } = useAuth();
   const { reduceEffects } = useCinematic();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState<string | null>(null);
   const [topic, setTopic] = useState("General");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -22,14 +24,16 @@ export function ContactForm() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [sentMode, setSentMode] = useState<"mongodb" | "supabase" | "demo" | null>(null);
 
+  const effectiveName = name ?? user?.name ?? "";
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
     setFieldErrors({});
 
     const parsed = contactMessageSchema.safeParse({
-      name,
-      email,
+      name: effectiveName,
+      email: user?.email || "",
       topic,
       subject,
       message,
@@ -61,8 +65,6 @@ export function ContactForm() {
       }
       triggerForgeSparkBurst(0.8);
       setSentMode(json.mode);
-      setName("");
-      setEmail("");
       setSubject("");
       setMessage("");
     } catch {
@@ -70,6 +72,24 @@ export function ContactForm() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-secondary p-5 text-sm text-text-secondary">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <span>Checking your @vishnu.edu.in session...</span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginRequiredGate
+        title="Sign in to message BUILD CLUB"
+        description="Direct workshop messages require your verified @vishnu.edu.in Google account so student organizers can reply to you accurately."
+      />
+    );
   }
 
   return (
@@ -91,11 +111,6 @@ export function ContactForm() {
           <p className="mt-2 text-titanium">
             Message delivered to BUILD CLUB student organizers.
           </p>
-          {sentMode === "demo" && process.env.NODE_ENV !== "production" && (
-            <span className="mt-2 block font-mono text-[11px] text-text-secondary">
-              DEMO MODE: Logged in local development store (configure Supabase for live email/DB).
-            </span>
-          )}
         </motion.div>
       )}
 
@@ -115,22 +130,26 @@ export function ContactForm() {
             id="contact-name"
             type="text"
             required
-            value={name}
+            value={effectiveName}
             onChange={(e) => setName(e.target.value)}
             placeholder="Full name"
             className={inputBaseClass}
           />
         </FieldWrapper>
 
-        <FieldWrapper label="Email Address" htmlFor="contact-email" required error={fieldErrors.email}>
+        <FieldWrapper
+          label="Verified Email Address"
+          htmlFor="contact-email"
+          required
+          error={fieldErrors.email}
+        >
           <input
             id="contact-email"
             type="email"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@vishnu.edu.in"
-            className={inputBaseClass}
+            readOnly
+            value={user.email}
+            className={`${inputBaseClass} opacity-80`}
           />
         </FieldWrapper>
       </div>

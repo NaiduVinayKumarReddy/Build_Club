@@ -4,7 +4,9 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { TiltCard } from "@/components/cinematic/TiltCard";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ContactForm } from "@/components/forms/ContactForm";
+import { getVisibleCmsComponents } from "@/lib/data/repository";
 import { CLUB_CONTACT_CONFIG } from "@/lib/data/site-config";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,8 @@ export const metadata = {
     "Contact BUILD CLUB for workshops, collaborations, and general questions.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const cmsComponents = await getVisibleCmsComponents("contact");
   const { email, facultyContact, socialLinks } = CLUB_CONTACT_CONFIG;
   const hasEmail = email.length > 0;
   const hasFaculty =
@@ -33,6 +36,8 @@ export default function ContactPage() {
           title="Get in Touch with BUILD CLUB"
           description="Ask about joining, planning a workshop, or working together across branches."
         />
+
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
 
         <section className="py-[clamp(24px,3.2vw,42px)]">
           <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12 lg:gap-8">
@@ -148,6 +153,9 @@ export default function ContactPage() {
             </div>
           </div>
         </section>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

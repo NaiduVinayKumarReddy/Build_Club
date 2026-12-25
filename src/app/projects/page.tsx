@@ -3,9 +3,14 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { ProjectsClient } from "@/components/projects/ProjectsClient";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
-import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
-import { getPublishedProjects } from "@/lib/data/repository";
+import {
+  getClubSettings,
+  getPublishedProjects,
+  getVisibleCmsComponents,
+  resolveSectionVisibility,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +21,12 @@ export const metadata = {
 };
 
 export default async function ProjectsPage() {
-  const projects = CLUB_SECTIONS_READY.projects ? await getPublishedProjects() : [];
+  const settings = await getClubSettings();
+  const sections = resolveSectionVisibility(settings);
+  const [projects, cmsComponents] = await Promise.all([
+    sections.projects ? getPublishedProjects() : Promise.resolve([]),
+    getVisibleCmsComponents("projects"),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -27,15 +37,17 @@ export default async function ProjectsPage() {
           eyebrow="OUR PROJECTS"
           title="Hardware, Robotics &amp; Software Built on Campus."
           description={
-            CLUB_SECTIONS_READY.projects
+            sections.projects
               ? "Every project here was designed, wired, programmed, and tested by students inside BUILD CLUB."
               : "Verified student hardware, robotics, IoT, and software builds will be published here shortly."
           }
         />
 
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
+
         <section className="py-[clamp(24px,3vw,40px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-            {CLUB_SECTIONS_READY.projects ? (
+            {sections.projects ? (
               <ProjectsClient projects={projects} />
             ) : (
               <ComingSoonPanel
@@ -50,6 +62,9 @@ export default async function ProjectsPage() {
             )}
           </div>
         </section>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

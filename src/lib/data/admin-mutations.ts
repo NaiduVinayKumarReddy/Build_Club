@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { ObjectId } from "mongodb";
 import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
-import type { AdminUserRecord } from "@/lib/types/domain";
+import type { AdminUserRecord, ClubEvent, EventRegistration } from "@/lib/types/domain";
 
 export type ResourceName =
   | "events"
@@ -13,6 +14,8 @@ export type ResourceName =
   | "applications"
   | "messages"
   | "adminRoles"
+  | "components"
+  | "members"
   | "settings";
 
 const MONGO_COLLECTION_MAP: Record<ResourceName, string> = {
@@ -26,6 +29,8 @@ const MONGO_COLLECTION_MAP: Record<ResourceName, string> = {
   applications: "membership_applications",
   messages: "contact_messages",
   adminRoles: "admin_roles",
+  components: "cms_components",
+  members: "users",
   settings: "club_settings",
 };
 
@@ -62,6 +67,19 @@ export async function mutateAdminResource(params: {
         return { ok: false, error: "Settings cannot be deleted." };
       }
       const patch = sanitizeDocumentPatch(payload ?? {});
+      const existingSettings = await col.findOne({ id: 1 });
+      const existingSections =
+        existingSettings && typeof existingSettings.sections === "object" && existingSettings.sections
+          ? (existingSettings.sections as Record<string, unknown>)
+          : {};
+      const nextSections =
+        patch.sections && typeof patch.sections === "object"
+          ? { ...existingSections, ...(patch.sections as Record<string, unknown>) }
+          : undefined;
+      if (nextSections) {
+        patch.sections = nextSections;
+      }
+
       const updated = await col.findOneAndUpdate(
         { id: 1 },
         {
@@ -79,14 +97,48 @@ export async function mutateAdminResource(params: {
       return { ok: true, data: doc };
     }
 
+    if (resource === "members") {
+      if (action === "create") {
+        return { ok: false, error: "Member accounts are created automatically on Google sign-in." };
+      }
+      if (!id) return { ok: false, error: "Missing member ID." };
+      const filter = ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { email: id.toLowerCase() };
+
+      if (action === "delete") {
+        const res = await col.deleteOne(filter);
+        if (res.deletedCount === 0) return { ok: false, error: "Member not found." };
+        return { ok: true, data: { id } };
+      }
+
+      const patch = sanitizeDocumentPatch(payload ?? {});
+      const updated = await col.findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+        { returnDocument: "after" }
+      );
+      if (!updated) return { ok: false, error: "Member not found." };
+      const doc: Record<string, unknown> = { ...updated, id: String(updated._id) };
+      delete doc._id;
+      return { ok: true, data: doc };
+    }
+
     if (action === "create") {
       const now = new Date().toISOString();
       const base = sanitizeDocumentPatch(payload ?? {});
       if (resource === "adminRoles" && typeof base.email === "string") {
         base.email = base.email.trim().toLowerCase();
       }
+      if (resource === "events" && typeof base.registered_count !== "number") {
+        base.registered_count = 0;
+      }
+      const prefix = resource === "components" ? "cmp" : resource.slice(0, 3);
       const newRecord: Record<string, unknown> = {
-        id: `${resource.slice(0, 3)}-${randomUUID()}`,
+        id: `${prefix}-${randomUUID()}`,
         created_at: now,
         updated_at: now,
         ...base,
@@ -124,6 +176,45 @@ export async function mutateAdminResource(params: {
         }
       }
 
+      if (resource === "registrations" && typeof patch.status === "string") {
+        const regsCol = db.collection<EventRegistration>(colName);
+        const existingReg = await regsCol.findOne({ id });
+        if (!existingReg) return { ok: false, error: "Record not found." };
+
+        const updated = await col.findOneAndUpdate(
+          { id },
+          {
+            $set: {
+              ...patch,
+              updated_at: new Date().toISOString(),
+            },
+          },
+          { returnDocument: "after" }
+        );
+        if (!updated) return { ok: false, error: "Record not found." };
+
+        const wasConfirmed = existingReg.status === "confirmed";
+        const isNowConfirmed = patch.status === "confirmed";
+        if (wasConfirmed !== isNowConfirmed) {
+          const delta = isNowConfirmed ? 1 : -1;
+          await db
+            .collection<ClubEvent>("events")
+            .updateOne({ id: existingReg.event_id }, { $inc: { registered_count: delta } });
+          if (delta < 0) {
+            await db
+              .collection<ClubEvent>("events")
+              .updateOne(
+                { id: existingReg.event_id, registered_count: { $lt: 0 } },
+                { $set: { registered_count: 0 } }
+              );
+          }
+        }
+
+        const doc: Record<string, unknown> = { ...updated };
+        delete doc._id;
+        return { ok: true, data: doc };
+      }
+
       const updated = await col.findOneAndUpdate(
         { id },
         {
@@ -159,6 +250,27 @@ export async function mutateAdminResource(params: {
             };
           }
         }
+      }
+
+      if (resource === "registrations") {
+        const regsCol = db.collection<EventRegistration>(colName);
+        const existingReg = await regsCol.findOne({ id });
+        const res = await col.deleteOne({ id });
+        if (res.deletedCount === 0) {
+          return { ok: false, error: "Record not found." };
+        }
+        if (existingReg && existingReg.status === "confirmed") {
+          await db
+            .collection<ClubEvent>("events")
+            .updateOne({ id: existingReg.event_id }, { $inc: { registered_count: -1 } });
+          await db
+            .collection<ClubEvent>("events")
+            .updateOne(
+              { id: existingReg.event_id, registered_count: { $lt: 0 } },
+              { $set: { registered_count: 0 } }
+            );
+        }
+        return { ok: true, data: { id } };
       }
 
       const res = await col.deleteOne({ id });

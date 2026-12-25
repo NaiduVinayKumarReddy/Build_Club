@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { LoginRequiredGate } from "@/components/forms/LoginRequiredGate";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
@@ -11,16 +13,16 @@ import { membershipApplicationSchema } from "@/lib/validations/schemas";
 import type { MembershipApplication } from "@/lib/types/domain";
 
 export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) {
+  const { user, loading } = useAuth();
   const { reduceEffects } = useCinematic();
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [rollNumber, setRollNumber] = useState("");
-  const [branch, setBranch] = useState("CSE");
-  const [yearOfStudy, setYearOfStudy] = useState("2nd Year");
+  const [fullName, setFullName] = useState<string | null>(null);
+  const [rollNumber, setRollNumber] = useState<string | null>(null);
+  const [branch, setBranch] = useState<string | null>(null);
+  const [yearOfStudy, setYearOfStudy] = useState<string | null>(null);
   const [primaryTrack, setPrimaryTrack] = useState("Hardware & Robotics");
   const [skillsOrTools, setSkillsOrTools] = useState("");
   const [whyJoin, setWhyJoin] = useState("");
-  const [portfolioUrl, setPortfolioUrl] = useState("");
+  const [portfolioUrl, setPortfolioUrl] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -30,21 +32,27 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
     mode: "mongodb" | "supabase" | "demo";
   } | null>(null);
 
+  const effectiveFullName = fullName ?? user?.name ?? "";
+  const effectiveRollNumber = rollNumber ?? user?.rollNumber ?? "";
+  const effectiveBranch = branch ?? user?.branch ?? "CSE";
+  const effectiveYearOfStudy = yearOfStudy ?? user?.yearOfStudy ?? "2nd Year";
+  const effectivePortfolioUrl = portfolioUrl ?? user?.linkedinUrl ?? "";
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
     setFieldErrors({});
 
     const payload = {
-      full_name: fullName,
-      email,
-      roll_number: rollNumber,
-      branch,
-      year_of_study: yearOfStudy,
+      full_name: effectiveFullName,
+      email: user?.email || "",
+      roll_number: effectiveRollNumber,
+      branch: effectiveBranch,
+      year_of_study: effectiveYearOfStudy,
       primary_track: primaryTrack,
       skills_or_tools: skillsOrTools,
       why_join: whyJoin,
-      portfolio_url: portfolioUrl,
+      portfolio_url: effectivePortfolioUrl,
     };
 
     const parsed = membershipApplicationSchema.safeParse(payload);
@@ -98,6 +106,24 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
     );
   }
 
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-secondary p-5 text-sm text-text-secondary">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <span>Checking your @vishnu.edu.in session...</span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginRequiredGate
+        title="Sign in to submit your BUILD CLUB application"
+        description="Membership applications require an active @vishnu.edu.in Google sign-in so coordinators can review your verified campus identity and profile."
+      />
+    );
+  }
+
   if (result) {
     return (
       <motion.div
@@ -127,11 +153,6 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
           <span className="font-mono text-accent-secondary">{result.application.id}</span>.
           Student coordinators review submissions weekly.
         </p>
-        {result.mode === "demo" && process.env.NODE_ENV !== "production" && (
-          <p className="glass-metal-subtle rounded-lg px-3 py-2 font-mono text-[11px] text-titanium">
-            DEMO MODE: Saved to local development store (Supabase not configured).
-          </p>
-        )}
       </motion.div>
     );
   }
@@ -159,7 +180,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
             id="join-name"
             type="text"
             required
-            value={fullName}
+            value={effectiveFullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your full name"
             className={inputBaseClass}
@@ -176,7 +197,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
             id="join-roll"
             type="text"
             required
-            value={rollNumber}
+            value={effectiveRollNumber}
             onChange={(e) => setRollNumber(e.target.value)}
             placeholder="e.g. 23PA1A0501"
             className={inputBaseClass}
@@ -185,22 +206,26 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <FieldWrapper label="Email" htmlFor="join-email" required error={fieldErrors.email}>
+        <FieldWrapper
+          label="Verified Email"
+          htmlFor="join-email"
+          required
+          error={fieldErrors.email}
+        >
           <input
             id="join-email"
             type="email"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="student@vishnu.edu.in"
-            className={inputBaseClass}
+            readOnly
+            value={user.email}
+            className={`${inputBaseClass} opacity-80`}
           />
         </FieldWrapper>
 
         <FieldWrapper label="Branch" htmlFor="join-branch" required error={fieldErrors.branch}>
           <select
             id="join-branch"
-            value={branch}
+            value={effectiveBranch}
             onChange={(e) => setBranch(e.target.value)}
             className={inputBaseClass}
           >
@@ -224,7 +249,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
         >
           <select
             id="join-year"
-            value={yearOfStudy}
+            value={effectiveYearOfStudy}
             onChange={(e) => setYearOfStudy(e.target.value)}
             className={inputBaseClass}
           >
@@ -265,7 +290,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
           <input
             id="join-portfolio"
             type="url"
-            value={portfolioUrl}
+            value={effectivePortfolioUrl}
             onChange={(e) => setPortfolioUrl(e.target.value)}
             placeholder="https://github.com/username"
             className={inputBaseClass}

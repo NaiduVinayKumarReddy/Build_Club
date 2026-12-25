@@ -19,6 +19,23 @@ export type MessageStatus = "unread" | "read" | "replied" | "archived";
 
 export type AdminRole = "super_admin" | "admin" | "editor" | "moderator";
 
+export type EventCustomFieldType =
+  | "text"
+  | "textarea"
+  | "select"
+  | "checkbox"
+  | "number"
+  | "url";
+
+export interface EventCustomField {
+  id: string;
+  label: string;
+  type: EventCustomFieldType;
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+}
+
 export interface ClubEvent {
   id: string;
   slug: string;
@@ -38,6 +55,7 @@ export interface ClubEvent {
   cover_image: string;
   schedule: Array<{ time: string; title: string; detail: string }>;
   requirements: string[];
+  custom_fields?: EventCustomField[];
   featured: boolean;
   is_published: boolean;
   created_at: string;
@@ -48,6 +66,8 @@ export interface EventRegistration {
   id: string;
   event_id: string;
   event_title?: string;
+  user_id?: string | null;
+  nickname?: string | null;
   full_name: string;
   email: string;
   roll_number: string;
@@ -56,6 +76,7 @@ export interface EventRegistration {
   phone: string | null;
   team_name: string | null;
   notes: string | null;
+  custom_responses?: Record<string, string | boolean>;
   status: RegistrationApprovalStatus;
   created_at: string;
 }
@@ -146,6 +167,8 @@ export interface Announcement {
 
 export interface MembershipApplication {
   id: string;
+  user_id?: string | null;
+  nickname?: string | null;
   full_name: string;
   email: string;
   roll_number: string;
@@ -162,6 +185,8 @@ export interface MembershipApplication {
 
 export interface ContactMessage {
   id: string;
+  user_id?: string | null;
+  nickname?: string | null;
   name: string;
   email: string;
   subject: string;
@@ -181,6 +206,22 @@ export interface AdminUserRecord {
   created_at: string;
 }
 
+export interface SiteSectionVisibility {
+  hero: boolean;
+  marquee: boolean;
+  disciplines: boolean;
+  workshop_showcase: boolean;
+  activities: boolean;
+  events: boolean;
+  projects: boolean;
+  team: boolean;
+  mentors: boolean;
+  gallery: boolean;
+  announcements: boolean;
+  blog: boolean;
+  join_banner: boolean;
+}
+
 export interface ClubSettings {
   club_name: string;
   tagline: string;
@@ -190,4 +231,79 @@ export interface ClubSettings {
   membership_open: boolean;
   membership_cohort_label: string;
   demo_mode_banner: boolean;
+  sections?: Partial<SiteSectionVisibility>;
+}
+
+export type CmsComponentType =
+  | "banner"
+  | "callout_cta"
+  | "feature_grid"
+  | "rich_text"
+  | "media_split"
+  | "faq_list"
+  | "stats_strip";
+
+export type CmsTargetPage =
+  | "home"
+  | "about"
+  | "events"
+  | "projects"
+  | "team"
+  | "gallery"
+  | "activities"
+  | "announcements"
+  | "join"
+  | "contact";
+
+export type CmsTargetSlot = "top" | "middle" | "bottom";
+
+export interface CmsComponentItem {
+  title: string;
+  detail: string;
+  badge?: string;
+}
+
+export interface CmsComponentBlock {
+  id: string;
+  name: string;
+  component_type: CmsComponentType;
+  target_page: CmsTargetPage;
+  target_slot: CmsTargetSlot;
+  display_order: number;
+  is_visible: boolean;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  body: string;
+  image_url: string | null;
+  cta_label: string | null;
+  cta_href: string | null;
+  items: CmsComponentItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemberProfileRecord {
+  id: string;
+  googleId: string;
+  email: string;
+  name: string;
+  nickname: string | null;
+  picture: string | null;
+  googlePicture: string | null;
+  customPictureFileId: string | null;
+  linkedinUrl: string | null;
+  bio: string | null;
+  rollNumber: string | null;
+  branch: string | null;
+  yearOfStudy: string | null;
+  resumeFileId: string | null;
+  resumeFileName: string | null;
+  resumeMimeType: string | null;
+  resumeSizeBytes: number | null;
+  resumeUpdatedAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt: string;
 }

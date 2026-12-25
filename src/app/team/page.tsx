@@ -10,9 +10,14 @@ import { TeamMeshSection } from "@/components/team/mesh/TeamMeshSection";
 import { TeamSemanticList } from "@/components/team/mesh/TeamSemanticList";
 import { TeamMobileLoader } from "@/components/team/mobile/TeamMobileLoader";
 import type { MeshNetworkData, MeshTeamMember } from "@/components/team/mesh/team-mesh-types";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
-import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
-import { getPublishedTeam } from "@/lib/data/repository";
+import {
+  getClubSettings,
+  getPublishedTeam,
+  getVisibleCmsComponents,
+  resolveSectionVisibility,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +28,13 @@ export const metadata = {
 };
 
 export default async function TeamPage() {
-  if (!CLUB_SECTIONS_READY.team) {
+  const [settings, cmsComponents] = await Promise.all([
+    getClubSettings(),
+    getVisibleCmsComponents("team"),
+  ]);
+  const sections = resolveSectionVisibility(settings);
+
+  if (!sections.team) {
     return (
       <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
         <SiteHeader />
@@ -34,6 +45,8 @@ export default async function TeamPage() {
             title="Meet Our Team."
             description="Student leads, faculty mentors, and workshop coordinators will be listed here soon."
           />
+
+          <CmsSlotRenderer components={cmsComponents} slot="top" />
 
           <section className="py-[clamp(24px,3vw,40px)]">
             <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
@@ -48,6 +61,9 @@ export default async function TeamPage() {
               />
             </div>
           </section>
+
+          <CmsSlotRenderer components={cmsComponents} slot="middle" />
+          <CmsSlotRenderer components={cmsComponents} slot="bottom" />
         </main>
 
         <SiteFooter />
@@ -68,6 +84,8 @@ export default async function TeamPage() {
       <SiteHeader />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
+
         {/* Mobile/Tablet (<1024px) Faculty Coordinators + 3D Scene Experience */}
         <div className="block lg:hidden">
           <div className="border-b border-border bg-surface-secondary px-4 py-6">
@@ -97,6 +115,9 @@ export default async function TeamPage() {
             </div>
           </section>
         </div>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

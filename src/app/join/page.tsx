@@ -4,8 +4,9 @@ import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { MembershipForm } from "@/components/forms/MembershipForm";
-import { getClubSettings } from "@/lib/data/repository";
+import { getClubSettings, getVisibleCmsComponents } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,10 @@ export const metadata = {
 };
 
 export default async function JoinPage() {
-  const settings = await getClubSettings();
+  const [settings, cmsComponents] = await Promise.all([
+    getClubSettings(),
+    getVisibleCmsComponents("join"),
+  ]);
   const cohortText = /\[Placeholder:/i.test(settings.membership_cohort_label)
     ? "Current semester intake"
     : settings.membership_cohort_label;
@@ -31,6 +35,8 @@ export default async function JoinPage() {
           title="Join the BUILD CLUB Workshop."
           description="Open to students from every branch and year. Being curious and ready to build matters more than past experience."
         />
+
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
 
         <section className="relative overflow-hidden py-[clamp(24px,3.2vw,42px)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-20">
@@ -86,6 +92,9 @@ export default async function JoinPage() {
             </div>
           </div>
         </section>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

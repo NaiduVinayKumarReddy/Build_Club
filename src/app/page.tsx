@@ -16,17 +16,20 @@ import { HomeMotionChoreography } from "@/components/home/HomeMotionChoreography
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { FacultyCoordinators } from "@/components/team/FacultyCoordinators";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { Badge } from "@/components/ui/Badge";
-import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import {
+  getClubSettings,
   getPublishedAnnouncements,
   getPublishedEvents,
   getPublishedGallery,
   getPublishedProjects,
   getPublishedTeam,
+  getVisibleCmsComponents,
+  resolveSectionVisibility,
 } from "@/lib/data/repository";
 
-export const revalidate = 30;
+export const dynamic = "force-dynamic";
 
 const DISCIPLINES = [
   {
@@ -95,14 +98,18 @@ function CircuitDividerSvg() {
 }
 
 export default async function HomePage() {
+  const [settings, cmsComponents] = await Promise.all([
+    getClubSettings(),
+    getVisibleCmsComponents("home"),
+  ]);
+  const sections = resolveSectionVisibility(settings);
+
   const [events, projects, team, gallery, announcements] = await Promise.all([
-    CLUB_SECTIONS_READY.events ? getPublishedEvents() : Promise.resolve([]),
-    CLUB_SECTIONS_READY.projects ? getPublishedProjects() : Promise.resolve([]),
-    CLUB_SECTIONS_READY.team ? getPublishedTeam() : Promise.resolve([]),
-    CLUB_SECTIONS_READY.gallery ? getPublishedGallery() : Promise.resolve([]),
-    CLUB_SECTIONS_READY.announcements
-      ? getPublishedAnnouncements()
-      : Promise.resolve([]),
+    sections.events ? getPublishedEvents() : Promise.resolve([]),
+    sections.projects ? getPublishedProjects() : Promise.resolve([]),
+    sections.team ? getPublishedTeam() : Promise.resolve([]),
+    sections.gallery ? getPublishedGallery() : Promise.resolve([]),
+    sections.announcements ? getPublishedAnnouncements() : Promise.resolve([]),
   ]);
 
   const featuredEvent = events.find((e) => e.featured) ?? events[0] ?? null;
@@ -113,20 +120,20 @@ export default async function HomePage() {
   const previewTeam = team.slice(0, 4);
   const previewGallery = gallery.slice(0, 3);
   const latestNotice = announcements[0] ?? null;
-  const showMobileStats = CLUB_SECTIONS_READY.team || CLUB_SECTIONS_READY.activities;
+  const showMobileStats = sections.team || sections.activities;
   const hasCommunityRightColumn =
-    CLUB_SECTIONS_READY.mentors ||
-    CLUB_SECTIONS_READY.team ||
-    (CLUB_SECTIONS_READY.gallery && previewGallery.length > 0) ||
-    (CLUB_SECTIONS_READY.announcements && Boolean(latestNotice));
+    sections.mentors ||
+    sections.team ||
+    (sections.gallery && previewGallery.length > 0) ||
+    (sections.announcements && Boolean(latestNotice));
   const hasPendingSections =
-    !CLUB_SECTIONS_READY.activities ||
-    !CLUB_SECTIONS_READY.projects ||
-    !CLUB_SECTIONS_READY.events ||
-    !CLUB_SECTIONS_READY.mentors ||
-    !CLUB_SECTIONS_READY.team ||
-    !CLUB_SECTIONS_READY.gallery ||
-    !CLUB_SECTIONS_READY.announcements;
+    !sections.activities ||
+    !sections.projects ||
+    !sections.events ||
+    !sections.mentors ||
+    !sections.team ||
+    !sections.gallery ||
+    !sections.announcements;
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -134,11 +141,13 @@ export default async function HomePage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         {/* ROBOTICS + IoT HERO */}
-        <RoboticsHero />
+        {sections.hero && <RoboticsHero />}
 
         <HomeMotionChoreography>
           {/* DARK CINEMATIC MANIFESTO STRIP */}
-          <AtelierMarqueeStrip />
+          {sections.marquee && <AtelierMarqueeStrip />}
+
+          <CmsSlotRenderer components={cmsComponents} slot="top" />
 
           {/* SIMPLE COMMUNITY STATS STRIP (MOBILE, shown only when verified metrics are ready) */}
           {showMobileStats && (
@@ -182,7 +191,7 @@ export default async function HomePage() {
           )}
 
           {/* SINGLE PRE-LAUNCH OVERVIEW WHEN ANY SHOWCASE SECTION IS STILL BEING PREPARED */}
-          {hasPendingSections && (
+          {hasPendingSections && sections.join_banner && (
             <section
               data-section-id="building-toward"
               className="relative z-10 border-b border-border bg-obsidian py-[clamp(24px,3.6vw,44px)]"
@@ -236,7 +245,7 @@ export default async function HomePage() {
           )}
 
           {/* WHAT WE DO */}
-          {CLUB_SECTIONS_READY.activities && (
+          {sections.activities && sections.disciplines && (
             <section
               data-section-id="disciplines"
             className="relative z-10 border-b border-border bg-obsidian py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
@@ -338,7 +347,7 @@ export default async function HomePage() {
           )}
 
           {/* FEATURED STUDENT PROJECTS */}
-          {CLUB_SECTIONS_READY.projects && flagshipProject && (
+          {sections.projects && flagshipProject && (
             <section
               data-section-id="projects"
             className="relative z-10 border-b border-border bg-surface-secondary/75 py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
@@ -475,8 +484,10 @@ export default async function HomePage() {
             </section>
           )}
 
+          <CmsSlotRenderer components={cmsComponents} slot="middle" />
+
           {/* UPCOMING EVENTS */}
-          {CLUB_SECTIONS_READY.events && featuredEvent && (
+          {sections.events && featuredEvent && (
             <section
               data-section-id="events"
             className="relative z-10 border-b border-border bg-obsidian py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
@@ -620,6 +631,7 @@ export default async function HomePage() {
           )}
 
           {/* WORKSHOP, FACULTY, TEAM, GALLERY & ANNOUNCEMENTS PREVIEW */}
+          {sections.workshop_showcase && (
           <section
             data-section-id="workshop"
             className="relative z-10 border-b border-border bg-surface-secondary/60 py-[clamp(24px,3.6vw,44px)]"
@@ -700,15 +712,15 @@ export default async function HomePage() {
 
               {hasCommunityRightColumn && (
                 <div className="flex flex-col gap-6 lg:col-span-7">
-                  {(CLUB_SECTIONS_READY.mentors || CLUB_SECTIONS_READY.team) && (
+                  {(sections.mentors || sections.team) && (
                     <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
-                      {CLUB_SECTIONS_READY.mentors && (
+                      {sections.mentors && (
                         <div data-home-card className="flex">
                           <FacultyCoordinators variant="compact" />
                         </div>
                       )}
 
-                      {CLUB_SECTIONS_READY.team && (
+                      {sections.team && (
                         <div
                           data-home-card
                           className="glass-metal hud-corners flex flex-col gap-4 rounded-lg p-5"
@@ -753,7 +765,7 @@ export default async function HomePage() {
                     </div>
                   )}
 
-                  {CLUB_SECTIONS_READY.gallery && previewGallery.length > 0 && (
+                  {sections.gallery && previewGallery.length > 0 && (
                     <div data-home-card className="glass-metal hud-corners flex flex-col gap-4 rounded-lg p-5 sm:p-6">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                         <div>
@@ -793,7 +805,7 @@ export default async function HomePage() {
                     </div>
                   )}
 
-                  {CLUB_SECTIONS_READY.announcements && latestNotice && (
+                  {sections.announcements && latestNotice && (
                     <div
                       data-home-card
                       className="glass-metal-subtle flex flex-col justify-between gap-3 rounded-lg p-5"
@@ -825,6 +837,9 @@ export default async function HomePage() {
               )}
             </div>
           </section>
+          )}
+
+          <CmsSlotRenderer components={cmsComponents} slot="bottom" />
         </HomeMotionChoreography>
       </main>
 

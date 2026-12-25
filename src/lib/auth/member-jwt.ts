@@ -21,6 +21,18 @@ export interface MemberJwtIdentity {
 
 export interface MemberSessionUser extends MemberJwtIdentity {
   role: "member" | AdminRole;
+  nickname: string | null;
+  googlePicture: string | null;
+  customPictureFileId: string | null;
+  linkedinUrl: string | null;
+  bio: string | null;
+  rollNumber: string | null;
+  branch: string | null;
+  yearOfStudy: string | null;
+  resumeFileId: string | null;
+  resumeFileName: string | null;
+  resumeSizeBytes: number | null;
+  resumeUpdatedAt: string | null;
 }
 
 function getJwtSecretBytes(): Uint8Array {
@@ -52,7 +64,7 @@ export function isAllowedVishnuEmail(
 }
 
 /**
- * Signs only identity claims. Roles are always read live from MongoDB per request.
+ * Signs only identity claims. Roles and profile fields are always read live from MongoDB per request.
  */
 export async function signMemberJwt(identity: MemberJwtIdentity): Promise<string> {
   return await new SignJWT({
@@ -135,11 +147,30 @@ export async function getMemberSession(): Promise<MemberSessionUser | null> {
       return null;
     }
 
+    const googlePicture = userDoc.googlePicture ?? userDoc.picture ?? identity.picture ?? null;
+    const customPictureFileId = userDoc.customPictureFileId ?? null;
+    const effectivePicture = customPictureFileId
+      ? `/api/profile/files/${customPictureFileId}`
+      : googlePicture;
+
     return {
       id: String(userDoc._id),
       email: identity.email,
       name: userDoc.name || identity.name,
-      picture: userDoc.picture ?? identity.picture,
+      picture: effectivePicture,
+      googlePicture,
+      customPictureFileId,
+      nickname: userDoc.nickname?.trim() || null,
+      linkedinUrl: userDoc.linkedinUrl?.trim() || null,
+      bio: userDoc.bio?.trim() || null,
+      rollNumber: userDoc.rollNumber?.trim() || null,
+      branch: userDoc.branch?.trim() || null,
+      yearOfStudy: userDoc.yearOfStudy?.trim() || null,
+      resumeFileId: userDoc.resumeFileId ?? null,
+      resumeFileName: userDoc.resumeFileName ?? null,
+      resumeSizeBytes:
+        typeof userDoc.resumeSizeBytes === "number" ? userDoc.resumeSizeBytes : null,
+      resumeUpdatedAt: userDoc.resumeUpdatedAt ?? null,
       role: roleDoc ? roleDoc.role : "member",
     };
   } catch {

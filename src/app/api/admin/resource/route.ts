@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
 import {
@@ -9,8 +10,10 @@ import {
   adminAnnouncementSchema,
   adminApplicationUpdateSchema,
   adminBlogSchema,
+  adminComponentSchema,
   adminEventSchema,
   adminGallerySchema,
+  adminMemberUpdateSchema,
   adminMessageUpdateSchema,
   adminProjectSchema,
   adminRegistrationUpdateSchema,
@@ -31,6 +34,8 @@ const ALLOWED_RESOURCES: ResourceName[] = [
   "applications",
   "messages",
   "adminRoles",
+  "components",
+  "members",
   "settings",
 ];
 
@@ -49,6 +54,7 @@ const CREATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
   gallery: adminGallerySchema as unknown as SafeParseSchema,
   blog: adminBlogSchema as unknown as SafeParseSchema,
   announcements: adminAnnouncementSchema as unknown as SafeParseSchema,
+  components: adminComponentSchema as unknown as SafeParseSchema,
   adminRoles: adminRoleCreateSchema as unknown as SafeParseSchema,
 };
 
@@ -59,12 +65,35 @@ const UPDATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
   gallery: adminGallerySchema.partial() as unknown as SafeParseSchema,
   blog: adminBlogSchema.partial() as unknown as SafeParseSchema,
   announcements: adminAnnouncementSchema.partial() as unknown as SafeParseSchema,
+  components: adminComponentSchema.partial() as unknown as SafeParseSchema,
+  members: adminMemberUpdateSchema as unknown as SafeParseSchema,
   adminRoles: adminRoleUpdateSchema as unknown as SafeParseSchema,
   settings: adminSettingsUpdateSchema as unknown as SafeParseSchema,
   registrations: adminRegistrationUpdateSchema as unknown as SafeParseSchema,
   applications: adminApplicationUpdateSchema as unknown as SafeParseSchema,
   messages: adminMessageUpdateSchema as unknown as SafeParseSchema,
 };
+
+function revalidatePublicSite() {
+  for (const route of [
+    "/",
+    "/about",
+    "/activities",
+    "/events",
+    "/projects",
+    "/team",
+    "/gallery",
+    "/announcements",
+    "/join",
+    "/contact",
+  ]) {
+    try {
+      revalidatePath(route);
+    } catch {
+      // safe in isolated unit/test runs
+    }
+  }
+}
 
 export async function GET() {
   const auth = await getAdminAuthStatus();
@@ -169,5 +198,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
 
+  revalidatePublicSite();
   return NextResponse.json({ ok: true, data: result.data });
 }

@@ -90,7 +90,10 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
 
     // Ensure clean state inside buildclub_test ONLY
     await Promise.all([
+      testDb.collection("club_settings").deleteMany({}),
       testDb.collection("users").deleteMany({}),
+      testDb.collection("member_files").deleteMany({}),
+      testDb.collection("cms_components").deleteMany({}),
       testDb.collection("admin_roles").deleteMany({}),
       testDb.collection("events").deleteMany({}),
       testDb.collection("event_registrations").deleteMany({}),
@@ -187,6 +190,8 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
       await Promise.all([
         testDb.collection("club_settings").deleteMany({}),
         testDb.collection("users").deleteMany({}),
+        testDb.collection("member_files").deleteMany({}),
+        testDb.collection("cms_components").deleteMany({}),
         testDb.collection("admin_roles").deleteMany({}),
         testDb.collection("events").deleteMany({}),
         testDb.collection("event_registrations").deleteMany({}),
@@ -277,7 +282,36 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     });
     expect(addRoleForbidden.status).toBe(403);
 
-    // Admin creates a published event -> public /api/registrations reads that exact MongoDB event
+    // Unauthenticated submissions MUST fail closed with 401
+    expect(
+      (
+        await fetch(`${TEST_BASE}/api/registrations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event_id: "any" }),
+        })
+      ).status
+    ).toBe(401);
+    expect(
+      (
+        await fetch(`${TEST_BASE}/api/memberships`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        })
+      ).status
+    ).toBe(401);
+    expect(
+      (
+        await fetch(`${TEST_BASE}/api/contact`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        })
+      ).status
+    ).toBe(401);
+
+    // Admin creates a published event with custom registration fields -> public /api/registrations enforces them
     const createEv = await fetch(`${TEST_BASE}/api/admin/resource`, {
       method: "POST",
       headers: adminHeaders,
@@ -297,6 +331,15 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
           eligibility: "All branches",
           capacity: 40,
           cover_image: "/images/workshop/event-hackathon.webp",
+          custom_fields: [
+            {
+              id: "lab_kit",
+              label: "Hardware Kit Preference",
+              type: "select",
+              required: true,
+              options: ["ESP32 Starter", "Soldering Iron"],
+            },
+          ],
           featured: true,
           is_published: true,
         },
@@ -306,10 +349,25 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     const evJson = (await createEv.json()) as { data: { id: string } };
     expect(evJson.data.id).toBeTruthy();
 
-    // Register a formula-injection payload via /api/registrations and verify CSV export neutralizes it
+    // Authenticated registration missing required custom field -> 400
+    const missingCustomRes = await fetch(`${TEST_BASE}/api/registrations`, {
+      method: "POST",
+      headers: { Cookie: studentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_id: evJson.data.id,
+        full_name: "Normal Student",
+        email: studentEmail,
+        roll_number: "23PA1A0599",
+        branch: "CSE",
+        year_of_study: "2nd Year",
+      }),
+    });
+    expect(missingCustomRes.status).toBe(400);
+
+    // Authenticated registration with formula-injection payload + custom response -> 201 and CSV export sanitizes it
     const regRes = await fetch(`${TEST_BASE}/api/registrations`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { Cookie: studentCookie, "Content-Type": "application/json" },
       body: JSON.stringify({
         event_id: evJson.data.id,
         full_name: "\t=CMD('calc')",
@@ -318,6 +376,9 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
         branch: "CSE",
         year_of_study: "2nd Year",
         team_name: " +1+2",
+        custom_responses: {
+          lab_kit: "ESP32 Starter",
+        },
       }),
     });
     expect(regRes.status).toBe(201);
@@ -348,6 +409,8 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     expect(csvBody).toContain(`"'+1+2"`);
     expect(csvBody).toContain(`"'\tTabOnlyName"`);
     expect(csvBody).toContain(`"'\nNewlineTeam"`);
+    expect(csvBody).toContain("Hardware Kit Preference");
+    expect(csvBody).toContain("ESP32 Starter");
 
     // Public /join page and /admin settings share the exact same MongoDB club_settings document
     const toggleClosed = await fetch(`${TEST_BASE}/api/admin/resource`, {
@@ -377,7 +440,7 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
 
     const joinOpenHtml = await (await fetch(`${TEST_BASE}/join`)).text();
     expect(joinOpenHtml).toContain("Membership Application");
-  });
+  }, 20_000);
 
   it("allows super_admin to add/remove admins and immediately revokes removed admin access on next request", async () => {
     const targetEmail = `qa-temp-admin-${Date.now()}@vishnu.edu.in`;
@@ -455,5 +518,124 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
       headers: { Cookie: targetCookie },
     });
     expect(afterRevokePage.status).toBe(403);
+  });
+
+  it("supports member profiles, nickname alias, LinkedIn, avatar/resume upload RBAC, and CMS components", async () => {
+    // 1. Profile API requires authentication
+    expect((await fetch(`${TEST_BASE}/api/profile`)).status).toBe(401);
+
+    // 2. Student sets nickname alias + LinkedIn + roll number
+    const putProfile = await fetch(`${TEST_BASE}/api/profile`, {
+      method: "PUT",
+      headers: { Cookie: studentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nickname: "SparkyBuilder",
+        linkedinUrl: "https://www.linkedin.com/in/sparky-builder",
+        rollNumber: "23PA1A0599",
+        branch: "CSE",
+        yearOfStudy: "3rd Year",
+        bio: "Robotics and PCB tinkerer.",
+      }),
+    });
+    expect(putProfile.status).toBe(200);
+    const meJson = (await (
+      await fetch(`${TEST_BASE}/api/auth/me`, { headers: { Cookie: studentCookie } })
+    ).json()) as { authenticated: boolean; user: { nickname: string; linkedinUrl: string } };
+    expect(meJson.authenticated).toBe(true);
+    expect(meJson.user.nickname).toBe("SparkyBuilder");
+    expect(meJson.user.linkedinUrl).toBe("https://www.linkedin.com/in/sparky-builder");
+
+    // 3. Upload valid PNG avatar + PDF resume -> verify resume access control
+    const pngBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      0x49, 0x48, 0x44, 0x52,
+    ]);
+    const avatarForm = new FormData();
+    avatarForm.append("kind", "avatar");
+    avatarForm.append("file", new Blob([pngBytes], { type: "image/png" }), "avatar.png");
+    const avatarUp = await fetch(`${TEST_BASE}/api/profile/upload`, {
+      method: "POST",
+      headers: { Cookie: studentCookie },
+      body: avatarForm,
+    });
+    expect(avatarUp.status).toBe(200);
+    const avatarData = (await avatarUp.json()) as { fileId: string };
+    expect((await fetch(`${TEST_BASE}/api/profile/files/${avatarData.fileId}`)).status).toBe(200);
+
+    const pdfBytes = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF");
+    const resumeForm = new FormData();
+    resumeForm.append("kind", "resume");
+    resumeForm.append("file", new Blob([pdfBytes], { type: "application/pdf" }), "resume.pdf");
+    const resumeUp = await fetch(`${TEST_BASE}/api/profile/upload`, {
+      method: "POST",
+      headers: { Cookie: studentCookie },
+      body: resumeForm,
+    });
+    expect(resumeUp.status).toBe(200);
+    const resumeData = (await resumeUp.json()) as { fileId: string };
+
+    // Unauthenticated -> 401; owner -> 200; admin -> 200
+    expect((await fetch(`${TEST_BASE}/api/profile/files/${resumeData.fileId}`)).status).toBe(401);
+    expect(
+      (
+        await fetch(`${TEST_BASE}/api/profile/files/${resumeData.fileId}`, {
+          headers: { Cookie: studentCookie },
+        })
+      ).status
+    ).toBe(200);
+    expect(
+      (
+        await fetch(`${TEST_BASE}/api/profile/files/${resumeData.fileId}`, {
+          headers: { Cookie: adminCookie },
+        })
+      ).status
+    ).toBe(200);
+
+    // 4. CMS custom component lifecycle: create -> visible on / -> hide -> removed from / -> delete
+    const createCmp = await fetch(`${TEST_BASE}/api/admin/resource`, {
+      method: "POST",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        resource: "components",
+        action: "create",
+        payload: {
+          name: "QA Home Notice",
+          component_type: "banner",
+          target_page: "home",
+          target_slot: "top",
+          display_order: 1,
+          is_visible: true,
+          eyebrow: "CMS TEST",
+          title: "QA_CMS_BANNER_LIVE",
+          subtitle: "Rendered dynamically from MongoDB cms_components.",
+          body: "",
+        },
+      }),
+    });
+    expect(createCmp.status).toBe(200);
+    const cmpJson = (await createCmp.json()) as { data: { id: string } };
+    expect(await (await fetch(`${TEST_BASE}/`)).text()).toContain("QA_CMS_BANNER_LIVE");
+
+    await fetch(`${TEST_BASE}/api/admin/resource`, {
+      method: "POST",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        resource: "components",
+        action: "update",
+        id: cmpJson.data.id,
+        payload: { is_visible: false },
+      }),
+    });
+    expect(await (await fetch(`${TEST_BASE}/`)).text()).not.toContain("QA_CMS_BANNER_LIVE");
+
+    await fetch(`${TEST_BASE}/api/admin/resource`, {
+      method: "POST",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        resource: "components",
+        action: "delete",
+        id: cmpJson.data.id,
+      }),
+    });
   });
 });

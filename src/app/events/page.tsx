@@ -3,9 +3,14 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { EventsClient } from "@/components/events/EventsClient";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
-import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
-import { getPublishedEvents } from "@/lib/data/repository";
+import {
+  getClubSettings,
+  getPublishedEvents,
+  getVisibleCmsComponents,
+  resolveSectionVisibility,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +21,12 @@ export const metadata = {
 };
 
 export default async function EventsPage() {
-  const events = CLUB_SECTIONS_READY.events ? await getPublishedEvents() : [];
+  const settings = await getClubSettings();
+  const sections = resolveSectionVisibility(settings);
+  const [events, cmsComponents] = await Promise.all([
+    sections.events ? getPublishedEvents() : Promise.resolve([]),
+    getVisibleCmsComponents("events"),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -27,15 +37,17 @@ export default async function EventsPage() {
           eyebrow="EVENTS & REGISTRATIONS"
           title="Workshops, Jams & Open Lab Sessions"
           description={
-            CLUB_SECTIONS_READY.events
+            sections.events
               ? "Browse upcoming events, check open seats, and register online."
               : "Upcoming workshop dates, schedules, and online registration will be shared soon."
           }
         />
 
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
+
         <section className="py-[clamp(24px,3vw,40px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-            {CLUB_SECTIONS_READY.events ? (
+            {sections.events ? (
               <EventsClient events={events} />
             ) : (
               <ComingSoonPanel
@@ -50,6 +62,9 @@ export default async function EventsPage() {
             )}
           </div>
         </section>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

@@ -7,9 +7,11 @@ import type {
   ClubEvent,
   ClubProject,
   ClubSettings,
+  CmsComponentBlock,
   ContactMessage,
   EventRegistration,
   GalleryItem,
+  MemberProfileRecord,
   MembershipApplication,
   TeamMember,
 } from "@/lib/types/domain";
@@ -39,6 +41,8 @@ export interface DemoDatabase {
   applications: MembershipApplication[];
   messages: ContactMessage[];
   adminRoles: AdminUserRecord[];
+  components: CmsComponentBlock[];
+  members: MemberProfileRecord[];
 }
 
 function createInitialState(): DemoDatabase {
@@ -54,6 +58,8 @@ function createInitialState(): DemoDatabase {
     applications: structuredClone(SEED_APPLICATIONS),
     messages: structuredClone(SEED_MESSAGES),
     adminRoles: structuredClone(SEED_ADMIN_ROLES),
+    components: [],
+    members: [],
   };
 }
 

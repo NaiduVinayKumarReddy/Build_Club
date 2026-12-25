@@ -138,10 +138,15 @@ export async function GET(req: NextRequest) {
 
     const displayName =
       profile.name?.trim() || email.split("@")[0].replace(/[._-]+/g, " ");
-    const picture = profile.picture ?? null;
+    const googlePicture = profile.picture ?? null;
     const now = new Date().toISOString();
 
     const users = await getUsersCollection();
+    const existingUser = await users.findOne({ email });
+    const effectivePicture = existingUser?.customPictureFileId
+      ? `/api/profile/files/${existingUser.customPictureFileId}`
+      : googlePicture;
+
     const updatedUser = await users.findOneAndUpdate(
       { email },
       {
@@ -149,7 +154,8 @@ export async function GET(req: NextRequest) {
           googleId,
           email,
           name: displayName,
-          picture,
+          googlePicture,
+          picture: effectivePicture,
           domain: ALLOWED_EMAIL_DOMAIN,
           lastLoginAt: now,
           updatedAt: now,
@@ -175,7 +181,7 @@ export async function GET(req: NextRequest) {
       id: sessionId,
       email,
       name: displayName,
-      picture,
+      picture: effectivePicture,
     });
 
     const response = NextResponse.redirect(new URL(nextPath, origin));

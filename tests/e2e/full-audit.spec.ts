@@ -126,6 +126,7 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
   test("checks all 8 viewports (320px to 1440px) in Light and Dark themes for overflow & key screenshots", async ({
     browser,
   }) => {
+    test.setTimeout(90_000);
     const consoleErrors: string[] = [];
 
     for (const theme of ["light", "dark"] as const) {
@@ -176,6 +177,7 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
 
   test("tests client-side form validation, Home/End keyboard navigation, mobile drawer, and reduced motion", async ({
     page,
+    request,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
@@ -193,25 +195,37 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
     const returnedTopY = await page.evaluate(() => window.scrollY);
     expect(returnedTopY).toBeLessThanOrEqual(5);
 
-    // Contact empty validation blocks network POST cleanly
+    // Contact and Join forms enforce @vishnu.edu.in Google sign-in gate before allowing submissions
     let contactPosts = 0;
     page.on("request", (req) => {
       if (req.url().includes("/api/contact") && req.method() === "POST") contactPosts++;
     });
     await page.goto("/contact");
-    await page.getByRole("button", { name: /Send Message/i }).click();
-    await expect(page.getByText("Please check the highlighted fields.")).toBeVisible();
+    const contactGate = page.getByTestId("login-required-gate");
+    await expect(contactGate).toBeVisible();
+    await expect(contactGate.locator("a")).toHaveAttribute(
+      "href",
+      "/api/auth/google?next=%2Fcontact"
+    );
     expect(contactPosts).toBe(0);
 
-    // Join empty validation blocks POST /api/memberships cleanly
     let joinPosts = 0;
     page.on("request", (req) => {
       if (req.url().includes("/api/memberships") && req.method() === "POST") joinPosts++;
     });
     await page.goto("/join");
-    await page.getByRole("button", { name: /Submit Application/i }).click();
-    await expect(page.getByText("Please check your application details.")).toBeVisible();
+    const joinGate = page.getByTestId("login-required-gate");
+    await expect(joinGate).toBeVisible();
+    await expect(joinGate.locator("a")).toHaveAttribute(
+      "href",
+      "/api/auth/google?next=%2Fjoin"
+    );
     expect(joinPosts).toBe(0);
+
+    // /profile redirects unauthenticated visitors to Google login with return target
+    const profileRes = await request.get("/profile", { maxRedirects: 0 });
+    expect([307, 308]).toContain(profileRes.status());
+    expect(profileRes.headers()["location"]).toContain("/api/auth/google?next=%2Fprofile");
 
     // Mobile drawer opens, shows Login direct Google OAuth link, and closes on Escape
     await page.setViewportSize({ width: 390, height: 844 });

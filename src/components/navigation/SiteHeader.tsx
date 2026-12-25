@@ -474,13 +474,31 @@ export function SiteHeader() {
 
               {user ? (
                 <div className="hidden items-center gap-2 lg:flex">
-                  <span
-                    title={user.email}
-                    className="inline-flex max-w-[160px] items-center gap-1.5 rounded border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-xs font-semibold text-text-primary"
+                  <Link
+                    href="/profile"
+                    title={`${user.name} (${user.email}) — Open Profile`}
+                    className="inline-flex max-w-[180px] items-center gap-2 rounded border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-xs font-semibold text-text-primary transition-colors hover:border-accent"
                   >
-                    <User className="h-3.5 w-3.5 shrink-0 text-accent-text" aria-hidden="true" />
-                    <span className="truncate">{user.name}</span>
-                  </span>
+                    {user.picture ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={user.picture}
+                        alt=""
+                        className="h-5 w-5 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <User className="h-3.5 w-3.5 shrink-0 text-accent-text" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{user.nickname || user.name}</span>
+                  </Link>
+                  {user.role !== "member" && (
+                    <Link
+                      href="/admin/dashboard"
+                      className="inline-flex items-center rounded border border-accent-secondary/50 bg-surface-secondary px-2.5 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-accent-secondary transition-colors hover:border-accent hover:text-accent-text"
+                    >
+                      CMS
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => void logout()}
@@ -715,17 +733,44 @@ export function SiteHeader() {
             <div className="shrink-0 border-t border-border pt-4">
               {user ? (
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-2.5 rounded border border-border-strong bg-surface px-3.5 py-2.5">
-                    <User className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
-                    <div className="min-w-0">
-                      <p className="truncate font-sans text-sm font-semibold text-text-primary">
-                        {user.name}
-                      </p>
-                      <p className="truncate font-mono text-[11px] text-text-secondary">
-                        {user.email}
-                      </p>
+                  <Link
+                    href="/profile"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center justify-between gap-2.5 rounded border border-border-strong bg-surface px-3.5 py-2.5 transition-colors hover:border-accent"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {user.picture ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={user.picture}
+                          alt=""
+                          className="h-7 w-7 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <User className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-sans text-sm font-semibold text-text-primary">
+                          {user.nickname || user.name}
+                        </p>
+                        <p className="truncate font-mono text-[11px] text-text-secondary">
+                          {user.email}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                    <span className="shrink-0 font-mono text-[10px] font-bold uppercase text-accent-text">
+                      Profile →
+                    </span>
+                  </Link>
+                  {user.role !== "member" && (
+                    <Link
+                      href="/admin/dashboard"
+                      onClick={() => setDrawerOpen(false)}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded border border-accent-secondary/50 bg-surface py-2.5 font-mono text-xs font-bold uppercase tracking-[0.12em] text-accent-secondary"
+                    >
+                      Open Admin CMS
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={async () => {

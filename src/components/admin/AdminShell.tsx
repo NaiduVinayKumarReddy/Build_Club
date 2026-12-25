@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
+  Blocks,
   BookOpen,
   Calendar,
   ClipboardList,
@@ -15,6 +16,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  UserCheck,
   UserPlus,
   Users,
   X,
@@ -26,10 +28,12 @@ import { cn } from "@/lib/utilities/cn";
 
 const ADMIN_NAV = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/events", label: "Events", icon: Calendar },
+  { href: "/admin/components", label: "Components & Sections", icon: Blocks },
+  { href: "/admin/events", label: "Events & Forms", icon: Calendar },
   { href: "/admin/registrations", label: "Registrations", icon: ClipboardList },
   { href: "/admin/projects", label: "Projects", icon: FolderGit2 },
   { href: "/admin/team", label: "Team", icon: Users },
+  { href: "/admin/members", label: "Members & Resumes", icon: UserCheck },
   { href: "/admin/gallery", label: "Gallery", icon: Images },
   { href: "/admin/blog", label: "Blog", icon: BookOpen },
   { href: "/admin/announcements", label: "Announcements", icon: Bell },
@@ -54,7 +58,7 @@ export function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   async function handleLogout() {
-    await fetch("/api/admin/logout", { method: "POST" });
+    await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
   }
@@ -148,10 +152,12 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="hidden items-center gap-1.5 rounded border border-border bg-surface px-2.5 py-1 font-mono text-[10px] text-accent-secondary sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" />
-              ATELIER CONSOLE
-            </span>
+            <Link
+              href="/profile"
+              className="hidden rounded border border-border bg-surface px-3 py-1.5 font-mono text-[11px] font-semibold text-text-secondary hover:border-accent hover:text-soft-white sm:inline-flex"
+            >
+              MY PROFILE
+            </Link>
             <Link
               href="/"
               className="rounded border border-border bg-surface px-3.5 py-1.5 font-mono text-[11px] font-semibold text-soft-white hover:border-accent"

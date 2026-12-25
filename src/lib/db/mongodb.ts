@@ -1,5 +1,5 @@
-import { MongoClient, type Collection, type Db, type Document } from "mongodb";
-import type { AdminUserRecord } from "@/lib/types/domain";
+import { Binary, MongoClient, type Collection, type Db, type Document } from "mongodb";
+import type { AdminUserRecord, CmsComponentBlock } from "@/lib/types/domain";
 
 declare global {
   var __bcMongoClientPromise: Promise<MongoClient> | undefined;
@@ -10,12 +10,36 @@ export interface MongoMemberUser extends Document {
   googleId: string;
   email: string;
   name: string;
+  nickname?: string | null;
   picture: string | null;
+  googlePicture?: string | null;
+  customPictureFileId?: string | null;
+  linkedinUrl?: string | null;
+  bio?: string | null;
+  rollNumber?: string | null;
+  branch?: string | null;
+  yearOfStudy?: string | null;
+  resumeFileId?: string | null;
+  resumeFileName?: string | null;
+  resumeMimeType?: string | null;
+  resumeSizeBytes?: number | null;
+  resumeUpdatedAt?: string | null;
   domain: string;
   isActive?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string;
+}
+
+export interface MongoMemberFile extends Document {
+  id: string;
+  ownerEmail: string;
+  kind: "avatar" | "resume";
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  data: Binary;
+  createdAt: string;
 }
 
 export function getMongoUri(): string | null {
@@ -59,6 +83,12 @@ async function ensureIndexes(db: Db, dbName: string): Promise<void> {
     global.__bcMongoIndexesReadyByDb[dbName] = Promise.all([
       db.collection("users").createIndex({ email: 1 }, { unique: true }),
       db.collection("users").createIndex({ googleId: 1 }),
+      db.collection("member_files").createIndex({ id: 1 }, { unique: true }),
+      db.collection("member_files").createIndex({ ownerEmail: 1, kind: 1 }),
+      db.collection("cms_components").createIndex({ id: 1 }, { unique: true }),
+      db
+        .collection("cms_components")
+        .createIndex({ target_page: 1, is_visible: 1, display_order: 1 }),
       db.collection("admin_roles").createIndex({ email: 1 }, { unique: true }),
       db.collection("admin_roles").createIndex({ id: 1 }, { unique: true }),
       db.collection("events").createIndex({ slug: 1 }, { unique: true }),
@@ -97,6 +127,20 @@ export async function getMongoDb(): Promise<Db> {
 export async function getUsersCollection(): Promise<Collection<MongoMemberUser>> {
   const db = await getMongoDb();
   return db.collection<MongoMemberUser>("users");
+}
+
+export async function getMemberFilesCollection(): Promise<
+  Collection<MongoMemberFile>
+> {
+  const db = await getMongoDb();
+  return db.collection<MongoMemberFile>("member_files");
+}
+
+export async function getCmsComponentsCollection(): Promise<
+  Collection<CmsComponentBlock>
+> {
+  const db = await getMongoDb();
+  return db.collection<CmsComponentBlock>("cms_components");
 }
 
 export async function getAdminRolesCollection(): Promise<

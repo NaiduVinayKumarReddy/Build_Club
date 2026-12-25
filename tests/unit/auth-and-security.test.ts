@@ -12,10 +12,13 @@ import {
 import { formatCsvCell, sanitizeCsvValue } from "@/lib/utilities/csv";
 import { checkRateLimit } from "@/lib/utilities/rate-limit";
 import {
+  adminComponentSchema,
   adminRoleCreateSchema,
   contactMessageSchema,
+  eventCustomFieldSchema,
   eventRegistrationSchema,
   membershipApplicationSchema,
+  profileUpdateSchema,
 } from "@/lib/validations/schemas";
 
 describe("Authentication domain & identity-only JWT security", () => {
@@ -187,6 +190,46 @@ describe("Navigation, Schemas & Rate limiter", () => {
         year_of_study: "1st Year",
       }).success
     ).toBe(false);
+
+    expect(
+      profileUpdateSchema.safeParse({
+        nickname: "RoboBuilder",
+        linkedinUrl: "https://www.linkedin.com/in/robo-builder",
+        rollNumber: "23PA1A0501",
+        branch: "CSE",
+        yearOfStudy: "3rd Year",
+      }).success
+    ).toBe(true);
+
+    expect(
+      profileUpdateSchema.safeParse({
+        linkedinUrl: "https://evil.example.com/in/phish",
+      }).success
+    ).toBe(false);
+
+    expect(
+      eventCustomFieldSchema.safeParse({
+        id: "tshirt_size",
+        label: "T-Shirt Size",
+        type: "select",
+        required: true,
+        options: ["S", "M", "L"],
+      }).success
+    ).toBe(true);
+
+    expect(
+      adminComponentSchema.safeParse({
+        name: "Welcome Notice",
+        component_type: "banner",
+        target_page: "home",
+        target_slot: "top",
+        display_order: 1,
+        is_visible: true,
+        eyebrow: "NOTICE",
+        title: "Open Lab Hours",
+        cta_href: "/events",
+      }).success
+    ).toBe(true);
   });
 
   it("enforces sliding window rate limits", () => {

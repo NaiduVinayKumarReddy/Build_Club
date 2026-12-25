@@ -1,15 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getMemberSession } from "@/lib/auth/member-jwt";
 import { createMembershipApplication } from "@/lib/data/repository";
 import { checkRateLimit } from "@/lib/utilities/rate-limit";
 import { membershipApplicationSchema } from "@/lib/validations/schemas";
 
 export async function POST(req: NextRequest) {
+  const member = await getMemberSession();
+  if (!member) {
+    return NextResponse.json(
+      {
+        error: "Please sign in with your @vishnu.edu.in Google account before submitting an application.",
+        code: "AUTH_REQUIRED",
+      },
+      { status: 401 }
+    );
+  }
+
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
     "local";
 
-  const limit = checkRateLimit(`mem:${ip}`, 8, 60_000);
+  const limit = checkRateLimit(`mem:${member.email}:${ip}`, 8, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: `Rate limit reached. Please retry in ${limit.retryAfterSeconds}s.` },
@@ -24,7 +36,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const parsed = membershipApplicationSchema.safeParse(body);
+  const rawBody =
+    body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const parsed = membershipApplicationSchema.safeParse({
+    ...rawBody,
+    email: member.email,
+    full_name:
+      typeof rawBody.full_name === "string" && rawBody.full_name.trim()
+        ? rawBody.full_name
+        : member.name,
+  });
+
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
@@ -37,7 +59,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const result = await createMembershipApplication(parsed.data);
+  const result = await createMembershipApplication({
+    ...parsed.data,
+    email: member.email,
+    user_id: member.id,
+    nickname: member.nickname,
+  });
   if (!result.ok) {
     const status =
       result.code === "DUPLICATE" ? 409 : result.code === "CONFIG" ? 503 : 500;

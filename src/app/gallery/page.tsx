@@ -3,9 +3,14 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { GalleryClient } from "@/components/gallery/GalleryClient";
+import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
-import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
-import { getPublishedGallery } from "@/lib/data/repository";
+import {
+  getClubSettings,
+  getPublishedGallery,
+  getVisibleCmsComponents,
+  resolveSectionVisibility,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +20,12 @@ export const metadata = {
 };
 
 export default async function GalleryPage() {
-  const items = CLUB_SECTIONS_READY.gallery ? await getPublishedGallery() : [];
+  const settings = await getClubSettings();
+  const sections = resolveSectionVisibility(settings);
+  const [items, cmsComponents] = await Promise.all([
+    sections.gallery ? getPublishedGallery() : Promise.resolve([]),
+    getVisibleCmsComponents("gallery"),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -26,15 +36,17 @@ export default async function GalleryPage() {
           eyebrow="GALLERY"
           title="Inside the Workshop"
           description={
-            CLUB_SECTIONS_READY.gallery
+            sections.gallery
               ? "Photos from build nights, circuit workshops, robotics testing, and student demos."
               : "Photos from workshops, electronics sessions, and student builds will be added soon."
           }
         />
 
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
+
         <section className="py-[clamp(24px,3vw,40px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-            {CLUB_SECTIONS_READY.gallery ? (
+            {sections.gallery ? (
               <GalleryClient items={items} />
             ) : (
               <ComingSoonPanel
@@ -47,6 +59,9 @@ export default async function GalleryPage() {
             )}
           </div>
         </section>
+
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
       </main>
 
       <SiteFooter />

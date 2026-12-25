@@ -6,7 +6,12 @@ import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { MembershipForm } from "@/components/forms/MembershipForm";
-import { getClubSettings, getVisibleCmsComponents } from "@/lib/data/repository";
+import { getMemberSession } from "@/lib/auth/member-jwt";
+import {
+  getClubSettings,
+  getMemberApplication,
+  getVisibleCmsComponents,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +22,14 @@ export const metadata = {
 };
 
 export default async function JoinPage() {
-  const [settings, cmsComponents] = await Promise.all([
+  const [settings, cmsComponents, member] = await Promise.all([
     getClubSettings(),
     getVisibleCmsComponents("join"),
+    getMemberSession(),
   ]);
+  const existingApplication = member
+    ? await getMemberApplication(member.email)
+    : null;
   const cohortText = /\[Placeholder:/i.test(settings.membership_cohort_label)
     ? "Current semester intake"
     : settings.membership_cohort_label;
@@ -88,7 +97,10 @@ export default async function JoinPage() {
                   Membership Application
                 </h2>
               </div>
-              <MembershipForm membershipOpen={settings.membership_open} />
+              <MembershipForm
+                membershipOpen={settings.membership_open}
+                existingApplication={existingApplication}
+              />
             </div>
           </div>
         </section>

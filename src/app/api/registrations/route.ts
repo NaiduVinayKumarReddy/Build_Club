@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     req.headers.get("x-real-ip") ||
     "local";
 
-  const limit = checkRateLimit(`reg:${member.email}:${ip}`, 12, 60_000);
+  const limit = checkRateLimit(`reg:${member.email}:${ip}`, 15, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       {
@@ -65,13 +65,10 @@ export async function POST(req: NextRequest) {
     ...parsed.data,
     email: member.email,
     user_id: member.id,
-    nickname: member.nickname,
   });
   if (!result.ok) {
     const status =
-      result.code === "DUPLICATE"
-        ? 409
-        : result.code === "NOT_FOUND"
+      result.code === "NOT_FOUND"
         ? 404
         : result.code === "CLOSED"
         ? 400
@@ -84,8 +81,9 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(
     {
       registration: result.data,
+      replaced: Boolean(result.replaced),
       mode: result.mode,
     },
-    { status: 201 }
+    { status: result.replaced ? 200 : 201 }
   );
 }

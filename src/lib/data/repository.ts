@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { deriveRollNumberFromEmail } from "@/lib/auth/member-jwt";
 import { getCmsComponentsCollection, getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
 import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import type {
   AdminUserRecord,
   Announcement,
-  BlogPost,
   ClubEvent,
   ClubProject,
   ClubSettings,
@@ -20,7 +20,7 @@ import type {
 } from "@/lib/types/domain";
 
 export type RepoResult<T> =
-  | { ok: true; data: T; mode: "mongodb" }
+  | { ok: true; data: T; replaced?: boolean; mode: "mongodb" }
   | { ok: false; error: string; code?: "DUPLICATE" | "CLOSED" | "NOT_FOUND" | "CONFIG" | "UNKNOWN" };
 
 export const DEFAULT_SECTION_VISIBILITY: SiteSectionVisibility = {
@@ -35,7 +35,6 @@ export const DEFAULT_SECTION_VISIBILITY: SiteSectionVisibility = {
   mentors: CLUB_SECTIONS_READY.mentors,
   gallery: CLUB_SECTIONS_READY.gallery,
   announcements: CLUB_SECTIONS_READY.announcements,
-  blog: false,
   join_banner: true,
 };
 
@@ -142,6 +141,37 @@ export async function getPublishedEventBySlug(slug: string): Promise<ClubEvent |
   }
 }
 
+export async function getMemberEventRegistration(
+  eventId: string,
+  email: string
+): Promise<EventRegistration | null> {
+  if (!isMongoConfigured()) return null;
+  try {
+    const db = await getMongoDb();
+    const doc = await db
+      .collection<EventRegistration>("event_registrations")
+      .findOne({ event_id: eventId, email: email.trim().toLowerCase() });
+    return doc ? stripMongoId(doc) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getMemberApplication(
+  email: string
+): Promise<MembershipApplication | null> {
+  if (!isMongoConfigured()) return null;
+  try {
+    const db = await getMongoDb();
+    const doc = await db
+      .collection<MembershipApplication>("membership_applications")
+      .findOne({ email: email.trim().toLowerCase() });
+    return doc ? stripMongoId(doc) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getPublishedProjects(): Promise<ClubProject[]> {
   if (!isMongoConfigured()) return [];
   try {
@@ -200,34 +230,6 @@ export async function getPublishedGallery(): Promise<GalleryItem[]> {
   }
 }
 
-export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
-  if (!isMongoConfigured()) return [];
-  try {
-    const db = await getMongoDb();
-    const docs = await db
-      .collection<BlogPost>("blog_posts")
-      .find({ is_published: true })
-      .sort({ published_at: -1 })
-      .toArray();
-    return docs.map((d) => stripMongoId(d));
-  } catch {
-    return [];
-  }
-}
-
-export async function getPublishedBlogPostBySlug(slug: string): Promise<BlogPost | null> {
-  if (!isMongoConfigured()) return null;
-  try {
-    const db = await getMongoDb();
-    const doc = await db
-      .collection<BlogPost>("blog_posts")
-      .findOne({ slug, is_published: true });
-    return doc ? stripMongoId(doc) : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function getPublishedAnnouncements(): Promise<Announcement[]> {
   if (!isMongoConfigured()) return [];
   try {
@@ -243,17 +245,13 @@ export async function getPublishedAnnouncements(): Promise<Announcement[]> {
   }
 }
 
-// ---------- PUBLIC SUBMISSIONS (MongoDB, Fail Closed) ----------
+// ---------- PUBLIC SUBMISSIONS (MongoDB, Fail Closed, Replace-on-Resubmit) ----------
 
 export async function createEventRegistration(input: {
   event_id: string;
   user_id?: string | null;
-  nickname?: string | null;
   full_name: string;
   email: string;
-  roll_number: string;
-  branch: string;
-  year_of_study: string;
   phone?: string;
   team_name?: string;
   notes?: string;
@@ -268,7 +266,7 @@ export async function createEventRegistration(input: {
   }
 
   const normalizedEmail = input.email.trim().toLowerCase();
-  const normalizedRoll = input.roll_number.trim().toUpperCase();
+  const derivedRoll = deriveRollNumberFromEmail(normalizedEmail);
 
   try {
     const db = await getMongoDb();
@@ -337,60 +335,76 @@ export async function createEventRegistration(input: {
     const regs = db.collection<EventRegistration>("event_registrations");
     const existing = await regs.findOne({
       event_id: input.event_id,
-      $or: [{ email: normalizedEmail }, { roll_number: normalizedRoll }],
+      email: normalizedEmail,
     });
+
+    const confirmedCount = await regs.countDocuments({
+      event_id: ev.id,
+      status: "confirmed",
+    });
+    const nextStatus = confirmedCount >= ev.capacity ? "waitlisted" : "pending";
+    const now = new Date().toISOString();
+
     if (existing) {
+      const updated = await regs.findOneAndUpdate(
+        { id: existing.id },
+        {
+          $set: {
+            event_title: ev.title,
+            user_id: input.user_id ?? existing.user_id ?? null,
+            full_name: input.full_name,
+            email: normalizedEmail,
+            roll_number: derivedRoll,
+            phone: input.phone || null,
+            team_name: input.team_name || null,
+            notes: input.notes || null,
+            custom_responses: cleanedResponses,
+            status: nextStatus,
+            updated_at: now,
+          },
+        },
+        { returnDocument: "after" }
+      );
+      const syncedConfirmed = await regs.countDocuments({
+        event_id: ev.id,
+        status: "confirmed",
+      });
+      await eventsCol.updateOne({ id: ev.id }, { $set: { registered_count: syncedConfirmed } });
       return {
-        ok: false,
-        error: "Duplicate registration: this email or roll number is already registered for this event.",
-        code: "DUPLICATE",
+        ok: true,
+        data: updated ? stripMongoId(updated) : stripMongoId(existing),
+        replaced: true,
+        mode: "mongodb",
       };
     }
-    const status = ev.registered_count >= ev.capacity ? "waitlisted" : "confirmed";
+
     const record: EventRegistration = {
       id: `reg-${randomUUID()}`,
       event_id: ev.id,
       event_title: ev.title,
       user_id: input.user_id ?? null,
-      nickname: input.nickname ?? null,
       full_name: input.full_name,
       email: normalizedEmail,
-      roll_number: normalizedRoll,
-      branch: input.branch,
-      year_of_study: input.year_of_study,
+      roll_number: derivedRoll,
       phone: input.phone || null,
       team_name: input.team_name || null,
       notes: input.notes || null,
       custom_responses: cleanedResponses,
-      status,
-      created_at: new Date().toISOString(),
+      status: nextStatus,
+      created_at: now,
+      updated_at: now,
     };
     await regs.insertOne(record);
-    if (status === "confirmed") {
-      await eventsCol.updateOne({ id: ev.id }, { $inc: { registered_count: 1 } });
-    }
-    return { ok: true, data: stripMongoId(record), mode: "mongodb" };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "";
-    if (msg.includes("E11000")) {
-      return {
-        ok: false,
-        error: "Duplicate registration: this email or roll number is already registered for this event.",
-        code: "DUPLICATE",
-      };
-    }
+    return { ok: true, data: stripMongoId(record), replaced: false, mode: "mongodb" };
+  } catch {
     return { ok: false, error: "Could not save registration.", code: "UNKNOWN" };
   }
 }
 
 export async function createMembershipApplication(input: {
   user_id?: string | null;
-  nickname?: string | null;
   full_name: string;
   email: string;
-  roll_number: string;
-  branch: string;
-  year_of_study: string;
   primary_track: string;
   skills_or_tools: string;
   why_join: string;
@@ -405,56 +419,66 @@ export async function createMembershipApplication(input: {
   }
 
   const normalizedEmail = input.email.trim().toLowerCase();
-  const normalizedRoll = input.roll_number.trim().toUpperCase();
+  const derivedRoll = deriveRollNumberFromEmail(normalizedEmail);
+  const now = new Date().toISOString();
 
   try {
     const db = await getMongoDb();
     const applications = db.collection<MembershipApplication>("membership_applications");
-    const existing = await applications.findOne({
-      $or: [{ email: normalizedEmail }, { roll_number: normalizedRoll }],
-    });
+    const existing = await applications.findOne({ email: normalizedEmail });
+
     if (existing) {
+      const updated = await applications.findOneAndUpdate(
+        { id: existing.id },
+        {
+          $set: {
+            user_id: input.user_id ?? existing.user_id ?? null,
+            full_name: input.full_name,
+            email: normalizedEmail,
+            roll_number: derivedRoll,
+            primary_track: input.primary_track,
+            skills_or_tools: input.skills_or_tools,
+            why_join: input.why_join,
+            portfolio_url: input.portfolio_url || null,
+            status: "pending",
+            reviewer_notes: null,
+            updated_at: now,
+          },
+        },
+        { returnDocument: "after" }
+      );
       return {
-        ok: false,
-        error: "An application with this email or roll number already exists.",
-        code: "DUPLICATE",
+        ok: true,
+        data: updated ? stripMongoId(updated) : stripMongoId(existing),
+        replaced: true,
+        mode: "mongodb",
       };
     }
+
     const record: MembershipApplication = {
       id: `app-${randomUUID()}`,
       user_id: input.user_id ?? null,
-      nickname: input.nickname ?? null,
       full_name: input.full_name,
       email: normalizedEmail,
-      roll_number: normalizedRoll,
-      branch: input.branch,
-      year_of_study: input.year_of_study,
+      roll_number: derivedRoll,
       primary_track: input.primary_track,
       skills_or_tools: input.skills_or_tools,
       why_join: input.why_join,
       portfolio_url: input.portfolio_url || null,
       status: "pending",
       reviewer_notes: null,
-      created_at: new Date().toISOString(),
+      created_at: now,
+      updated_at: now,
     };
     await applications.insertOne(record);
-    return { ok: true, data: stripMongoId(record), mode: "mongodb" };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "";
-    if (msg.includes("E11000")) {
-      return {
-        ok: false,
-        error: "An application with this email or roll number already exists.",
-        code: "DUPLICATE",
-      };
-    }
+    return { ok: true, data: stripMongoId(record), replaced: false, mode: "mongodb" };
+  } catch {
     return { ok: false, error: "Could not save application.", code: "UNKNOWN" };
   }
 }
 
 export async function createContactMessage(input: {
   user_id?: string | null;
-  nickname?: string | null;
   name: string;
   email: string;
   subject: string;
@@ -475,7 +499,6 @@ export async function createContactMessage(input: {
     const record: ContactMessage = {
       id: `msg-${randomUUID()}`,
       user_id: input.user_id ?? null,
-      nickname: input.nickname ?? null,
       name: input.name,
       email: input.email.trim().toLowerCase(),
       subject: input.subject,
@@ -506,7 +529,6 @@ export async function getAdminSnapshot() {
     projects,
     team,
     gallery,
-    blog,
     announcements,
     applications,
     messages,
@@ -524,7 +546,6 @@ export async function getAdminSnapshot() {
     db.collection<ClubProject>("projects").find({}).sort({ created_at: -1 }).toArray(),
     db.collection<TeamMember>("team_members").find({}).sort({ display_order: 1 }).toArray(),
     db.collection<GalleryItem>("gallery_items").find({}).sort({ created_at: -1 }).toArray(),
-    db.collection<BlogPost>("blog_posts").find({}).sort({ published_at: -1 }).toArray(),
     db.collection<Announcement>("announcements").find({}).sort({ published_at: -1 }).toArray(),
     db
       .collection<MembershipApplication>("membership_applications")
@@ -544,6 +565,7 @@ export async function getAdminSnapshot() {
   const eventTitleMap = new Map(events.map((e) => [e.id, e.title]));
 
   const members: MemberProfileRecord[] = rawUsers.map((u) => {
+    const email = String(u.email ?? "").trim().toLowerCase();
     const customPictureFileId =
       typeof u.customPictureFileId === "string" ? u.customPictureFileId : null;
     const googlePicture =
@@ -555,17 +577,14 @@ export async function getAdminSnapshot() {
     return {
       id: String(u._id),
       googleId: String(u.googleId ?? ""),
-      email: String(u.email ?? ""),
+      email,
       name: String(u.name ?? ""),
-      nickname: typeof u.nickname === "string" ? u.nickname : null,
+      rollNumber: deriveRollNumberFromEmail(email),
       picture: customPictureFileId ? `/api/profile/files/${customPictureFileId}` : googlePicture,
       googlePicture,
       customPictureFileId,
       linkedinUrl: typeof u.linkedinUrl === "string" ? u.linkedinUrl : null,
       bio: typeof u.bio === "string" ? u.bio : null,
-      rollNumber: typeof u.rollNumber === "string" ? u.rollNumber : null,
-      branch: typeof u.branch === "string" ? u.branch : null,
-      yearOfStudy: typeof u.yearOfStudy === "string" ? u.yearOfStudy : null,
       resumeFileId: typeof u.resumeFileId === "string" ? u.resumeFileId : null,
       resumeFileName: typeof u.resumeFileName === "string" ? u.resumeFileName : null,
       resumeMimeType: typeof u.resumeMimeType === "string" ? u.resumeMimeType : null,
@@ -599,7 +618,6 @@ export async function getAdminSnapshot() {
     projects: projects.map((d) => stripMongoId(d)),
     team: team.map((d) => stripMongoId(d)),
     gallery: gallery.map((d) => stripMongoId(d)),
-    blog: blog.map((d) => stripMongoId(d)),
     announcements: announcements.map((d) => stripMongoId(d)),
     applications: applications.map((d) => stripMongoId(d)),
     messages: messages.map((d) => stripMongoId(d)),

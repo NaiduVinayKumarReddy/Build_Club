@@ -7,7 +7,11 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { Badge } from "@/components/ui/Badge";
 import { EventRegistrationForm } from "@/components/forms/EventRegistrationForm";
-import { getPublishedEventBySlug } from "@/lib/data/repository";
+import { getMemberSession } from "@/lib/auth/member-jwt";
+import {
+  getMemberEventRegistration,
+  getPublishedEventBySlug,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +21,15 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const event = await getPublishedEventBySlug(slug);
+  const [event, member] = await Promise.all([
+    getPublishedEventBySlug(slug),
+    getMemberSession(),
+  ]);
   if (!event) notFound();
+
+  const existingRegistration = member
+    ? await getMemberEventRegistration(event.id, member.email)
+    : null;
 
   const seatPercent = Math.min(
     100,
@@ -190,6 +201,7 @@ export default async function EventDetailPage({
                   eventTitle={event.title}
                   registrationStatus={event.registration_status}
                   customFields={event.custom_fields ?? []}
+                  existingRegistration={existingRegistration}
                 />
               </div>
             </aside>

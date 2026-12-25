@@ -26,20 +26,6 @@ export const eventRegistrationSchema = z.object({
     .trim()
     .email("Enter a valid email address.")
     .max(140, "Email address is too long."),
-  roll_number: z
-    .string()
-    .trim()
-    .min(4, "Enter your college roll number (e.g., 23PA1A0501).")
-    .max(24, "Roll number is too long.")
-    .regex(/^[A-Za-z0-9-]+$/, "Roll number may only contain letters, numbers, and hyphens."),
-  branch: z
-    .string()
-    .trim()
-    .min(2, "Select or enter your branch.")
-    .max(40, "Branch name is too long."),
-  year_of_study: z.enum(["1st Year", "2nd Year", "3rd Year", "4th Year"], {
-    message: "Select your current year of study.",
-  }),
   phone: z
     .string()
     .trim()
@@ -71,14 +57,6 @@ export const membershipApplicationSchema = z.object({
     .min(2, "Full name must be at least 2 characters.")
     .max(100),
   email: z.string().trim().email("Enter a valid email address.").max(140),
-  roll_number: z
-    .string()
-    .trim()
-    .min(4, "Enter your Vishnu Institute roll number.")
-    .max(24)
-    .regex(/^[A-Za-z0-9-]+$/, "Roll number may only contain letters, numbers, and hyphens."),
-  branch: z.string().trim().min(2, "Select your branch.").max(40),
-  year_of_study: z.enum(["1st Year", "2nd Year", "3rd Year", "4th Year"]),
   primary_track: z.enum([
     "Hardware & Robotics",
     "IoT & Embedded Systems",
@@ -117,13 +95,6 @@ export const contactMessageSchema = z.object({
 });
 
 export const profileUpdateSchema = z.object({
-  nickname: z
-    .string()
-    .trim()
-    .min(2, "Nickname/alias must be at least 2 characters.")
-    .max(32, "Nickname/alias must be 32 characters or fewer.")
-    .optional()
-    .or(z.literal("")),
   linkedinUrl: z
     .string()
     .trim()
@@ -139,20 +110,6 @@ export const profileUpdateSchema = z.object({
     .optional()
     .or(z.literal("")),
   bio: z.string().trim().max(400, "Bio must be under 400 characters.").optional().or(z.literal("")),
-  rollNumber: z
-    .string()
-    .trim()
-    .max(24)
-    .refine((v) => !v || /^[A-Za-z0-9-]{4,24}$/.test(v), {
-      message: "Roll number must be 4-24 letters, numbers, or hyphens.",
-    })
-    .optional()
-    .or(z.literal("")),
-  branch: z.string().trim().max(40).optional().or(z.literal("")),
-  yearOfStudy: z
-    .enum(["", "1st Year", "2nd Year", "3rd Year", "4th Year"])
-    .optional()
-    .default(""),
   useGooglePicture: z.boolean().optional(),
 });
 
@@ -232,20 +189,6 @@ export const adminGallerySchema = z.object({
   media_url: z.string().trim().min(1),
   captured_label: z.string().trim().max(80).default(""),
   aspect_ratio: z.enum(["landscape", "portrait", "square"]).default("landscape"),
-  featured: z.boolean().default(false),
-  is_published: z.boolean().default(true),
-});
-
-export const adminBlogSchema = z.object({
-  title: z.string().trim().min(3).max(160),
-  slug: z.string().trim().min(3).max(140).regex(/^[a-z0-9-]+$/),
-  excerpt: z.string().trim().min(10).max(400),
-  content: z.string().trim().min(30).max(20000),
-  category: z.enum(["Engineering", "Hardware", "Studio Notes", "Community"]),
-  author_name: z.string().trim().min(2).max(100),
-  author_role: z.string().trim().min(2).max(100),
-  reading_time_minutes: z.coerce.number().int().min(1).max(60).default(5),
-  cover_image: z.string().trim().min(1),
   featured: z.boolean().default(false),
   is_published: z.boolean().default(true),
 });
@@ -359,7 +302,6 @@ export const adminSettingsUpdateSchema = z.object({
       mentors: z.boolean().optional(),
       gallery: z.boolean().optional(),
       announcements: z.boolean().optional(),
-      blog: z.boolean().optional(),
       join_banner: z.boolean().optional(),
     })
     .optional(),
@@ -368,7 +310,6 @@ export const adminSettingsUpdateSchema = z.object({
 export const adminMemberUpdateSchema = z
   .object({
     isActive: z.boolean().optional(),
-    nickname: z.string().trim().max(32).nullable().optional(),
   })
   .strict();
 

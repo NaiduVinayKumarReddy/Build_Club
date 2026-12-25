@@ -32,7 +32,7 @@ export function AdminMembersManager({
   }) => Promise<boolean>;
 }) {
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "with_resume" | "with_nickname" | "disabled">(
+  const [filter, setFilter] = useState<"all" | "with_resume" | "with_linkedin" | "disabled">(
     "all"
   );
   const [inspectMember, setInspectMember] = useState<MemberProfileRecord | null>(null);
@@ -41,7 +41,7 @@ export function AdminMembersManager({
   const filtered = members
     .filter((m) => {
       if (filter === "with_resume") return Boolean(m.resumeFileId);
-      if (filter === "with_nickname") return Boolean(m.nickname);
+      if (filter === "with_linkedin") return Boolean(m.linkedinUrl);
       if (filter === "disabled") return !m.isActive;
       return true;
     })
@@ -50,8 +50,7 @@ export function AdminMembersManager({
         !q ||
         m.name.toLowerCase().includes(q) ||
         m.email.toLowerCase().includes(q) ||
-        (m.nickname ?? "").toLowerCase().includes(q) ||
-        (m.rollNumber ?? "").toLowerCase().includes(q)
+        m.rollNumber.toLowerCase().includes(q)
     );
 
   return (
@@ -66,8 +65,8 @@ export function AdminMembersManager({
                 label: `With Resume (${members.filter((m) => m.resumeFileId).length})`,
               },
               {
-                id: "with_nickname",
-                label: `With Alias (${members.filter((m) => m.nickname).length})`,
+                id: "with_linkedin",
+                label: `With LinkedIn (${members.filter((m) => m.linkedinUrl).length})`,
               },
               {
                 id: "disabled",
@@ -100,7 +99,7 @@ export function AdminMembersManager({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, alias, roll, email..."
+            placeholder="Search name, roll no, email..."
             className="w-full rounded-full border border-border bg-surface-secondary py-1.5 pr-3 pl-9 text-xs text-text-primary focus:border-accent-secondary focus:outline-none"
           />
         </div>
@@ -128,7 +127,7 @@ export function AdminMembersManager({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={m.picture}
-                      alt={m.nickname || m.name}
+                      alt={m.name}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -138,8 +137,11 @@ export function AdminMembersManager({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="truncate font-display text-base font-bold text-text-primary">
-                      {m.nickname ? `${m.nickname} (${m.name})` : m.name}
+                      {m.name}
                     </h2>
+                    <Badge variant="secondary" mono>
+                      {m.rollNumber}
+                    </Badge>
                     <Badge variant={m.isActive ? "success" : "error"} mono>
                       {m.isActive ? "active" : "disabled"}
                     </Badge>
@@ -151,9 +153,7 @@ export function AdminMembersManager({
                   </div>
                   <p className="truncate font-mono text-[11px] text-text-muted">
                     {m.email}
-                    {m.rollNumber ? ` · ${m.rollNumber}` : ""}
-                    {m.branch ? ` · ${m.branch}` : ""}
-                    {m.yearOfStudy ? ` · ${m.yearOfStudy}` : ""}
+                    {m.lastLoginAt ? ` · Last login ${formatDateShort(m.lastLoginAt)}` : ""}
                   </p>
                 </div>
               </div>
@@ -243,9 +243,11 @@ export function AdminMembersManager({
                 </div>
                 <div>
                   <h3 className="font-display text-lg font-bold text-text-primary">
-                    {inspectMember.nickname || inspectMember.name}
+                    {inspectMember.name}
                   </h3>
-                  <p className="font-mono text-xs text-text-muted">{inspectMember.email}</p>
+                  <p className="font-mono text-xs text-text-muted">
+                    {inspectMember.rollNumber} · {inspectMember.email}
+                  </p>
                 </div>
               </div>
               <button
@@ -261,30 +263,15 @@ export function AdminMembersManager({
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
                 <span className="block font-mono text-[10px] uppercase text-text-muted">
-                  Google Name
+                  Full Name
                 </span>
                 <p className="text-text-primary">{inspectMember.name}</p>
               </div>
               <div>
                 <span className="block font-mono text-[10px] uppercase text-text-muted">
-                  Custom Alias / Nickname
-                </span>
-                <p className="text-text-primary">{inspectMember.nickname || "Not set"}</p>
-              </div>
-              <div>
-                <span className="block font-mono text-[10px] uppercase text-text-muted">
                   Roll Number
                 </span>
-                <p className="text-text-primary">{inspectMember.rollNumber || "Not set"}</p>
-              </div>
-              <div>
-                <span className="block font-mono text-[10px] uppercase text-text-muted">
-                  Branch &amp; Year
-                </span>
-                <p className="text-text-primary">
-                  {[inspectMember.branch, inspectMember.yearOfStudy].filter(Boolean).join(" · ") ||
-                    "Not set"}
-                </p>
+                <p className="font-mono text-text-primary">{inspectMember.rollNumber}</p>
               </div>
               <div className="col-span-2">
                 <span className="block font-mono text-[10px] uppercase text-text-muted">

@@ -21,18 +21,20 @@ export interface MemberJwtIdentity {
 
 export interface MemberSessionUser extends MemberJwtIdentity {
   role: "member" | AdminRole;
-  nickname: string | null;
+  rollNumber: string;
   googlePicture: string | null;
   customPictureFileId: string | null;
   linkedinUrl: string | null;
   bio: string | null;
-  rollNumber: string | null;
-  branch: string | null;
-  yearOfStudy: string | null;
   resumeFileId: string | null;
   resumeFileName: string | null;
   resumeSizeBytes: number | null;
   resumeUpdatedAt: string | null;
+}
+
+export function deriveRollNumberFromEmail(email: string): string {
+  const localPart = email.trim().split("@")[0] ?? "";
+  return localPart.toUpperCase();
 }
 
 function getJwtSecretBytes(): Uint8Array {
@@ -157,15 +159,12 @@ export async function getMemberSession(): Promise<MemberSessionUser | null> {
       id: String(userDoc._id),
       email: identity.email,
       name: userDoc.name || identity.name,
+      rollNumber: deriveRollNumberFromEmail(identity.email),
       picture: effectivePicture,
       googlePicture,
       customPictureFileId,
-      nickname: userDoc.nickname?.trim() || null,
       linkedinUrl: userDoc.linkedinUrl?.trim() || null,
       bio: userDoc.bio?.trim() || null,
-      rollNumber: userDoc.rollNumber?.trim() || null,
-      branch: userDoc.branch?.trim() || null,
-      yearOfStudy: userDoc.yearOfStudy?.trim() || null,
       resumeFileId: userDoc.resumeFileId ?? null,
       resumeFileName: userDoc.resumeFileName ?? null,
       resumeSizeBytes:

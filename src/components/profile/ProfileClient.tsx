@@ -55,11 +55,7 @@ export function ProfileClient({
   const { refresh } = useAuth();
   const [profile, setProfile] = useState<MemberSessionUser>(initialProfile);
 
-  const [nickname, setNickname] = useState(initialProfile.nickname ?? "");
   const [linkedinUrl, setLinkedinUrl] = useState(initialProfile.linkedinUrl ?? "");
-  const [rollNumber, setRollNumber] = useState(initialProfile.rollNumber ?? "");
-  const [branch, setBranch] = useState(initialProfile.branch ?? "CSE");
-  const [yearOfStudy, setYearOfStudy] = useState(initialProfile.yearOfStudy ?? "");
   const [bio, setBio] = useState(initialProfile.bio ?? "");
 
   const [saving, setSaving] = useState(false);
@@ -84,11 +80,7 @@ export function ProfileClient({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nickname,
           linkedinUrl,
-          rollNumber,
-          branch,
-          yearOfStudy,
           bio,
         }),
       });
@@ -104,7 +96,7 @@ export function ProfileClient({
       await refresh();
       setMessage({
         type: "success",
-        text: "Profile updated. Your nickname/alias and details are live.",
+        text: "Profile updated.",
       });
     } catch {
       setMessage({ type: "error", text: "Network error while saving profile." });
@@ -193,8 +185,6 @@ export function ProfileClient({
     }
   }
 
-  const displayHandle = profile.nickname || profile.name;
-
   return (
     <div className="flex flex-col gap-8">
       {message && (
@@ -216,7 +206,7 @@ export function ProfileClient({
       )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left Column: Avatar, Identity Preview & Resume */}
+        {/* Left Column: Avatar, Identity & Resume */}
         <div className="flex flex-col gap-6 lg:col-span-4">
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex items-center gap-4">
@@ -225,7 +215,7 @@ export function ProfileClient({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={profile.picture}
-                    alt={`${displayHandle} avatar`}
+                    alt={`${profile.name} avatar`}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -235,17 +225,15 @@ export function ProfileClient({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="truncate font-display text-xl font-bold text-text-primary">
-                    {displayHandle}
+                    {profile.name}
                   </h2>
                   <Badge variant={profile.role !== "member" ? "success" : "secondary"} mono>
                     {profile.role}
                   </Badge>
                 </div>
-                {profile.nickname && (
-                  <p className="truncate text-xs text-text-secondary">
-                    Google Name: {profile.name}
-                  </p>
-                )}
+                <p className="mt-0.5 font-mono text-xs font-bold text-accent-text">
+                  Roll No: {profile.rollNumber}
+                </p>
                 <p className="truncate font-mono text-[11px] text-text-muted">{profile.email}</p>
               </div>
             </div>
@@ -388,7 +376,7 @@ export function ProfileClient({
           </div>
         </div>
 
-        {/* Right Column: Custom Nickname, LinkedIn, Academic Info & Activity */}
+        {/* Right Column: LinkedIn, Bio & Activity */}
         <div className="flex flex-col gap-6 lg:col-span-8">
           <form
             onSubmit={handleSaveProfile}
@@ -400,25 +388,22 @@ export function ProfileClient({
                 MEMBER PROFILE SETTINGS
               </span>
               <h2 className="mt-1 font-display text-2xl font-bold text-text-primary">
-                Nickname, Academic Details &amp; Links
+                LinkedIn Profile &amp; Workshop Bio
               </h2>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldWrapper
-                label="Custom Nickname / Alias"
-                htmlFor="profile-nickname"
-                hint="Shown in the website header and used as your BUILD CLUB call sign."
-                error={fieldErrors.nickname}
+                label="College Roll Number"
+                htmlFor="profile-roll-readonly"
+                hint="Fetched automatically from your @vishnu.edu.in email."
               >
                 <input
-                  id="profile-nickname"
+                  id="profile-roll-readonly"
                   type="text"
-                  maxLength={32}
-                  value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
-                  placeholder="e.g. Sparky, RoverLead, RoboVinay"
-                  className={inputBaseClass}
+                  readOnly
+                  value={profile.rollNumber}
+                  className={`${inputBaseClass} font-mono font-semibold opacity-80`}
                 />
               </FieldWrapper>
 
@@ -436,62 +421,6 @@ export function ProfileClient({
                   placeholder="https://www.linkedin.com/in/your-handle"
                   className={inputBaseClass}
                 />
-              </FieldWrapper>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <FieldWrapper
-                label="Roll Number"
-                htmlFor="profile-roll"
-                error={fieldErrors.rollNumber}
-              >
-                <input
-                  id="profile-roll"
-                  type="text"
-                  value={rollNumber}
-                  onChange={(e) => setRollNumber(e.target.value.toUpperCase())}
-                  placeholder="e.g. 23PA1A0501"
-                  className={inputBaseClass}
-                />
-              </FieldWrapper>
-
-              <FieldWrapper label="Branch" htmlFor="profile-branch" error={fieldErrors.branch}>
-                <select
-                  id="profile-branch"
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  className={inputBaseClass}
-                >
-                  <option value="">Select branch</option>
-                  <option value="CSE">CSE</option>
-                  <option value="ECE">ECE</option>
-                  <option value="EEE">EEE</option>
-                  <option value="IT">IT</option>
-                  <option value="MECH">MECH</option>
-                  <option value="CIVIL">CIVIL</option>
-                  <option value="AI&DS">AI &amp; DS</option>
-                  <option value="AIML">AI &amp; ML</option>
-                  <option value="CSBS">CSBS</option>
-                </select>
-              </FieldWrapper>
-
-              <FieldWrapper
-                label="Year of Study"
-                htmlFor="profile-year"
-                error={fieldErrors.yearOfStudy}
-              >
-                <select
-                  id="profile-year"
-                  value={yearOfStudy}
-                  onChange={(e) => setYearOfStudy(e.target.value)}
-                  className={inputBaseClass}
-                >
-                  <option value="">Select year</option>
-                  <option value="1st Year">1st Year</option>
-                  <option value="2nd Year">2nd Year</option>
-                  <option value="3rd Year">3rd Year</option>
-                  <option value="4th Year">4th Year</option>
-                </select>
               </FieldWrapper>
             </div>
 
@@ -558,10 +487,16 @@ export function ProfileClient({
                         </p>
                       </div>
                       <Badge
-                        variant={reg.status === "confirmed" ? "success" : "warning"}
+                        variant={
+                          reg.status === "confirmed"
+                            ? "success"
+                            : reg.status === "cancelled"
+                            ? "error"
+                            : "warning"
+                        }
                         mono
                       >
-                        {reg.status}
+                        {reg.status === "pending" ? "pending review" : reg.status}
                       </Badge>
                     </div>
                   ))}
@@ -587,10 +522,16 @@ export function ProfileClient({
                       {application.primary_track}
                     </span>
                     <Badge
-                      variant={application.status === "accepted" ? "success" : "secondary"}
+                      variant={
+                        application.status === "accepted"
+                          ? "success"
+                          : application.status === "declined"
+                          ? "error"
+                          : "warning"
+                      }
                       mono
                     >
-                      {application.status}
+                      {application.status === "pending" ? "pending review" : application.status}
                     </Badge>
                   </div>
                   <p className="mt-1 font-mono text-[11px] text-text-muted">

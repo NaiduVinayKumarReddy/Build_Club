@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getMemberSession } from "@/lib/auth/member-jwt";
+import { deriveRollNumberFromEmail, getMemberSession } from "@/lib/auth/member-jwt";
 import {
   getMemberFilesCollection,
   getMongoDb,
@@ -86,12 +86,9 @@ export async function PUT(req: NextRequest) {
   const data = parsed.data;
   const users = await getUsersCollection();
   const updateSet: Record<string, unknown> = {
-    nickname: data.nickname ? data.nickname.trim() : null,
+    rollNumber: deriveRollNumberFromEmail(member.email),
     linkedinUrl: data.linkedinUrl ? data.linkedinUrl.trim() : null,
     bio: data.bio ? data.bio.trim() : null,
-    rollNumber: data.rollNumber ? data.rollNumber.trim().toUpperCase() : null,
-    branch: data.branch ? data.branch.trim() : null,
-    yearOfStudy: data.yearOfStudy || null,
     updatedAt: new Date().toISOString(),
   };
 

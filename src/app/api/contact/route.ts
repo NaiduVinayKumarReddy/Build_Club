@@ -63,7 +63,6 @@ export async function POST(req: NextRequest) {
     ...parsed.data,
     email: member.email,
     user_id: member.id,
-    nickname: member.nickname,
   });
   if (!result.ok) {
     const status = result.code === "CONFIG" ? 503 : 500;

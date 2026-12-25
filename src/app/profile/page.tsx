@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "My Profile — BUILD CLUB",
-  description: "Manage your BUILD CLUB nickname/alias, avatar, LinkedIn profile, and resume.",
+  description: "Manage your BUILD CLUB profile photo, LinkedIn profile, and resume.",
   robots: { index: false, follow: false },
 };
 
@@ -72,9 +72,9 @@ export default async function ProfilePage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         <PageBanner
-          eyebrow="MEMBER PROFILE"
-          title={member.nickname ? `Welcome, ${member.nickname}` : member.name}
-          description="Set your display nickname/alias, upload a custom profile picture, link LinkedIn, and keep your resume ready for BUILD CLUB coordinators."
+          eyebrow={`ROLL NO · ${member.rollNumber}`}
+          title={member.name}
+          description="Upload a custom profile picture, link your LinkedIn profile, and keep your resume ready for BUILD CLUB coordinators."
         />
 
         <section className="py-[clamp(24px,3.2vw,42px)]">

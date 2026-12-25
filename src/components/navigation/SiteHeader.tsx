@@ -489,7 +489,7 @@ export function SiteHeader() {
                     ) : (
                       <User className="h-3.5 w-3.5 shrink-0 text-accent-text" aria-hidden="true" />
                     )}
-                    <span className="truncate">{user.nickname || user.name}</span>
+                    <span className="truncate">{user.name}</span>
                   </Link>
                   {user.role !== "member" && (
                     <Link
@@ -751,7 +751,7 @@ export function SiteHeader() {
                       )}
                       <div className="min-w-0">
                         <p className="truncate font-sans text-sm font-semibold text-text-primary">
-                          {user.nickname || user.name}
+                          {user.name}
                         </p>
                         <p className="truncate font-mono text-[11px] text-text-secondary">
                           {user.email}

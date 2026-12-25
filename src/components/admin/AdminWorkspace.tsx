@@ -33,7 +33,6 @@ export type AdminSection =
   | "team"
   | "members"
   | "gallery"
-  | "blog"
   | "announcements"
   | "applications"
   | "messages"
@@ -195,20 +194,6 @@ export function AdminWorkspace({
         featured: false,
         is_published: true,
       },
-      blog: {
-        title: "",
-        slug: "",
-        excerpt: "",
-        content: "",
-        category: "Engineering",
-        author_name: "[Placeholder: Author Name]",
-        author_role: "BUILD CLUB Member",
-        reading_time_minutes: 5,
-        cover_image: "/images/journal-hardware.jpg",
-        featured: false,
-        is_published: true,
-        published_at: new Date().toISOString(),
-      },
       announcements: {
         title: "",
         slug: "",
@@ -264,7 +249,6 @@ export function AdminWorkspace({
     if (
       (resource === "events" ||
         resource === "projects" ||
-        resource === "blog" ||
         resource === "announcements") &&
       typeof payload.title === "string" &&
       !payload.slug
@@ -303,14 +287,18 @@ export function AdminWorkspace({
 
   // ---------- OVERVIEW ----------
   if (section === "overview") {
+    const pendingRegs = data.registrations.filter(
+      (r) => r.status === "pending" || r.status === "waitlisted"
+    ).length;
+    const pendingApps = data.applications.filter((a) => a.status === "pending").length;
     const stats = [
       { label: "Published Events", value: data.events.length, href: "/admin/events" },
-      { label: "Event Registrations", value: data.registrations.length, href: "/admin/registrations" },
+      { label: "Pending Registrations", value: pendingRegs, href: "/admin/registrations" },
+      { label: "Total Registrations", value: data.registrations.length, href: "/admin/registrations" },
+      { label: "Pending Applications", value: pendingApps, href: "/admin/applications" },
       { label: "Member Profiles", value: data.members.length, href: "/admin/members" },
       { label: "Custom Components", value: data.components.length, href: "/admin/components" },
       { label: "Projects Archived", value: data.projects.length, href: "/admin/projects" },
-      { label: "Membership Applications", value: data.applications.length, href: "/admin/applications" },
-      { label: "Team Profiles", value: data.team.length, href: "/admin/team" },
       { label: "Unread Messages", value: data.messages.filter((m) => m.status === "unread").length, href: "/admin/messages" },
     ];
 
@@ -357,7 +345,7 @@ export function AdminWorkspace({
                       {r.full_name}
                     </p>
                     <p className="truncate font-mono text-[11px] text-text-muted">
-                      {r.roll_number} · {r.event_title || r.event_id}
+                      {r.roll_number || r.email} · {r.event_title || r.event_id}
                     </p>
                   </div>
                   <Badge variant={r.status === "confirmed" ? "success" : "warning"} mono>
@@ -391,7 +379,7 @@ export function AdminWorkspace({
                       {a.full_name}
                     </p>
                     <p className="truncate font-mono text-[11px] text-text-muted">
-                      {a.branch} · {a.primary_track}
+                      {a.roll_number || a.email} · {a.primary_track}
                     </p>
                   </div>
                   <Badge variant={a.status === "accepted" ? "success" : "secondary"} mono>
@@ -540,8 +528,8 @@ export function AdminWorkspace({
       )
       .map((r) => ({
         id: r.id,
-        primary: `${r.full_name} (${r.roll_number})`,
-        secondary: `${r.email} · ${r.branch} · ${r.year_of_study}`,
+        primary: r.roll_number ? `${r.full_name} (${r.roll_number})` : r.full_name,
+        secondary: r.branch ? `${r.email} · ${r.branch}` : r.email,
         meta: r.event_title || r.event_id,
         status: r.status,
         statusVariant:
@@ -597,21 +585,6 @@ export function AdminWorkspace({
         statusVariant: g.is_published ? "success" : "neutral",
         raw: g as unknown as Record<string, unknown>,
       }));
-  } else if (section === "blog") {
-    resourceName = "blog";
-    filterOptions = ["all", "Hardware", "Engineering", "Studio Notes", "Community"];
-    rows = data.blog
-      .filter((b) => (filter === "all" ? true : b.category === filter))
-      .filter((b) => !q || b.title.toLowerCase().includes(q))
-      .map((b) => ({
-        id: b.id,
-        primary: b.title,
-        secondary: `${b.author_name} · ${b.reading_time_minutes} min read`,
-        meta: formatDateShort(b.published_at),
-        status: b.is_published ? "published" : "draft",
-        statusVariant: b.is_published ? "success" : "warning",
-        raw: b as unknown as Record<string, unknown>,
-      }));
   } else if (section === "announcements") {
     resourceName = "announcements";
     filterOptions = ["all", "high", "normal", "low"];
@@ -642,8 +615,10 @@ export function AdminWorkspace({
       )
       .map((a) => ({
         id: a.id,
-        primary: `${a.full_name} (${a.roll_number})`,
-        secondary: `${a.branch} · ${a.year_of_study} · ${a.primary_track}`,
+        primary: a.roll_number ? `${a.full_name} (${a.roll_number})` : a.full_name,
+        secondary: a.branch
+          ? `${a.email} · ${a.branch} · ${a.primary_track}`
+          : `${a.email} · ${a.primary_track}`,
         meta: formatDateShort(a.created_at),
         status: a.status,
         statusVariant:
@@ -835,6 +810,25 @@ export function AdminWorkspace({
               <div className="flex flex-wrap items-center gap-2">
                 {section === "registrations" && (
                   <>
+                    {(row.raw.status === "pending" || row.raw.status === "waitlisted") && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() =>
+                          runMutation({
+                            resource: "registrations",
+                            action: "update",
+                            id: row.id,
+                            payload: { status: "confirmed" },
+                            successMessage: `Approved registration for ${row.primary}.`,
+                          })
+                        }
+                      >
+                        Approve
+                      </Button>
+                    )}
                     <select
                       aria-label={`Registration status for ${row.primary}`}
                       value={String(row.raw.status)}
@@ -850,8 +844,8 @@ export function AdminWorkspace({
                       }
                       className="rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
                     >
-                      <option value="confirmed">confirmed</option>
                       <option value="pending">pending</option>
+                      <option value="confirmed">confirmed</option>
                       <option value="waitlisted">waitlisted</option>
                       <option value="cancelled">cancelled</option>
                     </select>
@@ -886,16 +880,9 @@ export function AdminWorkspace({
                           title: row.primary,
                           fields: [
                             { label: "Event", value: row.meta },
+                            { label: "Status", value: String(row.raw.status) },
+                            { label: "Roll Number", value: String(row.raw.roll_number || "Auto-derived") },
                             { label: "Email", value: String(row.raw.email) },
-                            ...(member?.nickname || row.raw.nickname
-                              ? [
-                                  {
-                                    label: "Nickname / Alias",
-                                    value: String(member?.nickname || row.raw.nickname),
-                                  },
-                                ]
-                              : []),
-                            { label: "Branch / Year", value: `${row.raw.branch} · ${row.raw.year_of_study}` },
                             { label: "Team", value: String(row.raw.team_name || "Solo") },
                             { label: "Phone", value: String(row.raw.phone || "Not provided") },
                             { label: "Notes", value: String(row.raw.notes || "None") },
@@ -951,15 +938,9 @@ export function AdminWorkspace({
                         setDetailModal({
                           title: row.primary,
                           fields: [
+                            { label: "Roll Number", value: String(row.raw.roll_number || "Auto-derived") },
                             { label: "Email", value: String(row.raw.email) },
-                            ...(member?.nickname || row.raw.nickname
-                              ? [
-                                  {
-                                    label: "Nickname / Alias",
-                                    value: String(member?.nickname || row.raw.nickname),
-                                  },
-                                ]
-                              : []),
+                            { label: "Status", value: String(row.raw.status) },
                             { label: "Track", value: String(row.raw.primary_track) },
                             { label: "Skills / Tools", value: String(row.raw.skills_or_tools) },
                             { label: "Why Join", value: String(row.raw.why_join) },
@@ -1095,6 +1076,11 @@ export function AdminWorkspace({
       {confirmDelete && (
         <ConfirmDialog
           label={confirmDelete.label}
+          note={
+            confirmDelete.resource === "events"
+              ? "Deleting this event will also permanently delete all student registrations associated with it."
+              : undefined
+          }
           busy={busy}
           onCancel={() => setConfirmDelete(null)}
           onConfirm={async () => {
@@ -1102,7 +1088,10 @@ export function AdminWorkspace({
               resource: confirmDelete.resource,
               action: "delete",
               id: confirmDelete.id,
-              successMessage: `Deleted ${confirmDelete.label}.`,
+              successMessage:
+                confirmDelete.resource === "events"
+                  ? `Deleted ${confirmDelete.label} and its associated registrations.`
+                  : `Deleted ${confirmDelete.label}.`,
             });
             if (ok) setConfirmDelete(null);
           }}
@@ -1188,11 +1177,13 @@ function ToastBanner({
 
 function ConfirmDialog({
   label,
+  note,
   busy,
   onCancel,
   onConfirm,
 }: {
   label: string;
+  note?: string;
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -1211,6 +1202,11 @@ function ConfirmDialog({
           Are you sure you want to permanently remove{" "}
           <span className="font-semibold text-text-primary">{label}</span>?
         </p>
+        {note && (
+          <p className="rounded-lg border border-status-error/30 bg-status-error/10 px-3 py-2 text-xs text-status-error">
+            {note}
+          </p>
+        )}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
             Cancel
@@ -1271,7 +1267,6 @@ function EditorModal({
 
         {(resource === "events" ||
           resource === "projects" ||
-          resource === "blog" ||
           resource === "announcements") && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-semibold">
@@ -1407,7 +1402,7 @@ function EditorModal({
                   required
                   value={val("cover_image")}
                   onChange={(e) => onChange("cover_image", e.target.value)}
-                  placeholder="/images/workshop/event-hackathon.webp"
+                  placeholder="/images/event-hackathon.webp"
                   className={inputBaseClass}
                 />
               </label>
@@ -1617,64 +1612,6 @@ function EditorModal({
                   required
                   value={val("media_url")}
                   onChange={(e) => onChange("media_url", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-            </div>
-          </>
-        )}
-
-        {resource === "blog" && (
-          <>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Excerpt
-              <input
-                required
-                value={val("excerpt")}
-                onChange={(e) => onChange("excerpt", e.target.value)}
-                className={inputBaseClass}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Article Content (Markdown headings ### supported)
-              <textarea
-                required
-                rows={5}
-                value={val("content")}
-                onChange={(e) => onChange("content", e.target.value)}
-                className={inputBaseClass}
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Category
-                <select
-                  value={val("category")}
-                  onChange={(e) => onChange("category", e.target.value)}
-                  className={inputBaseClass}
-                >
-                  <option value="Engineering">Engineering</option>
-                  <option value="Hardware">Hardware</option>
-                  <option value="Studio Notes">Studio Notes</option>
-                  <option value="Community">Community</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Author Name
-                <input
-                  required
-                  value={val("author_name")}
-                  onChange={(e) => onChange("author_name", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Read Time (min)
-                <input
-                  type="number"
-                  min={1}
-                  value={val("reading_time_minutes")}
-                  onChange={(e) => onChange("reading_time_minutes", Number(e.target.value))}
                   className={inputBaseClass}
                 />
               </label>

@@ -193,11 +193,9 @@ describe("Navigation, Schemas & Rate limiter", () => {
 
     expect(
       profileUpdateSchema.safeParse({
-        nickname: "RoboBuilder",
         linkedinUrl: "https://www.linkedin.com/in/robo-builder",
-        rollNumber: "23PA1A0501",
-        branch: "CSE",
-        yearOfStudy: "3rd Year",
+        bio: "Hardware & embedded systems builder.",
+        useGooglePicture: true,
       }).success
     ).toBe(true);
 

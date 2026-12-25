@@ -9,7 +9,6 @@ export type ResourceName =
   | "projects"
   | "team"
   | "gallery"
-  | "blog"
   | "announcements"
   | "applications"
   | "messages"
@@ -24,7 +23,6 @@ const MONGO_COLLECTION_MAP: Record<ResourceName, string> = {
   projects: "projects",
   team: "team_members",
   gallery: "gallery_items",
-  blog: "blog_posts",
   announcements: "announcements",
   applications: "membership_applications",
   messages: "contact_messages",
@@ -193,22 +191,13 @@ export async function mutateAdminResource(params: {
         );
         if (!updated) return { ok: false, error: "Record not found." };
 
-        const wasConfirmed = existingReg.status === "confirmed";
-        const isNowConfirmed = patch.status === "confirmed";
-        if (wasConfirmed !== isNowConfirmed) {
-          const delta = isNowConfirmed ? 1 : -1;
-          await db
-            .collection<ClubEvent>("events")
-            .updateOne({ id: existingReg.event_id }, { $inc: { registered_count: delta } });
-          if (delta < 0) {
-            await db
-              .collection<ClubEvent>("events")
-              .updateOne(
-                { id: existingReg.event_id, registered_count: { $lt: 0 } },
-                { $set: { registered_count: 0 } }
-              );
-          }
-        }
+        const confirmedCount = await regsCol.countDocuments({
+          event_id: existingReg.event_id,
+          status: "confirmed",
+        });
+        await db
+          .collection<ClubEvent>("events")
+          .updateOne({ id: existingReg.event_id }, { $set: { registered_count: confirmedCount } });
 
         const doc: Record<string, unknown> = { ...updated };
         delete doc._id;
@@ -252,6 +241,18 @@ export async function mutateAdminResource(params: {
         }
       }
 
+      if (resource === "events") {
+        const res = await col.deleteOne({ id });
+        if (res.deletedCount === 0) {
+          return { ok: false, error: "Event not found." };
+        }
+        // Cascade-delete all student registrations tied to the deleted event
+        const regDel = await db
+          .collection<EventRegistration>("event_registrations")
+          .deleteMany({ event_id: id });
+        return { ok: true, data: { id, deletedRegistrations: regDel.deletedCount } };
+      }
+
       if (resource === "registrations") {
         const regsCol = db.collection<EventRegistration>(colName);
         const existingReg = await regsCol.findOne({ id });
@@ -259,16 +260,14 @@ export async function mutateAdminResource(params: {
         if (res.deletedCount === 0) {
           return { ok: false, error: "Record not found." };
         }
-        if (existingReg && existingReg.status === "confirmed") {
+        if (existingReg) {
+          const confirmedCount = await regsCol.countDocuments({
+            event_id: existingReg.event_id,
+            status: "confirmed",
+          });
           await db
             .collection<ClubEvent>("events")
-            .updateOne({ id: existingReg.event_id }, { $inc: { registered_count: -1 } });
-          await db
-            .collection<ClubEvent>("events")
-            .updateOne(
-              { id: existingReg.event_id, registered_count: { $lt: 0 } },
-              { $set: { registered_count: 0 } }
-            );
+            .updateOne({ id: existingReg.event_id }, { $set: { registered_count: confirmedCount } });
         }
         return { ok: true, data: { id } };
       }

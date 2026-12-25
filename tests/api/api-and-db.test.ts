@@ -330,7 +330,7 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
           venue: "Workshop Lab",
           eligibility: "All branches",
           capacity: 40,
-          cover_image: "/images/workshop/event-hackathon.webp",
+          cover_image: "/images/event-hackathon.webp",
           custom_fields: [
             {
               id: "lab_kit",
@@ -357,14 +357,11 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
         event_id: evJson.data.id,
         full_name: "Normal Student",
         email: studentEmail,
-        roll_number: "23PA1A0599",
-        branch: "CSE",
-        year_of_study: "2nd Year",
       }),
     });
     expect(missingCustomRes.status).toBe(400);
 
-    // Authenticated registration with formula-injection payload + custom response -> 201 and CSV export sanitizes it
+    // Authenticated registration with formula-injection payload + custom response -> 201, starts pending, auto-derives roll number
     const regRes = await fetch(`${TEST_BASE}/api/registrations`, {
       method: "POST",
       headers: { Cookie: studentCookie, "Content-Type": "application/json" },
@@ -372,9 +369,6 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
         event_id: evJson.data.id,
         full_name: "\t=CMD('calc')",
         email: studentEmail,
-        roll_number: "23PA1A0599",
-        branch: "CSE",
-        year_of_study: "2nd Year",
         team_name: " +1+2",
         custom_responses: {
           lab_kit: "ESP32 Starter",
@@ -382,6 +376,43 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
       }),
     });
     expect(regRes.status).toBe(201);
+    const createdRegJson = (await regRes.json()) as {
+      replaced: boolean;
+      registration: { id: string; status: string; roll_number: string };
+    };
+    expect(createdRegJson.replaced).toBe(false);
+    expect(createdRegJson.registration.status).toBe("pending");
+    expect(createdRegJson.registration.roll_number).toBe(studentEmail.split("@")[0].toUpperCase());
+
+    // Re-submitting the SAME event replaces the existing registration (200) instead of creating a duplicate
+    const replaceRegRes = await fetch(`${TEST_BASE}/api/registrations`, {
+      method: "POST",
+      headers: { Cookie: studentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_id: evJson.data.id,
+        full_name: "\t=CMD('calc')",
+        email: studentEmail,
+        team_name: " +1+2",
+        notes: "Updated hardware choice",
+        custom_responses: {
+          lab_kit: "Soldering Iron",
+        },
+      }),
+    });
+    expect(replaceRegRes.status).toBe(200);
+    const replacedRegJson = (await replaceRegRes.json()) as {
+      replaced: boolean;
+      registration: { id: string; status: string; custom_responses?: Record<string, string> };
+    };
+    expect(replacedRegJson.replaced).toBe(true);
+    expect(replacedRegJson.registration.id).toBe(createdRegJson.registration.id);
+    expect(replacedRegJson.registration.status).toBe("pending");
+    expect(replacedRegJson.registration.custom_responses?.lab_kit).toBe("Soldering Iron");
+
+    const studentRegsCount = await testDb
+      .collection("event_registrations")
+      .countDocuments({ event_id: evJson.data.id, email: studentEmail });
+    expect(studentRegsCount).toBe(1);
 
     // Also insert a raw untrimmed registration record with leading \t and \n to test CSV cell neutralization end-to-end
     await testDb.collection("event_registrations").insertOne({
@@ -410,7 +441,34 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     expect(csvBody).toContain(`"'\tTabOnlyName"`);
     expect(csvBody).toContain(`"'\nNewlineTeam"`);
     expect(csvBody).toContain("Hardware Kit Preference");
-    expect(csvBody).toContain("ESP32 Starter");
+    expect(csvBody).toContain("Soldering Iron");
+
+    // Deleting the event in admin CMS MUST cascade-delete all associated event registrations
+    const delEvRes = await fetch(`${TEST_BASE}/api/admin/resource`, {
+      method: "POST",
+      headers: adminHeaders,
+      body: JSON.stringify({
+        resource: "events",
+        action: "delete",
+        id: evJson.data.id,
+      }),
+    });
+    expect(delEvRes.status).toBe(200);
+    expect(
+      await testDb.collection("event_registrations").countDocuments({ event_id: evJson.data.id })
+    ).toBe(0);
+
+    // Legacy blog resource in admin API must be rejected (400)
+    const blogRes = await fetch(`${TEST_BASE}/api/admin/resource`, {
+      method: "POST",
+      headers: adminHeaders,
+      body: JSON.stringify({
+        resource: "blog",
+        action: "create",
+        payload: { title: "Should fail" },
+      }),
+    });
+    expect(blogRes.status).toBe(400);
 
     // Public /join page and /admin settings share the exact same MongoDB club_settings document
     const toggleClosed = await fetch(`${TEST_BASE}/api/admin/resource`, {
@@ -520,30 +578,74 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     expect(afterRevokePage.status).toBe(403);
   });
 
-  it("supports member profiles, nickname alias, LinkedIn, avatar/resume upload RBAC, and CMS components", async () => {
+  it("supports member profiles (auto roll number), LinkedIn, membership replace-on-resubmit, avatar/resume RBAC, and CMS components", async () => {
     // 1. Profile API requires authentication
     expect((await fetch(`${TEST_BASE}/api/profile`)).status).toBe(401);
 
-    // 2. Student sets nickname alias + LinkedIn + roll number
+    // 2. Student sets LinkedIn + bio; rollNumber is derived automatically from @vishnu.edu.in email
     const putProfile = await fetch(`${TEST_BASE}/api/profile`, {
       method: "PUT",
       headers: { Cookie: studentCookie, "Content-Type": "application/json" },
       body: JSON.stringify({
-        nickname: "SparkyBuilder",
         linkedinUrl: "https://www.linkedin.com/in/sparky-builder",
-        rollNumber: "23PA1A0599",
-        branch: "CSE",
-        yearOfStudy: "3rd Year",
         bio: "Robotics and PCB tinkerer.",
       }),
     });
     expect(putProfile.status).toBe(200);
     const meJson = (await (
       await fetch(`${TEST_BASE}/api/auth/me`, { headers: { Cookie: studentCookie } })
-    ).json()) as { authenticated: boolean; user: { nickname: string; linkedinUrl: string } };
+    ).json()) as {
+      authenticated: boolean;
+      user: { rollNumber: string; linkedinUrl: string; name: string };
+    };
     expect(meJson.authenticated).toBe(true);
-    expect(meJson.user.nickname).toBe("SparkyBuilder");
+    expect(meJson.user.rollNumber).toBe(studentEmail.split("@")[0].toUpperCase());
     expect(meJson.user.linkedinUrl).toBe("https://www.linkedin.com/in/sparky-builder");
+
+    // 2b. Membership application starts in pending status and replaces existing row on re-submit (no duplicate)
+    const appRes1 = await fetch(`${TEST_BASE}/api/memberships`, {
+      method: "POST",
+      headers: { Cookie: studentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: "Normal Student",
+        email: studentEmail,
+        primary_track: "Hardware & Robotics",
+        skills_or_tools: "KiCad, ESP32",
+        why_join: "Building robotics kits and circuit boards.",
+      }),
+    });
+    expect(appRes1.status).toBe(201);
+    const appJson1 = (await appRes1.json()) as {
+      replaced: boolean;
+      application: { id: string; status: string; roll_number: string };
+    };
+    expect(appJson1.replaced).toBe(false);
+    expect(appJson1.application.status).toBe("pending");
+    expect(appJson1.application.roll_number).toBe(studentEmail.split("@")[0].toUpperCase());
+
+    const appRes2 = await fetch(`${TEST_BASE}/api/memberships`, {
+      method: "POST",
+      headers: { Cookie: studentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: "Normal Student",
+        email: studentEmail,
+        primary_track: "IoT & Embedded Systems",
+        skills_or_tools: "STM32, CAN bus",
+        why_join: "Updated track choice for embedded telemetry systems.",
+      }),
+    });
+    expect(appRes2.status).toBe(200);
+    const appJson2 = (await appRes2.json()) as {
+      replaced: boolean;
+      application: { id: string; status: string; primary_track: string };
+    };
+    expect(appJson2.replaced).toBe(true);
+    expect(appJson2.application.id).toBe(appJson1.application.id);
+    expect(appJson2.application.status).toBe("pending");
+    expect(appJson2.application.primary_track).toBe("IoT & Embedded Systems");
+    expect(
+      await testDb.collection("membership_applications").countDocuments({ email: studentEmail })
+    ).toBe(1);
 
     // 3. Upload valid PNG avatar + PDF resume -> verify resume access control
     const pngBytes = Buffer.from([

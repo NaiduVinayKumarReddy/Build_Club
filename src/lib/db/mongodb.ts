@@ -10,15 +10,12 @@ export interface MongoMemberUser extends Document {
   googleId: string;
   email: string;
   name: string;
-  nickname?: string | null;
+  rollNumber?: string;
   picture: string | null;
   googlePicture?: string | null;
   customPictureFileId?: string | null;
   linkedinUrl?: string | null;
   bio?: string | null;
-  rollNumber?: string | null;
-  branch?: string | null;
-  yearOfStudy?: string | null;
   resumeFileId?: string | null;
   resumeFileName?: string | null;
   resumeMimeType?: string | null;
@@ -93,7 +90,6 @@ async function ensureIndexes(db: Db, dbName: string): Promise<void> {
       db.collection("admin_roles").createIndex({ id: 1 }, { unique: true }),
       db.collection("events").createIndex({ slug: 1 }, { unique: true }),
       db.collection("projects").createIndex({ slug: 1 }, { unique: true }),
-      db.collection("blog_posts").createIndex({ slug: 1 }, { unique: true }),
       db.collection("announcements").createIndex({ slug: 1 }, { unique: true }),
       db
         .collection("membership_applications")

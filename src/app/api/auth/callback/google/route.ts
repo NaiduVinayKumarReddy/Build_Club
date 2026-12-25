@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   ALLOWED_EMAIL_DOMAIN,
+  deriveRollNumberFromEmail,
   isAllowedVishnuEmail,
   JWT_TTL_SECONDS,
   MEMBER_JWT_COOKIE,
@@ -154,6 +155,7 @@ export async function GET(req: NextRequest) {
           googleId,
           email,
           name: displayName,
+          rollNumber: deriveRollNumberFromEmail(email),
           googlePicture,
           picture: effectivePicture,
           domain: ALLOWED_EMAIL_DOMAIN,

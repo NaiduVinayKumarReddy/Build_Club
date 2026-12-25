@@ -67,18 +67,18 @@ export interface EventRegistration {
   event_id: string;
   event_title?: string;
   user_id?: string | null;
-  nickname?: string | null;
   full_name: string;
   email: string;
   roll_number: string;
-  branch: string;
-  year_of_study: string;
+  branch?: string;
+  year_of_study?: string;
   phone: string | null;
   team_name: string | null;
   notes: string | null;
   custom_responses?: Record<string, string | boolean>;
   status: RegistrationApprovalStatus;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface ClubProject {
@@ -168,12 +168,11 @@ export interface Announcement {
 export interface MembershipApplication {
   id: string;
   user_id?: string | null;
-  nickname?: string | null;
   full_name: string;
   email: string;
   roll_number: string;
-  branch: string;
-  year_of_study: string;
+  branch?: string;
+  year_of_study?: string;
   primary_track: string;
   skills_or_tools: string;
   why_join: string;
@@ -181,12 +180,12 @@ export interface MembershipApplication {
   status: MembershipApplicationStatus;
   reviewer_notes: string | null;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface ContactMessage {
   id: string;
   user_id?: string | null;
-  nickname?: string | null;
   name: string;
   email: string;
   subject: string;
@@ -218,7 +217,6 @@ export interface SiteSectionVisibility {
   mentors: boolean;
   gallery: boolean;
   announcements: boolean;
-  blog: boolean;
   join_banner: boolean;
 }
 
@@ -288,15 +286,12 @@ export interface MemberProfileRecord {
   googleId: string;
   email: string;
   name: string;
-  nickname: string | null;
+  rollNumber: string;
   picture: string | null;
   googlePicture: string | null;
   customPictureFileId: string | null;
   linkedinUrl: string | null;
   bio: string | null;
-  rollNumber: string | null;
-  branch: string | null;
-  yearOfStudy: string | null;
   resumeFileId: string | null;
   resumeFileName: string | null;
   resumeMimeType: string | null;

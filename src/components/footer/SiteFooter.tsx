@@ -8,7 +8,7 @@ import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Reveal } from "@/components/motion/Reveal";
 import { Magnetic } from "@/components/ui/Magnetic";
-import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
+import { isNavHrefVisible } from "@/lib/data/launch-mode";
 import { cn } from "@/lib/utilities/cn";
 
 export function SiteFooter() {
@@ -187,7 +187,7 @@ export function SiteFooter() {
             >
               About
             </Link>
-            {CLUB_SECTIONS_READY.activities && (
+            {isNavHrefVisible("/activities") && (
               <Link
                 href="/activities"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -195,7 +195,7 @@ export function SiteFooter() {
                 Activities
               </Link>
             )}
-            {CLUB_SECTIONS_READY.events && (
+            {isNavHrefVisible("/events") && (
               <Link
                 href="/events"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -203,7 +203,7 @@ export function SiteFooter() {
                 Events
               </Link>
             )}
-            {CLUB_SECTIONS_READY.projects && (
+            {isNavHrefVisible("/projects") && (
               <Link
                 href="/projects"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -211,7 +211,7 @@ export function SiteFooter() {
                 Projects
               </Link>
             )}
-            {CLUB_SECTIONS_READY.team && (
+            {isNavHrefVisible("/team") && (
               <Link
                 href="/team"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -225,7 +225,7 @@ export function SiteFooter() {
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary">
               Explore
             </span>
-            {CLUB_SECTIONS_READY.gallery && (
+            {isNavHrefVisible("/gallery") && (
               <Link
                 href="/gallery"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -233,7 +233,7 @@ export function SiteFooter() {
                 Gallery
               </Link>
             )}
-            {CLUB_SECTIONS_READY.announcements && (
+            {isNavHrefVisible("/announcements") && (
               <Link
                 href="/announcements"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"

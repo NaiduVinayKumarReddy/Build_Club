@@ -18,6 +18,8 @@ export interface NavItem {
   href: string;
   label: string;
   readyKey?: ReadySectionKey;
+  /** Keep link visible in navigation even while the section displays its pre-launch state. */
+  alwaysInNav?: boolean;
 }
 
 /**
@@ -28,10 +30,10 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/activities", label: "Activities", readyKey: "activities" },
-  { href: "/events", label: "Events", readyKey: "events" },
+  { href: "/events", label: "Events", readyKey: "events", alwaysInNav: true },
   { href: "/projects", label: "Projects", readyKey: "projects" },
-  { href: "/team", label: "Team", readyKey: "team" },
-  { href: "/gallery", label: "Gallery", readyKey: "gallery" },
+  { href: "/team", label: "Team", readyKey: "team", alwaysInNav: true },
+  { href: "/gallery", label: "Gallery", readyKey: "gallery", alwaysInNav: true },
   { href: "/announcements", label: "Announcements", readyKey: "announcements" },
 ];
 
@@ -40,7 +42,15 @@ export const UTILITY_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export function isNavItemVisible(item: NavItem): boolean {
+  if (item.alwaysInNav) return true;
   return item.readyKey ? CLUB_SECTIONS_READY[item.readyKey] : true;
+}
+
+export function isNavHrefVisible(href: string): boolean {
+  const match =
+    PRIMARY_NAV_ITEMS.find((item) => item.href === href) ??
+    UTILITY_NAV_ITEMS.find((item) => item.href === href);
+  return match ? isNavItemVisible(match) : false;
 }
 
 export function getVisiblePrimaryNav(): NavItem[] {

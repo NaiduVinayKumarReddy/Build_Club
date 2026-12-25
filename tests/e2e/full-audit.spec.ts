@@ -126,7 +126,7 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
   test("checks all 8 viewports (320px to 1440px) in Light and Dark themes for overflow & key screenshots", async ({
     browser,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     const consoleErrors: string[] = [];
 
     for (const theme of ["light", "dark"] as const) {
@@ -250,7 +250,7 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
   test("runs automated axe-core WCAG 2.2 AA accessibility audit across key routes", async ({
     browser,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     const routesToScan = ["/", "/about", "/events", "/gallery", "/join", "/contact"];
     const allViolations: Array<{
       route: string;

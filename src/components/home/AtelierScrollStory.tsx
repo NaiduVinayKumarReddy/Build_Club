@@ -117,9 +117,9 @@ export function AtelierMarqueeStrip() {
       className="relative overflow-hidden border-y border-border bg-surface-secondary py-[clamp(24px,4vw,36px)] text-text-primary dark:border-[rgba(243,241,234,0.1)] dark:bg-[#0D1214] dark:text-[#F3F1EA]"
     >
       <div className="mx-auto flex max-w-[1360px] flex-col gap-4 px-[clamp(16px,4vw,48px)]">
-        {/* 6-Stage Word Sequence (3x2 stepper on compact mobile, single-row process bar on md+) */}
+        {/* 6-Stage Word Sequence (2x3 clean stepper on mobile, single-row process bar on md+) */}
         <div className="relative">
-          <ol className="grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-6 md:gap-4">
+          <ol className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 md:grid-cols-6 md:gap-4">
             {STEPS.map((step, idx) => {
               const isActive = !reduceEffects ? idx === activeIndex : idx === 0;
               const isBreakGlitch = !reduceEffects && isActive && step.id === "break";

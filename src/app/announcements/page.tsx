@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { AnnouncementsClient } from "@/components/announcements/AnnouncementsClient";
+import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
+import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import { getPublishedAnnouncements } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +16,9 @@ export const metadata = {
 };
 
 export default async function AnnouncementsPage() {
-  const announcements = await getPublishedAnnouncements();
+  const announcements = CLUB_SECTIONS_READY.announcements
+    ? await getPublishedAnnouncements()
+    : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -24,12 +28,28 @@ export default async function AnnouncementsPage() {
         <PageBanner
           eyebrow="ANNOUNCEMENTS"
           title="Club Notices &amp; Workshop Schedules"
-          description="Latest updates, membership openings, and open workshop schedules."
+          description={
+            CLUB_SECTIONS_READY.announcements
+              ? "Latest updates, membership openings, and open workshop schedules."
+              : "Official club notices, cohort announcements, and workbench hours will be updated shortly."
+          }
         />
 
         <section className="py-[clamp(36px,4.5vw,64px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-            <AnnouncementsClient items={announcements} />
+            {CLUB_SECTIONS_READY.announcements ? (
+              <AnnouncementsClient items={announcements} />
+            ) : (
+              <ComingSoonPanel
+                eyebrow="NOTICES COMING SOON"
+                title="Announcements will be posted shortly."
+                description="Orientation dates, cohort intake updates, and open workshop schedules will be published here soon."
+                ctaHref="/join"
+                ctaLabel="Join Build Club"
+                secondaryHref="/contact"
+                secondaryLabel="Contact Us"
+              />
+            )}
           </div>
         </section>
       </main>

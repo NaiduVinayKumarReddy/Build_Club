@@ -14,17 +14,10 @@ const AmbientAtelierCanvas = dynamic(
     ),
   { ssr: false }
 );
-const SensorNodeCursor = dynamic(
-  () =>
-    import("@/components/cinematic/SensorNodeCursor").then(
-      (m) => m.SensorNodeCursor
-    ),
-  { ssr: false }
-);
 
 /**
- * Code-split + idle-deferred loader for WebGL ambient sparks, smooth scroll, and robotics sensor cursor.
- * Keeps initial hydration main-thread blocking time near 0ms so LCP and FCP remain instant.
+ * Code-split + idle-deferred loader for WebGL ambient sparks and smooth scroll.
+ * Uses the clean native OS cursor & interactive pointers across all elements.
  */
 export function DeferredCinematicSystems() {
   const [ready, setReady] = useState(false);
@@ -51,7 +44,6 @@ export function DeferredCinematicSystems() {
     <>
       <LenisScroll />
       <AmbientAtelierCanvas />
-      <SensorNodeCursor />
     </>
   );
 }

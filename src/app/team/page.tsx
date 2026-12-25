@@ -10,6 +10,8 @@ import { TeamMeshSection } from "@/components/team/mesh/TeamMeshSection";
 import { TeamSemanticList } from "@/components/team/mesh/TeamSemanticList";
 import { TeamMobileLoader } from "@/components/team/mobile/TeamMobileLoader";
 import type { MeshNetworkData, MeshTeamMember } from "@/components/team/mesh/team-mesh-types";
+import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
+import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import { getPublishedTeam } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,38 @@ export const metadata = {
 };
 
 export default async function TeamPage() {
+  if (!CLUB_SECTIONS_READY.team) {
+    return (
+      <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+        <SiteHeader />
+
+        <main className="flex-1">
+          <PageBanner
+            eyebrow="OUR TEAM"
+            title="Meet Our Team."
+            description="Faculty mentors, student leads, and working group coordinators will be announced shortly."
+          />
+
+          <section className="py-[clamp(36px,5vw,64px)]">
+            <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+              <ComingSoonPanel
+                eyebrow="TEAM & MENTORS COMING SOON"
+                title="Team roster & faculty mentor profiles coming soon."
+                description="We are updating the finalized student lead, faculty mentor, and working group member details. Interested in joining the team?"
+                ctaHref="/join"
+                ctaLabel="Apply to Join"
+                secondaryHref="/contact"
+                secondaryLabel="Contact Us"
+              />
+            </div>
+          </section>
+        </main>
+
+        <SiteFooter />
+      </div>
+    );
+  }
+
   const members = await getPublishedTeam();
   const meshMembers = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), "data", "team.json"), "utf8")

@@ -460,11 +460,11 @@ export function RoboticsHero() {
     });
   }, []);
 
-  // Coordinated intro choreography (waits cleanly for Preloader split-iris handoff) + RAF scroll-exit push
+  // Coordinated intro choreography (StrictMode-safe with gsap.context) + RAF scroll-exit push
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
     let cancelled = false;
-    let introTl: { kill: () => void } | null = null;
+    let introStarted = false;
     let burstTimer = 0;
     let scrollRaf = 0;
     let wasScrolledOut = false;
@@ -472,76 +472,100 @@ export function RoboticsHero() {
     const masks = [line1MaskRef.current, line2MaskRef.current].filter(
       (m): m is HTMLSpanElement => Boolean(m)
     );
-    const lines = [line1Ref.current, line2Ref.current].filter(Boolean);
+    const lines = [line1Ref.current, line2Ref.current].filter(
+      (el): el is HTMLSpanElement => Boolean(el)
+    );
 
-    const queueIntroPose = () => {
-      if (introPlayedRef.current) return;
+    const ctx = gsap.context(() => {}, sectionRef);
+
+    const clearToVisible = () => {
       masks.forEach((m) => {
-        m.style.overflow = "hidden";
+        m.style.overflow = "visible";
       });
       if (lines.length > 0) {
-        gsap.set(lines, { yPercent: 105, opacity: 0 });
+        gsap.set(lines, { clearProps: "transform,opacity" });
       }
       if (ctasRef.current) {
-        gsap.set(ctasRef.current, { opacity: 0, y: 12 });
+        gsap.set(ctasRef.current, { clearProps: "transform,opacity" });
       }
     };
 
-    const runIntroTimeline = () => {
-      if (cancelled || introPlayedRef.current || !sectionRef.current) return;
-      introPlayedRef.current = true;
-
-      const tl = gsap.timeline();
-      introTl = tl;
-
-      if (mediaWrapRef.current) {
-        tl.fromTo(
-          mediaWrapRef.current,
-          { scale: 1.04 },
-          { scale: 1.0, duration: 0.95, ease: "expo.out" },
-          0
-        );
-      }
-
-      masks.forEach((m) => {
-        m.style.overflow = "hidden";
+    const queueIntroPose = () => {
+      if (introStarted || introPlayedRef.current) return;
+      ctx.add(() => {
+        masks.forEach((m) => {
+          m.style.overflow = "hidden";
+        });
+        if (lines.length > 0) {
+          gsap.set(lines, { yPercent: 105, opacity: 0 });
+        }
+        if (ctasRef.current) {
+          gsap.set(ctasRef.current, { opacity: 0, y: 12 });
+        }
       });
+    };
 
-      if (lines.length > 0) {
-        tl.fromTo(
-          lines,
-          { yPercent: 105, opacity: 0 },
-          {
-            yPercent: 0,
-            opacity: 1,
-            clearProps: "transform,opacity",
-            duration: 0.62,
-            stagger: 0.06,
-            ease: "power3.out",
-            onComplete: () => {
-              masks.forEach((m) => {
-                m.style.overflow = "visible";
-              });
+    const runIntroTimeline = () => {
+      if (cancelled || introStarted || introPlayedRef.current || !sectionRef.current) return;
+      introStarted = true;
+
+      ctx.add(() => {
+        const tl = gsap.timeline({
+          onComplete: () => {
+            introPlayedRef.current = true;
+            clearToVisible();
+          },
+        });
+
+        if (mediaWrapRef.current) {
+          tl.fromTo(
+            mediaWrapRef.current,
+            { scale: 1.04 },
+            { scale: 1.0, clearProps: "transform", duration: 0.95, ease: "expo.out" },
+            0
+          );
+        }
+
+        masks.forEach((m) => {
+          m.style.overflow = "hidden";
+        });
+
+        if (lines.length > 0) {
+          tl.fromTo(
+            lines,
+            { yPercent: 105, opacity: 0 },
+            {
+              yPercent: 0,
+              opacity: 1,
+              clearProps: "transform,opacity",
+              duration: 0.62,
+              stagger: 0.06,
+              ease: "power3.out",
+              onComplete: () => {
+                masks.forEach((m) => {
+                  m.style.overflow = "visible";
+                });
+              },
             },
-          },
-          0.02
-        );
-      }
+            0.02
+          );
+        }
 
-      if (ctasRef.current) {
-        tl.fromTo(
-          ctasRef.current,
-          { opacity: 0, y: 12 },
-          {
-            opacity: 1,
-            y: 0,
-            clearProps: "transform,opacity",
-            duration: 0.48,
-            ease: "power3.out",
-          },
-          0.14
-        );
-      }
+        if (ctasRef.current) {
+          tl.fromTo(
+            ctasRef.current,
+            { opacity: 0, y: 12 },
+            {
+              opacity: 1,
+              y: 0,
+              clearProps: "transform,opacity",
+              duration: 0.48,
+              ease: "power3.out",
+            },
+            0.14
+          );
+        }
+      });
 
       burstTimer = window.setTimeout(() => {
         if (!cancelled) {
@@ -551,16 +575,23 @@ export function RoboticsHero() {
       }, 520);
     };
 
-    if (preloaderActiveRef.current) {
-      queueIntroPose();
-    } else {
+    const preloaderDone = Boolean(
+      (window as unknown as { __bcPreloaderDone?: boolean }).__bcPreloaderDone
+    );
+
+    if (!preloaderActiveRef.current || preloaderDone) {
       runIntroTimeline();
+    } else {
+      queueIntroPose();
     }
 
     const onRevealing = () => runIntroTimeline();
     window.addEventListener("buildclub:loader-revealing", onRevealing, { once: true });
     window.addEventListener("buildclub:loader-docked", onRevealing, { once: true });
-    const safetyTimer = window.setTimeout(runIntroTimeline, 4800);
+    const safetyTimer = window.setTimeout(() => {
+      runIntroTimeline();
+      clearToVisible();
+    }, 2400);
 
     const applyExitScroll = () => {
       scrollRaf = 0;
@@ -610,7 +641,8 @@ export function RoboticsHero() {
       window.clearTimeout(burstTimer);
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
       window.removeEventListener("scroll", onScroll);
-      introTl?.kill();
+      ctx.revert();
+      clearToVisible();
     };
   }, [reducedMotion, triggerBurstFlash]);
 

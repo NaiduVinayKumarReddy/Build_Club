@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { ProjectsClient } from "@/components/projects/ProjectsClient";
+import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
+import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import { getPublishedProjects } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +16,7 @@ export const metadata = {
 };
 
 export default async function ProjectsPage() {
-  const projects = await getPublishedProjects();
+  const projects = CLUB_SECTIONS_READY.projects ? await getPublishedProjects() : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -24,12 +26,28 @@ export default async function ProjectsPage() {
         <PageBanner
           eyebrow="OUR PROJECTS"
           title="Hardware, Robotics &amp; Software Built on Campus."
-          description="Every project here was designed, wired, programmed, and tested by students inside BUILD CLUB."
+          description={
+            CLUB_SECTIONS_READY.projects
+              ? "Every project here was designed, wired, programmed, and tested by students inside BUILD CLUB."
+              : "Verified student hardware, robotics, IoT, and software builds will be published here shortly."
+          }
         />
 
         <section className="py-[clamp(36px,4.5vw,64px)]">
           <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-            <ProjectsClient projects={projects} />
+            {CLUB_SECTIONS_READY.projects ? (
+              <ProjectsClient projects={projects} />
+            ) : (
+              <ComingSoonPanel
+                eyebrow="PROJECTS COMING SOON"
+                title="Student project builds are coming soon."
+                description="Project logs, schematics, and live demo showcases from upcoming cohorts will be updated shortly."
+                ctaHref="/join"
+                ctaLabel="Join to build"
+                secondaryHref="/about"
+                secondaryLabel="Our Charter"
+              />
+            )}
           </div>
         </section>
       </main>

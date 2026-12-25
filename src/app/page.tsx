@@ -17,6 +17,8 @@ import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { FacultyCoordinators } from "@/components/team/FacultyCoordinators";
 import { Badge } from "@/components/ui/Badge";
+import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
+import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import {
   getPublishedAnnouncements,
   getPublishedEvents,
@@ -95,11 +97,13 @@ function CircuitDividerSvg() {
 
 export default async function HomePage() {
   const [events, projects, team, gallery, announcements] = await Promise.all([
-    getPublishedEvents(),
-    getPublishedProjects(),
-    getPublishedTeam(),
-    getPublishedGallery(),
-    getPublishedAnnouncements(),
+    CLUB_SECTIONS_READY.events ? getPublishedEvents() : Promise.resolve([]),
+    CLUB_SECTIONS_READY.projects ? getPublishedProjects() : Promise.resolve([]),
+    CLUB_SECTIONS_READY.team ? getPublishedTeam() : Promise.resolve([]),
+    CLUB_SECTIONS_READY.gallery ? getPublishedGallery() : Promise.resolve([]),
+    CLUB_SECTIONS_READY.announcements
+      ? getPublishedAnnouncements()
+      : Promise.resolve([]),
   ]);
 
   const featuredEvent = events.find((e) => e.featured) ?? events[0] ?? null;
@@ -110,6 +114,7 @@ export default async function HomePage() {
   const previewTeam = team.slice(0, 4);
   const previewGallery = gallery.slice(0, 3);
   const latestNotice = announcements[0] ?? null;
+  const showMobileStats = CLUB_SECTIONS_READY.team || CLUB_SECTIONS_READY.activities;
 
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
@@ -123,44 +128,46 @@ export default async function HomePage() {
           {/* DARK CINEMATIC MANIFESTO STRIP */}
           <AtelierMarqueeStrip />
 
-          {/* SIMPLE COMMUNITY STATS STRIP (MOBILE) */}
-          <div className="border-b border-border bg-surface-secondary py-3.5 lg:hidden">
-            <div className="mx-auto grid max-w-[1360px] grid-cols-3 divide-x divide-border px-4 text-center font-mono">
-              <div className="px-2">
-                <span className="block text-xs text-text-secondary">
-                  Members
-                </span>
-                <span
-                  data-countup="50"
-                  className="text-lg font-bold tabular-nums text-accent-secondary"
-                >
-                  50
-                </span>
-              </div>
-              <div className="px-2">
-                <span className="block text-xs text-text-secondary">
-                  Build Teams
-                </span>
-                <span
-                  data-countup="6"
-                  className="text-lg font-bold tabular-nums text-accent-text"
-                >
-                  6
-                </span>
-              </div>
-              <div className="px-2">
-                <span className="block text-xs text-text-secondary">
-                  Tracks
-                </span>
-                <span
-                  data-countup="4"
-                  className="text-lg font-bold tabular-nums text-text-primary"
-                >
-                  4
-                </span>
+          {/* SIMPLE COMMUNITY STATS STRIP (MOBILE, shown only when verified metrics are ready) */}
+          {showMobileStats && (
+            <div className="border-b border-border bg-surface-secondary py-3.5 lg:hidden">
+              <div className="mx-auto grid max-w-[1360px] grid-cols-3 divide-x divide-border px-4 text-center font-mono">
+                <div className="px-2">
+                  <span className="block text-xs text-text-secondary">
+                    Members
+                  </span>
+                  <span
+                    data-countup="50"
+                    className="text-lg font-bold tabular-nums text-accent-secondary"
+                  >
+                    50
+                  </span>
+                </div>
+                <div className="px-2">
+                  <span className="block text-xs text-text-secondary">
+                    Build Teams
+                  </span>
+                  <span
+                    data-countup="6"
+                    className="text-lg font-bold tabular-nums text-accent-text"
+                  >
+                    6
+                  </span>
+                </div>
+                <div className="px-2">
+                  <span className="block text-xs text-text-secondary">
+                    Tracks
+                  </span>
+                  <span
+                    data-countup="4"
+                    className="text-lg font-bold tabular-nums text-text-primary"
+                  >
+                    4
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* WHAT WE DO */}
           <section
@@ -202,63 +209,77 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div
-                data-home-stagger
-                className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 lg:pb-4"
-              >
-                {DISCIPLINES.map((item, idx) => {
-                  const Icon = item.Icon;
-                  return (
-                    <div
-                      key={item.title}
-                      data-home-card
-                      className={idx % 2 === 1 ? "lg:translate-y-4" : undefined}
-                    >
-                      <TiltCard className="group relative flex h-full min-h-[250px] flex-col justify-between p-5 sm:min-h-[280px] sm:p-6">
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-                        >
-                          <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
-                            <CinematicImage
-                              src={item.image}
-                              alt=""
-                              fill
-                              loading="eager"
-                              sizes="(max-width: 768px) 100vw, 25vw"
-                              className="object-cover opacity-22 transition-transform duration-700 group-hover:scale-110 dark:opacity-50"
-                            />
-                          </div>
+              {CLUB_SECTIONS_READY.activities ? (
+                <div
+                  data-home-stagger
+                  className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 lg:pb-4"
+                >
+                  {DISCIPLINES.map((item, idx) => {
+                    const Icon = item.Icon;
+                    return (
+                      <div
+                        key={item.title}
+                        data-home-card
+                        className={idx % 2 === 1 ? "lg:translate-y-4" : undefined}
+                      >
+                        <TiltCard className="group relative flex h-full min-h-[250px] flex-col justify-between p-5 sm:min-h-[280px] sm:p-6">
                           <div
-                            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(251,249,244,0.82)_0%,rgba(251,249,244,0.92)_50%,rgba(251,249,244,0.98)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.62)_0%,rgba(11,15,14,0.82)_55%,rgba(11,15,14,0.95)_100%)]"
-                          />
-                        </div>
-
-                        <div className="relative z-10 flex flex-col gap-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`font-mono text-xs font-semibold ${item.accentColor}`}>
-                              {item.code}
-                            </span>
-                            <Icon
-                              className={`h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 ${item.accentColor}`}
-                              aria-hidden="true"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+                          >
+                            <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
+                              <CinematicImage
+                                src={item.image}
+                                alt=""
+                                fill
+                                loading="eager"
+                                sizes="(max-width: 768px) 100vw, 25vw"
+                                className="object-cover opacity-22 transition-transform duration-700 group-hover:scale-110 dark:opacity-50"
+                              />
+                            </div>
+                            <div
+                              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(251,249,244,0.82)_0%,rgba(251,249,244,0.92)_50%,rgba(251,249,244,0.98)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.62)_0%,rgba(11,15,14,0.82)_55%,rgba(11,15,14,0.95)_100%)]"
                             />
                           </div>
-                          <h3 className="font-display text-2xl font-bold tracking-tight text-soft-white">
-                            {item.title}
-                          </h3>
-                          <p className="text-[15px] leading-relaxed text-titanium [text-wrap:pretty]">
-                            {item.description}
-                          </p>
-                        </div>
-                        <div className="relative z-10 border-t border-border pt-3 font-mono text-xs font-medium text-text-muted">
-                          {item.footer}
-                        </div>
-                      </TiltCard>
-                    </div>
-                  );
-                })}
-              </div>
+
+                          <div className="relative z-10 flex flex-col gap-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`font-mono text-xs font-semibold ${item.accentColor}`}>
+                                {item.code}
+                              </span>
+                              <Icon
+                                className={`h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 ${item.accentColor}`}
+                                aria-hidden="true"
+                              />
+                            </div>
+                            <h3 className="font-display text-2xl font-bold tracking-tight text-soft-white">
+                              {item.title}
+                            </h3>
+                            <p className="text-[15px] leading-relaxed text-titanium [text-wrap:pretty]">
+                              {item.description}
+                            </p>
+                          </div>
+                          <div className="relative z-10 border-t border-border pt-3 font-mono text-xs font-medium text-text-muted">
+                            {item.footer}
+                          </div>
+                        </TiltCard>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div data-home-card>
+                  <ComingSoonPanel
+                    eyebrow="ACTIVITIES COMING SOON"
+                    title="Workshop activities & build tracks will be updated shortly."
+                    description="Club sessions, hardware clinics, and student build tracks are being finalized for the upcoming semester."
+                    ctaHref="/join"
+                    ctaLabel="Join Build Club"
+                    secondaryHref="/about"
+                    secondaryLabel="Read Our Charter"
+                  />
+                </div>
+              )}
             </div>
           </section>
 
@@ -292,8 +313,8 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              <div data-home-stagger className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {flagshipProject && (
+              {CLUB_SECTIONS_READY.projects && flagshipProject ? (
+                <div data-home-stagger className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                   <Link
                     href={`/projects/${flagshipProject.slug}`}
                     data-cursor="VIEW"
@@ -346,89 +367,99 @@ export default async function HomePage() {
                       </div>
                     </TiltCard>
                   </Link>
-                )}
 
-                <div className="flex flex-col gap-6 lg:col-span-5">
-                  {secondaryProjects.map((project) => (
-                    <Link
-                      key={project.id}
-                      href={`/projects/${project.slug}`}
-                      data-cursor="VIEW"
-                      data-home-card
-                      className="group flex-1"
-                    >
-                      <TiltCard className="flex h-full flex-col">
-                        <div data-blueprint-wipe className="relative h-44 overflow-hidden sm:h-48">
-                          <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
-                            <CinematicImage
-                              src={project.cover_image}
-                              alt={project.title}
-                              fill
-                              loading="eager"
-                              sizes="(max-width: 1024px) 100vw, 42vw"
-                              className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
-                            />
+                  <div className="flex flex-col gap-6 lg:col-span-5">
+                    {secondaryProjects.map((project) => (
+                      <Link
+                        key={project.id}
+                        href={`/projects/${project.slug}`}
+                        data-cursor="VIEW"
+                        data-home-card
+                        className="group flex-1"
+                      >
+                        <TiltCard className="flex h-full flex-col">
+                          <div data-blueprint-wipe className="relative h-44 overflow-hidden sm:h-48">
+                            <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
+                              <CinematicImage
+                                src={project.cover_image}
+                                alt={project.title}
+                                fill
+                                loading="eager"
+                                sizes="(max-width: 1024px) 100vw, 42vw"
+                                className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                              />
+                            </div>
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface/70 via-transparent to-transparent" />
+                            <div className="absolute top-3 left-3 z-10">
+                              <Badge variant="secondary">{project.status}</Badge>
+                            </div>
                           </div>
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface/70 via-transparent to-transparent" />
-                          <div className="absolute top-3 left-3 z-10">
-                            <Badge variant="secondary">{project.status}</Badge>
-                          </div>
-                        </div>
-                        <div className="flex flex-1 flex-col justify-between gap-2 p-5">
-                          <div>
-                            <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
-                              {project.category}
+                          <div className="flex flex-1 flex-col justify-between gap-2 p-5">
+                            <div>
+                              <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                                {project.category}
+                              </span>
+                              <h3 className="mt-1 font-display text-xl font-bold text-soft-white transition-colors group-hover:text-accent">
+                                {project.title}
+                              </h3>
+                              <p className="mt-1.5 text-sm leading-relaxed text-titanium">
+                                {project.tagline}
+                              </p>
+                            </div>
+                            <span className="mt-2 inline-flex items-center gap-1 font-mono text-xs text-accent-secondary">
+                              View Project Details →
                             </span>
-                            <h3 className="mt-1 font-display text-xl font-bold text-soft-white transition-colors group-hover:text-accent">
-                              {project.title}
-                            </h3>
-                            <p className="mt-1.5 text-sm leading-relaxed text-titanium">
-                              {project.tagline}
-                            </p>
                           </div>
-                          <span className="mt-2 inline-flex items-center gap-1 font-mono text-xs text-accent-secondary">
-                            View Project Details →
-                          </span>
-                        </div>
-                      </TiltCard>
-                    </Link>
-                  ))}
+                        </TiltCard>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div data-home-card>
+                  <ComingSoonPanel
+                    eyebrow="PROJECTS COMING SOON"
+                    title="Student project builds are coming soon."
+                    description="Hardware builds, circuit designs, and software showcases from student teams will appear here as projects ship."
+                    ctaHref="/join"
+                    ctaLabel="Propose a build"
+                  />
+                </div>
+              )}
             </div>
           </section>
 
           {/* UPCOMING EVENTS */}
-          {featuredEvent && (
-            <section
-              data-section-id="events"
-              className="relative z-10 border-b border-border bg-obsidian py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
-            >
-              <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
-              <CircuitDividerSvg />
+          <section
+            data-section-id="events"
+            className="relative z-10 border-b border-border bg-obsidian py-[clamp(40px,10vw,72px)] lg:py-[clamp(48px,6vw,72px)]"
+          >
+            <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
+            <CircuitDividerSvg />
 
-              <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-[clamp(16px,4vw,48px)]">
-                <div
-                  data-home-heading
-                  className="flex flex-wrap items-end justify-between gap-4"
-                >
-                  <div>
-                    <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-                      Events
-                    </span>
-                    <h2 className="mt-2 font-display text-[clamp(30px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
-                      Upcoming Events
-                    </h2>
-                  </div>
-                  <Link
-                    href="/events"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
-                  >
-                    <span>View all events</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
+            <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-[clamp(16px,4vw,48px)]">
+              <div
+                data-home-heading
+                className="flex flex-wrap items-end justify-between gap-4"
+              >
+                <div>
+                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
+                    Events
+                  </span>
+                  <h2 className="mt-2 font-display text-[clamp(30px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
+                    Upcoming Events
+                  </h2>
                 </div>
+                <Link
+                  href="/events"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
+                >
+                  <span>View all events</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
 
+              {CLUB_SECTIONS_READY.events && featuredEvent ? (
                 <div data-home-stagger>
                   <div data-home-card>
                     <TiltCard className="grid grid-cols-1 lg:grid-cols-12" maxTilt={3}>
@@ -538,9 +569,21 @@ export default async function HomePage() {
                     </TiltCard>
                   </div>
                 </div>
-              </div>
-            </section>
-          )}
+              ) : (
+                <div data-home-card>
+                  <ComingSoonPanel
+                    eyebrow="EVENTS COMING SOON"
+                    title="Upcoming events & sessions will be announced shortly."
+                    description="Workshop dates, build jams, and seat registrations are currently being scheduled."
+                    ctaHref="/join"
+                    ctaLabel="Get cohort updates"
+                    secondaryHref="/contact"
+                    secondaryLabel="Contact organizers"
+                  />
+                </div>
+              )}
+            </div>
+          </section>
 
           {/* WORKSHOP, FACULTY, TEAM, GALLERY & ANNOUNCEMENTS PREVIEW */}
           <section
@@ -606,12 +649,40 @@ export default async function HomePage() {
                 {/* Mentors & Student Leads side-by-side */}
                 <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
                   <div data-home-card className="flex">
-                    <FacultyCoordinators variant="compact" />
+                    {CLUB_SECTIONS_READY.mentors ? (
+                      <FacultyCoordinators variant="compact" />
+                    ) : (
+                      <div className="glass-metal hud-corners flex w-full flex-col gap-4 rounded-lg p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                          <div>
+                            <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                              Our Mentors
+                            </span>
+                            <h3 className="font-display text-lg font-bold text-soft-white">
+                              Faculty Mentors
+                            </h3>
+                          </div>
+                          <Link
+                            href="/team"
+                            className="font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
+                          >
+                            Meet mentors →
+                          </Link>
+                        </div>
+                        <ComingSoonPanel
+                          compact
+                          eyebrow="COMING SOON"
+                          title="Mentor details coming soon."
+                          description="Faculty mentor profiles for IoT & Robotics will be updated shortly."
+                          className="flex-1"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div
                     data-home-card
-                    className="glass-metal hud-corners flex flex-col justify-between gap-4 rounded-lg p-5"
+                    className="glass-metal hud-corners flex flex-col gap-4 rounded-lg p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                       <div>
@@ -630,28 +701,38 @@ export default async function HomePage() {
                       </Link>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {previewTeam.slice(0, 3).map((m) => (
-                        <div
-                          key={m.id}
-                          className="glass-metal-subtle flex items-center justify-between gap-3 rounded px-3.5 py-2.5"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-soft-white">
-                              {m.role}
-                            </p>
-                            <p className="truncate font-mono text-xs text-titanium">
-                              {m.working_group}
-                            </p>
+                    {CLUB_SECTIONS_READY.team ? (
+                      <div className="grid grid-cols-1 gap-2.5">
+                        {previewTeam.slice(0, 3).map((m) => (
+                          <div
+                            key={m.id}
+                            className="glass-metal-subtle flex items-center justify-between gap-3 rounded px-3.5 py-2.5"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-soft-white">
+                                {m.role}
+                              </p>
+                              <p className="truncate font-mono text-xs text-titanium">
+                                {m.working_group}
+                              </p>
+                            </div>
+                            <Badge variant="neutral">{m.branch || "Member"}</Badge>
                           </div>
-                          <Badge variant="neutral">{m.branch || "Member"}</Badge>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <ComingSoonPanel
+                        compact
+                        eyebrow="COMING SOON"
+                        title="Team roster coming soon."
+                        description="Student leads, coordinators, and working group details will be updated shortly."
+                        className="flex-1"
+                      />
+                    )}
                   </div>
                 </div>
 
-                <div data-home-card className="glass-metal hud-corners rounded-lg p-5 sm:p-6">
+                <div data-home-card className="glass-metal hud-corners flex flex-col gap-4 rounded-lg p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                     <div>
                       <span className="font-mono text-xs font-semibold uppercase text-accent-secondary">
@@ -669,35 +750,44 @@ export default async function HomePage() {
                     </Link>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-3 gap-3">
-                    {previewGallery.map((g) => (
-                      <Link
-                        key={g.id}
-                        href="/gallery"
-                        data-cursor="crosshair"
-                        className="group relative h-24 overflow-hidden rounded border border-border sm:h-32"
-                      >
-                        <CinematicImage
-                          src={g.media_url}
-                          alt={g.title}
-                          fill
-                          sizes="240px"
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      </Link>
-                    ))}
-                  </div>
+                  {CLUB_SECTIONS_READY.gallery && previewGallery.length > 0 ? (
+                    <div className="grid grid-cols-3 gap-3">
+                      {previewGallery.map((g) => (
+                        <Link
+                          key={g.id}
+                          href="/gallery"
+                          data-cursor="crosshair"
+                          className="group relative h-24 overflow-hidden rounded border border-border sm:h-32"
+                        >
+                          <CinematicImage
+                            src={g.media_url}
+                            alt={g.title}
+                            fill
+                            sizes="240px"
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <ComingSoonPanel
+                      compact
+                      eyebrow="COMING SOON"
+                      title="Workshop gallery coming soon."
+                      description="Build night photos, hardware snapshots, and demo captures will be updated shortly."
+                    />
+                  )}
                 </div>
 
                 <div
                   data-home-card
-                  className="glass-metal-subtle flex flex-col justify-between rounded-lg p-5"
+                  className="glass-metal-subtle flex flex-col justify-between gap-3 rounded-lg p-5"
                 >
                   <div>
                     <span className="font-mono text-xs font-semibold uppercase text-accent-secondary">
                       Announcements
                     </span>
-                    {latestNotice && (
+                    {CLUB_SECTIONS_READY.announcements && latestNotice ? (
                       <div className="mt-2.5">
                         <Badge variant="highlight">{latestNotice.category}</Badge>
                         <h4 className="mt-2 font-display text-lg font-bold text-soft-white">
@@ -707,11 +797,20 @@ export default async function HomePage() {
                           {latestNotice.summary}
                         </p>
                       </div>
+                    ) : (
+                      <div className="mt-2.5">
+                        <h4 className="font-display text-lg font-bold text-soft-white">
+                          Announcements coming soon.
+                        </h4>
+                        <p className="mt-1 text-sm leading-relaxed text-titanium">
+                          Official club notices, cohort updates, and open workbench schedules will be posted here shortly.
+                        </p>
+                      </div>
                     )}
                   </div>
                   <Link
                     href="/announcements"
-                    className="mt-3 inline-flex min-h-[40px] items-center gap-1 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
+                    className="inline-flex min-h-[40px] items-center gap-1 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
                   >
                     <span>View all announcements</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

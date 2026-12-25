@@ -71,10 +71,12 @@ export function Preloader() {
     if (unmountedRef.current) return;
     unmountedRef.current = true;
     markPreloaderSeen();
+    (window as unknown as { __bcPreloaderDone?: boolean }).__bcPreloaderDone = true;
     setShellInert(false);
     applyScrollLock(false);
     setPreloaderActive(false);
     notifyNavbarDock();
+    window.dispatchEvent(new CustomEvent("buildclub:loader-revealing"));
     window.dispatchEvent(new CustomEvent("buildclub:loader-docked"));
     setMounted(false);
   }, [applyScrollLock, notifyNavbarDock, setPreloaderActive, setShellInert]);
@@ -84,6 +86,7 @@ export function Preloader() {
     exitingRef.current = true;
 
     markPreloaderSeen();
+    (window as unknown as { __bcPreloaderDone?: boolean }).__bcPreloaderDone = true;
     setShellInert(false);
     applyScrollLock(false);
     window.dispatchEvent(new CustomEvent("buildclub:loader-revealing"));

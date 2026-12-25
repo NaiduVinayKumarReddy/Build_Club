@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { inputBaseClass } from "@/components/ui/FormField";
 import { AdminComponentsManager } from "@/components/admin/AdminComponentsManager";
 import { AdminEventFieldsEditor } from "@/components/admin/AdminEventFieldsEditor";
+import { AdminImageInput } from "@/components/admin/AdminImageInput";
 import { AdminMembersManager } from "@/components/admin/AdminMembersManager";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import type { DemoDatabase } from "@/lib/data/demo-store";
@@ -182,6 +183,9 @@ export function AdminWorkspace({
         branch: "CSE",
         year_label: "3rd Year",
         bio: "",
+        avatar_url: "",
+        github_url: "",
+        linkedin_url: "",
         display_order: data.team.length + 1,
         is_published: true,
       },
@@ -190,9 +194,9 @@ export function AdminWorkspace({
         caption: "",
         category: "Studio Life",
         media_type: "image",
-        media_url: "/images/campus-studio.jpg",
-        thumbnail_url: "/images/campus-studio.jpg",
-        captured_label: "[Placeholder: Studio Session]",
+        media_url: "/images/campus-studio.webp",
+        thumbnail_url: "/images/campus-studio.webp",
+        captured_label: "Studio Session",
         aspect_ratio: "landscape",
         featured: false,
         is_published: true,
@@ -272,6 +276,21 @@ export function AdminWorkspace({
       delete payload.technologiesText;
       payload.demo_url = payload.demo_url ? String(payload.demo_url) : null;
       payload.repo_url = payload.repo_url ? String(payload.repo_url) : null;
+    }
+
+    if (resource === "team") {
+      payload.avatar_url =
+        typeof payload.avatar_url === "string" && payload.avatar_url.trim()
+          ? payload.avatar_url.trim()
+          : null;
+      payload.github_url =
+        typeof payload.github_url === "string" && payload.github_url.trim()
+          ? payload.github_url.trim()
+          : null;
+      payload.linkedin_url =
+        typeof payload.linkedin_url === "string" && payload.linkedin_url.trim()
+          ? payload.linkedin_url.trim()
+          : null;
     }
 
     if (resource === "gallery") {
@@ -553,6 +572,7 @@ export function AdminWorkspace({
     meta: string;
     status: string;
     statusVariant: "success" | "warning" | "error" | "secondary" | "neutral";
+    thumbUrl?: string | null;
     raw: Record<string, unknown>;
   };
 
@@ -574,6 +594,7 @@ export function AdminWorkspace({
         meta: `${e.registered_count}/${e.capacity} seats`,
         status: e.is_published ? e.registration_status : "draft",
         statusVariant: e.registration_status === "open" ? "success" : "warning",
+        thumbUrl: e.cover_image,
         raw: e as unknown as Record<string, unknown>,
       }));
   } else if (section === "registrations") {
@@ -616,6 +637,7 @@ export function AdminWorkspace({
         meta: p.status,
         status: p.is_published ? "published" : "draft",
         statusVariant: p.is_published ? "success" : "neutral",
+        thumbUrl: p.cover_image,
         raw: p as unknown as Record<string, unknown>,
       }));
   } else if (section === "team") {
@@ -631,6 +653,7 @@ export function AdminWorkspace({
         meta: `${t.branch} ${t.year_label}`.trim(),
         status: t.is_published ? "visible" : "hidden",
         statusVariant: t.is_published ? "success" : "neutral",
+        thumbUrl: t.avatar_url,
         raw: t as unknown as Record<string, unknown>,
       }));
   } else if (section === "gallery") {
@@ -646,6 +669,7 @@ export function AdminWorkspace({
         meta: `${g.category} · ${g.media_type}`,
         status: g.is_published ? "published" : "hidden",
         statusVariant: g.is_published ? "success" : "neutral",
+        thumbUrl: g.thumbnail_url || g.media_url,
         raw: g as unknown as Record<string, unknown>,
       }));
   } else if (section === "announcements") {
@@ -894,17 +918,29 @@ export function AdminWorkspace({
               key={row.id}
               className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center"
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={row.statusVariant} mono>
-                    {row.status}
-                  </Badge>
-                  <span className="font-mono text-[11px] text-text-muted">{row.meta}</span>
+              <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                {row.thumbUrl && (
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-secondary">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={row.thumbUrl}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={row.statusVariant} mono>
+                      {row.status}
+                    </Badge>
+                    <span className="font-mono text-[11px] text-text-muted">{row.meta}</span>
+                  </div>
+                  <h2 className="mt-1.5 truncate font-display text-base font-bold text-text-primary">
+                    {row.primary}
+                  </h2>
+                  <p className="truncate text-xs text-text-secondary">{row.secondary}</p>
                 </div>
-                <h2 className="mt-1.5 truncate font-display text-base font-bold text-text-primary">
-                  {row.primary}
-                </h2>
-                <p className="truncate text-xs text-text-secondary">{row.secondary}</p>
               </div>
 
               {/* Row Actions */}
@@ -1412,28 +1448,61 @@ function EditorModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-background/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-3 backdrop-blur-sm sm:p-6"
     >
       <form
         onSubmit={onSubmit}
         className={cn(
-          "my-auto flex max-h-[92vh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface p-6",
-          resource === "events" ? "max-w-3xl" : "max-w-xl"
+          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl",
+          resource === "events" ? "max-w-3xl" : "max-w-2xl"
         )}
       >
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <h3 className="font-display text-lg font-bold capitalize text-text-primary">
-            {mode} {resource}
-          </h3>
+        {/* Pinned Top Header */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-4 sm:px-6">
+          <div>
+            <h3 className="font-display text-lg font-bold capitalize text-text-primary">
+              {mode === "create" ? "Create" : "Edit"}{" "}
+              {resource === "adminRoles" ? "Administrator" : resource.replace(/s$/, "")}
+            </h3>
+            {resource === "events" && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: "ev-step-1", label: "1. Core Info" },
+                  { id: "ev-step-2", label: "2. Venue & Image" },
+                  { id: "ev-step-3", label: "3. Form & Schedule" },
+                ].map((step) => (
+                  <a
+                    key={step.id}
+                    href={`#${step.id}`}
+                    onClick={(ev) => {
+                      ev.preventDefault();
+                      document
+                        .getElementById(step.id)
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    className="rounded-full border border-border bg-surface-secondary px-2.5 py-0.5 font-mono text-[10px] font-semibold text-text-secondary transition-colors hover:border-accent hover:text-text-primary"
+                  >
+                    {step.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close editor"
-            className="rounded-lg border border-border bg-surface-secondary p-1.5"
+            className="cursor-pointer rounded-lg border border-border bg-surface-secondary p-1.5 text-text-primary hover:border-accent"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {/* Scrollable Content Body */}
+        <div
+          data-lenis-prevent
+          className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6"
+        >
 
         {(resource === "events" ||
           resource === "projects" ||
@@ -1465,7 +1534,7 @@ function EditorModal({
 
         {resource === "events" && (
           <>
-            <div className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
+            <div id="ev-step-1" className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
                 Step 1 · Core Description &amp; Status
               </span>
@@ -1533,7 +1602,7 @@ function EditorModal({
               </div>
             </div>
 
-            <div className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
+            <div id="ev-step-2" className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
                 Step 2 · Venue, Seats &amp; Cover Image
               </span>
@@ -1568,52 +1637,28 @@ function EditorModal({
                   />
                 </label>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Eligibility
-                  <input
-                    required
-                    value={val("eligibility")}
-                    onChange={(e) => onChange("eligibility", e.target.value)}
-                    className={inputBaseClass}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Cover Image URL
-                  <input
-                    required
-                    value={val("cover_image")}
-                    onChange={(e) => onChange("cover_image", e.target.value)}
-                    placeholder="/images/event-hackathon.webp"
-                    className={inputBaseClass}
-                  />
-                </label>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[10px] uppercase text-text-muted">
-                  Quick Presets:
-                </span>
-                {[
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Eligibility
+                <input
+                  required
+                  value={val("eligibility")}
+                  onChange={(e) => onChange("eligibility", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <AdminImageInput
+                label="Cover Image"
+                folder="events"
+                required
+                value={val("cover_image")}
+                onChange={(url) => onChange("cover_image", url)}
+                presets={[
                   { label: "Hackathon", path: "/images/event-hackathon.webp" },
                   { label: "Campus Studio", path: "/images/campus-studio.webp" },
                   { label: "Rover Build", path: "/images/project-rover.webp" },
                   { label: "Hardware Bench", path: "/images/macro-hardware.webp" },
-                ].map((preset) => (
-                  <button
-                    key={preset.path}
-                    type="button"
-                    onClick={() => onChange("cover_image", preset.path)}
-                    className={cn(
-                      "rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors cursor-pointer",
-                      val("cover_image") === preset.path
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-border bg-surface text-text-secondary hover:border-accent"
-                    )}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
+                ]}
+              />
               <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
                 <input
                   type="checkbox"
@@ -1625,7 +1670,7 @@ function EditorModal({
               </label>
             </div>
 
-            <div className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-2">
+            <div id="ev-step-3" className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-2">
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
                 Step 3 · Registration Form Builder, Prerequisites &amp; Schedule
               </span>
@@ -1708,6 +1753,18 @@ function EditorModal({
                 className={inputBaseClass}
               />
             </label>
+            <AdminImageInput
+              label="Cover Image"
+              folder="projects"
+              required
+              value={val("cover_image")}
+              onChange={(url) => onChange("cover_image", url)}
+              presets={[
+                { label: "Rover", path: "/images/project-rover.webp" },
+                { label: "LoRa Mesh", path: "/images/project-mesh.webp" },
+                { label: "Kinetic", path: "/images/project-kinetic.webp" },
+              ]}
+            />
             <label className="flex flex-col gap-1 text-xs font-semibold">
               Technologies (comma-separated)
               <input
@@ -1741,7 +1798,14 @@ function EditorModal({
                 />
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <AdminImageInput
+              label="Member Photo (Optional)"
+              folder="team"
+              value={val("avatar_url")}
+              onChange={(url) => onChange("avatar_url", url)}
+              helperText="Upload a portrait from your computer or paste an image link (leave empty to show initials badge)."
+            />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <label className="flex flex-col gap-1 text-xs font-semibold">
                 Group
                 <select
@@ -1765,10 +1829,40 @@ function EditorModal({
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold">
-                Branch / Year
+                Branch
                 <input
                   value={val("branch")}
                   onChange={(e) => onChange("branch", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Year Label
+                <input
+                  value={val("year_label")}
+                  onChange={(e) => onChange("year_label", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                LinkedIn URL (Optional)
+                <input
+                  type="url"
+                  value={val("linkedin_url")}
+                  onChange={(e) => onChange("linkedin_url", e.target.value)}
+                  placeholder="https://linkedin.com/in/..."
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                GitHub URL (Optional)
+                <input
+                  type="url"
+                  value={val("github_url")}
+                  onChange={(e) => onChange("github_url", e.target.value)}
+                  placeholder="https://github.com/..."
                   className={inputBaseClass}
                 />
               </label>
@@ -1787,15 +1881,26 @@ function EditorModal({
 
         {resource === "gallery" && (
           <>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Title
-              <input
-                required
-                value={val("title")}
-                onChange={(e) => onChange("title", e.target.value)}
-                className={inputBaseClass}
-              />
-            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Title
+                <input
+                  required
+                  value={val("title")}
+                  onChange={(e) => onChange("title", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Captured Date / Tag
+                <input
+                  value={val("captured_label")}
+                  onChange={(e) => onChange("captured_label", e.target.value)}
+                  placeholder="e.g. Autumn Lab · Oct"
+                  className={inputBaseClass}
+                />
+              </label>
+            </div>
             <label className="flex flex-col gap-1 text-xs font-semibold">
               Caption
               <textarea
@@ -1806,7 +1911,20 @@ function EditorModal({
                 className={inputBaseClass}
               />
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <AdminImageInput
+              label="Gallery Photo / Media"
+              folder="gallery"
+              required
+              value={val("media_url")}
+              onChange={(url) => onChange("media_url", url)}
+              presets={[
+                { label: "Campus Studio", path: "/images/campus-studio.webp" },
+                { label: "Hackathon", path: "/images/event-hackathon.webp" },
+                { label: "Soldering", path: "/images/macro-soldering.webp" },
+                { label: "ESP32 Lab", path: "/images/macro-esp32.webp" },
+              ]}
+            />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1 text-xs font-semibold">
                 Category
                 <select
@@ -1821,13 +1939,27 @@ function EditorModal({
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold">
-                Media URL
-                <input
-                  required
-                  value={val("media_url")}
-                  onChange={(e) => onChange("media_url", e.target.value)}
+                Media Type
+                <select
+                  value={val("media_type") || "image"}
+                  onChange={(e) => onChange("media_type", e.target.value)}
                   className={inputBaseClass}
-                />
+                >
+                  <option value="image">Image</option>
+                  <option value="video">Video URL (.mp4)</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Aspect Ratio
+                <select
+                  value={val("aspect_ratio") || "landscape"}
+                  onChange={(e) => onChange("aspect_ratio", e.target.value)}
+                  className={inputBaseClass}
+                >
+                  <option value="landscape">Landscape</option>
+                  <option value="square">Square</option>
+                  <option value="portrait">Portrait</option>
+                </select>
               </label>
             </div>
           </>
@@ -1930,25 +2062,31 @@ function EditorModal({
           </div>
         )}
 
-        {resource !== "adminRoles" && (
-          <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
-            <input
-              type="checkbox"
-              checked={boolVal("is_published")}
-              onChange={(e) => onChange("is_published", e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-accent"
-            />
-            <span>Published on public website</span>
-          </label>
-        )}
+        </div>
 
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" size="sm" disabled={busy}>
-            {busy ? "Saving..." : "Save Record"}
-          </Button>
+        {/* Pinned Bottom Footer — Always Visible Without Scrolling */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-secondary/75 px-5 py-3.5 sm:px-6">
+          <div>
+            {resource !== "adminRoles" && (
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={boolVal("is_published")}
+                  onChange={(e) => onChange("is_published", e.target.checked)}
+                  className="h-4 w-4 rounded border-border accent-accent"
+                />
+                <span>Published on public website</span>
+              </label>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={busy}>
+              {busy ? "Saving..." : "Save Record"}
+            </Button>
+          </div>
         </div>
       </form>
     </div>

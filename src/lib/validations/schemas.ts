@@ -174,9 +174,9 @@ export const adminTeamSchema = z.object({
   branch: z.string().trim().max(60).default(""),
   year_label: z.string().trim().max(40).default(""),
   bio: z.string().trim().max(600).default(""),
-  avatar_url: z.string().trim().optional().nullable(),
-  github_url: z.string().trim().optional().nullable(),
-  linkedin_url: z.string().trim().optional().nullable(),
+  avatar_url: z.string().trim().max(1000).optional().nullable(),
+  github_url: z.string().trim().max(500).optional().nullable(),
+  linkedin_url: z.string().trim().max(500).optional().nullable(),
   display_order: z.coerce.number().int().min(0).max(999).default(0),
   is_published: z.boolean().default(true),
 });
@@ -186,7 +186,8 @@ export const adminGallerySchema = z.object({
   caption: z.string().trim().min(4).max(300),
   category: z.enum(["Workshops", "Hardware Builds", "Hackathons", "Studio Life"]),
   media_type: z.enum(["image", "video"]).default("image"),
-  media_url: z.string().trim().min(1),
+  media_url: z.string().trim().min(1).max(1000),
+  thumbnail_url: z.string().trim().max(1000).optional().nullable(),
   captured_label: z.string().trim().max(80).default(""),
   aspect_ratio: z.enum(["landscape", "portrait", "square"]).default("landscape"),
   featured: z.boolean().default(false),
@@ -234,7 +235,7 @@ export const adminComponentSchema = z.object({
   title: z.string().trim().min(2, "Heading is required.").max(160),
   subtitle: z.string().trim().max(320).default(""),
   body: z.string().trim().max(5000).default(""),
-  image_url: z.string().trim().max(300).optional().nullable().default(null),
+  image_url: z.string().trim().max(1000).optional().nullable().default(null),
   cta_label: z.string().trim().max(60).optional().nullable().default(null),
   cta_href: z
     .string()

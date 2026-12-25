@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { inputBaseClass } from "@/components/ui/FormField";
+import { AdminImageInput } from "@/components/admin/AdminImageInput";
 import type { ResourceName } from "@/lib/data/admin-mutations";
 import type { DemoDatabase } from "@/lib/data/demo-store";
 import type {
@@ -450,30 +451,40 @@ export function AdminComponentsManager({
         )}
       </section>
 
-      {/* Component Create / Edit Modal */}
+      {/* Component Create / Edit Modal — Fixed Header + Smooth Scroll Body + Fixed Footer */}
       {editing && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-background/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-3 backdrop-blur-sm sm:p-6"
         >
           <form
             onSubmit={handleSaveBlock}
-            className="my-auto flex max-h-[90vh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface p-6"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-display text-lg font-bold text-text-primary">
-                {editing.mode === "create" ? "Create & Insert Component" : "Edit Component"}
-              </h3>
+            <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-5 py-4 sm:px-6">
+              <div>
+                <h3 className="font-display text-lg font-bold text-text-primary">
+                  {editing.mode === "create" ? "Create & Insert Component" : "Edit Component"}
+                </h3>
+                <p className="text-xs text-text-secondary">
+                  Insert custom banners, callouts, FAQs, or grids into any public page.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setEditing(null)}
                 aria-label="Close component editor"
-                className="rounded-lg border border-border bg-surface-secondary p-1.5"
+                className="cursor-pointer rounded-lg border border-border bg-surface-secondary p-1.5 text-text-primary hover:border-accent"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            <div
+              data-lenis-prevent
+              className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6"
+            >
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-semibold">
@@ -644,22 +655,24 @@ export function AdminComponentsManager({
               />
             </label>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Image URL (Optional)
-                <input
-                  value={editing.draft.image_url ?? ""}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      draft: { ...editing.draft, image_url: e.target.value || null },
-                    })
-                  }
-                  placeholder="/images/campus-studio.webp"
-                  className={inputBaseClass}
-                />
-              </label>
+            <AdminImageInput
+              label="Component Image (Optional)"
+              folder="components"
+              value={editing.draft.image_url ?? ""}
+              onChange={(url) =>
+                setEditing({
+                  ...editing,
+                  draft: { ...editing.draft, image_url: url || null },
+                })
+              }
+              presets={[
+                { label: "Campus Studio", path: "/images/campus-studio.webp" },
+                { label: "Hackathon", path: "/images/event-hackathon.webp" },
+                { label: "Hardware Bench", path: "/images/macro-hardware.webp" },
+              ]}
+            />
 
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-semibold">
                 CTA Button Text (Optional)
                 <input
@@ -773,28 +786,32 @@ export function AdminComponentsManager({
               </div>
             )}
 
-            <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
-              <input
-                type="checkbox"
-                checked={editing.draft.is_visible}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    draft: { ...editing.draft, is_visible: e.target.checked },
-                  })
-                }
-                className="h-4 w-4 rounded border-border accent-accent"
-              />
-              <span>Visible on public website</span>
-            </label>
+            </div>
 
-            <div className="flex justify-end gap-2 border-t border-border pt-4">
-              <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" size="sm" disabled={busy}>
-                {busy ? "Saving..." : "Save Component"}
-              </Button>
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-secondary/75 px-5 py-3.5 sm:px-6">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={editing.draft.is_visible}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      draft: { ...editing.draft, is_visible: e.target.checked },
+                    })
+                  }
+                  className="h-4 w-4 rounded border-border accent-accent"
+                />
+                <span>Visible on public website</span>
+              </label>
+
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" size="sm" disabled={busy}>
+                  {busy ? "Saving..." : "Save Component"}
+                </Button>
+              </div>
             </div>
           </form>
         </div>

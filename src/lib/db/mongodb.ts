@@ -39,6 +39,17 @@ export interface MongoMemberFile extends Document {
   createdAt: string;
 }
 
+export interface MongoCmsMedia extends Document {
+  id: string;
+  folder: string;
+  uploadedBy: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  data: Binary;
+  createdAt: string;
+}
+
 export function getMongoUri(): string | null {
   const uri = process.env.MONGO_URI?.trim();
   return uri ? uri : null;
@@ -82,6 +93,7 @@ async function ensureIndexes(db: Db, dbName: string): Promise<void> {
       db.collection("users").createIndex({ googleId: 1 }),
       db.collection("member_files").createIndex({ id: 1 }, { unique: true }),
       db.collection("member_files").createIndex({ ownerEmail: 1, kind: 1 }),
+      db.collection("cms_media").createIndex({ id: 1 }, { unique: true }),
       db.collection("cms_components").createIndex({ id: 1 }, { unique: true }),
       db
         .collection("cms_components")
@@ -130,6 +142,13 @@ export async function getMemberFilesCollection(): Promise<
 > {
   const db = await getMongoDb();
   return db.collection<MongoMemberFile>("member_files");
+}
+
+export async function getCmsMediaCollection(): Promise<
+  Collection<MongoCmsMedia>
+> {
+  const db = await getMongoDb();
+  return db.collection<MongoCmsMedia>("cms_media");
 }
 
 export async function getCmsComponentsCollection(): Promise<

@@ -63,8 +63,11 @@ export function AdminShell({
 
   return (
     <div className="flex min-h-screen bg-obsidian text-soft-white">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-surface-secondary p-4 lg:flex">
+      {/* Desktop Sidebar — sticky & independently scrollable for comfortable management */}
+      <aside
+        data-lenis-prevent
+        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-surface-secondary p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto"
+      >
         <div className="flex flex-col gap-6">
           <Link href="/" className="flex items-center gap-2.5 px-2 pt-1">
             <div className="flex h-8 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface px-1">
@@ -176,7 +179,10 @@ export function AdminShell({
           aria-label="Admin navigation"
           className="fixed inset-0 z-50 flex bg-obsidian/80 backdrop-blur-sm lg:hidden"
         >
-          <div className="flex h-full w-72 flex-col justify-between border-r border-border bg-surface-secondary p-4">
+          <div
+            data-lenis-prevent
+            className="flex h-full w-72 flex-col justify-between overflow-y-auto border-r border-border bg-surface-secondary p-4"
+          >
             <div className="flex flex-col gap-4 overflow-y-auto">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="font-display text-sm font-bold text-soft-white">

@@ -66,7 +66,12 @@ export function CinematicImage({ src, alt, className, onLoad, ...props }: ImageP
   const rawSrcKey = typeof src === "string" ? src : "";
   const resolvedSrc =
     typeof src === "string" ? resolveThemeImageSrc(src, resolvedTheme) : src;
-  const blurDataURL = getBlurDataURL(rawSrcKey);
+  const isDynamicSrc =
+    typeof resolvedSrc === "string" &&
+    (/^(https?:)?\/\//i.test(resolvedSrc) ||
+      resolvedSrc.startsWith("/api/") ||
+      resolvedSrc.startsWith("data:"));
+  const blurDataURL = isDynamicSrc ? undefined : getBlurDataURL(rawSrcKey);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -97,6 +102,7 @@ export function CinematicImage({ src, alt, className, onLoad, ...props }: ImageP
         ref={imgRef}
         src={resolvedSrc}
         alt={alt}
+        unoptimized={isDynamicSrc}
         placeholder={blurDataURL && resolvedTheme === "dark" ? "blur" : undefined}
         blurDataURL={resolvedTheme === "dark" ? blurDataURL : undefined}
         onLoad={(e) => {

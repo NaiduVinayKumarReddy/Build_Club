@@ -113,6 +113,10 @@ export default async function EventDetailPage({
                   src={event.cover_image}
                   alt={event.title}
                   fill
+                  unoptimized={
+                    event.cover_image.startsWith("/api/") ||
+                    /^https?:\/\//i.test(event.cover_image)
+                  }
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   className="object-cover"
                 />

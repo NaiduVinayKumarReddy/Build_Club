@@ -93,6 +93,9 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
       testDb.collection("club_settings").deleteMany({}),
       testDb.collection("users").deleteMany({}),
       testDb.collection("member_files").deleteMany({}),
+      testDb.collection("cms_media").deleteMany({}),
+      testDb.collection("team_members").deleteMany({}),
+      testDb.collection("gallery_items").deleteMany({}),
       testDb.collection("cms_components").deleteMany({}),
       testDb.collection("admin_roles").deleteMany({}),
       testDb.collection("events").deleteMany({}),
@@ -752,5 +755,90 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
         id: cmpJson.data.id,
       }),
     });
-  });
+
+    // 5. Admin CMS Media upload (gallery/team) RBAC + public serving + creating gallery & team with uploaded image or external URL
+    const cmsFormUnauth = new FormData();
+    cmsFormUnauth.append("folder", "gallery");
+    cmsFormUnauth.append("file", new Blob([pngBytes], { type: "image/png" }), "gallery.png");
+    expect(
+      (
+        await fetch(`${TEST_BASE}/api/admin/upload`, {
+          method: "POST",
+          body: cmsFormUnauth,
+        })
+      ).status
+    ).toBe(401);
+
+    const cmsFormStu = new FormData();
+    cmsFormStu.append("folder", "gallery");
+    cmsFormStu.append("file", new Blob([pngBytes], { type: "image/png" }), "gallery.png");
+    expect(
+      (
+        await fetch(`${TEST_BASE}/api/admin/upload`, {
+          method: "POST",
+          headers: { Cookie: studentCookie },
+          body: cmsFormStu,
+        })
+      ).status
+    ).toBe(403);
+
+    const cmsFormAdmin = new FormData();
+    cmsFormAdmin.append("folder", "gallery");
+    cmsFormAdmin.append("file", new Blob([pngBytes], { type: "image/png" }), "gallery.png");
+    const uploadRes = await fetch(`${TEST_BASE}/api/admin/upload`, {
+      method: "POST",
+      headers: { Cookie: adminCookie },
+      body: cmsFormAdmin,
+    });
+    expect(uploadRes.status).toBe(200);
+    const uploadJson = (await uploadRes.json()) as { url: string; id: string };
+    expect(uploadJson.url).toMatch(/^\/api\/media\/media-/);
+
+    const mediaServeRes = await fetch(`${TEST_BASE}${uploadJson.url}`);
+    expect(mediaServeRes.status).toBe(200);
+    expect(mediaServeRes.headers.get("content-type")).toBe("image/png");
+
+    const createGalleryRes = await fetch(`${TEST_BASE}/api/admin/resource`, {
+      method: "POST",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        resource: "gallery",
+        action: "create",
+        payload: {
+          title: "QA Uploaded Bench Photo",
+          caption: "Testing local computer upload in CMS Gallery.",
+          category: "Workshops",
+          media_type: "image",
+          media_url: uploadJson.url,
+          captured_label: "QA Test",
+          aspect_ratio: "landscape",
+          featured: false,
+          is_published: true,
+        },
+      }),
+    });
+    expect(createGalleryRes.status).toBe(200);
+
+    const createTeamRes = await fetch(`${TEST_BASE}/api/admin/resource`, {
+      method: "POST",
+      headers: { Cookie: adminCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        resource: "team",
+        action: "create",
+        payload: {
+          name: "QA Team Lead",
+          role: "Robotics Coordinator",
+          group_type: "executive",
+          working_group: "Core Studio",
+          branch: "ECE",
+          year_label: "3rd Year",
+          bio: "Hardware team coordinator.",
+          avatar_url: uploadJson.url,
+          display_order: 1,
+          is_published: true,
+        },
+      }),
+    });
+    expect(createTeamRes.status).toBe(200);
+  }, 20_000);
 });

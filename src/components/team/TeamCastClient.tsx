@@ -317,6 +317,10 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                               src={member.avatar_url}
                               alt={displayName}
                               fill
+                              unoptimized={
+                                member.avatar_url.startsWith("/api/") ||
+                                /^https?:\/\//i.test(member.avatar_url)
+                              }
                               sizes="208px"
                               className="object-cover"
                             />
@@ -455,6 +459,10 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                   src={focused.avatar_url}
                   alt={formatMemberName(focused.name)}
                   fill
+                  unoptimized={
+                    focused.avatar_url.startsWith("/api/") ||
+                    /^https?:\/\//i.test(focused.avatar_url)
+                  }
                   sizes="112px"
                   className="object-cover"
                 />
@@ -551,6 +559,10 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                                   src={member.avatar_url}
                                   alt={displayName}
                                   fill
+                                  unoptimized={
+                                    member.avatar_url.startsWith("/api/") ||
+                                    /^https?:\/\//i.test(member.avatar_url)
+                                  }
                                   sizes="64px"
                                   className="object-cover"
                                 />

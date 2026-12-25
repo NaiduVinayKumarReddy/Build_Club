@@ -10,6 +10,7 @@ import { useCinematic } from "./CinematicProvider";
 export function LenisScroll() {
   const { reduceEffects, scrollLocked } = useCinematic();
   const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin") ?? false;
   const lenisRef = useRef<Lenis | null>(null);
   const lockedRef = useRef(scrollLocked);
 
@@ -25,7 +26,7 @@ export function LenisScroll() {
   }, [scrollLocked]);
 
   useEffect(() => {
-    if (reduceEffects) return;
+    if (reduceEffects || isAdminRoute) return;
     const isCoarsePointer =
       window.matchMedia("(pointer: coarse)").matches ||
       navigator.maxTouchPoints > 0;
@@ -87,16 +88,16 @@ export function LenisScroll() {
       lenisRef.current = null;
       ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     };
-  }, [reduceEffects]);
+  }, [reduceEffects, isAdminRoute]);
 
   // Single clean ScrollTrigger refresh on route navigation
   useEffect(() => {
-    if (reduceEffects) return;
+    if (reduceEffects || isAdminRoute) return;
     const id = requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
     return () => cancelAnimationFrame(id);
-  }, [pathname, reduceEffects]);
+  }, [pathname, reduceEffects, isAdminRoute]);
 
   return null;
 }

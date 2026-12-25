@@ -6,6 +6,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
   Pencil,
   Plus,
   Search,
@@ -303,7 +306,66 @@ export function AdminWorkspace({
     ];
 
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
+        {toast && <ToastBanner toast={toast} />}
+
+        {/* Quick Actions & Become a Member ON/STOP Switch */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-strong bg-surface p-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
+                QUICK CLUB CONTROLS
+              </span>
+              <Badge variant={data.settings.membership_open ? "success" : "warning"} mono>
+                {data.settings.membership_open ? "Become a Member: ON" : "Become a Member: STOPPED"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-xs text-text-secondary">
+              Create events, toggle Become a Member intake, edit website sections, or export registrations in one click.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={data.settings.membership_open ? "danger" : "primary"}
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                void runMutation({
+                  resource: "settings",
+                  action: "update",
+                  payload: { membership_open: !data.settings.membership_open },
+                  successMessage: data.settings.membership_open
+                    ? "Become a Member (/join) is now STOPPED."
+                    : "Become a Member (/join) is now ON.",
+                })
+              }
+            >
+              {data.settings.membership_open ? "Stop Become a Member" : "Turn On Become a Member"}
+            </Button>
+            <Link
+              href="/admin/events"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 font-mono text-xs font-bold text-on-accent hover:bg-accent-hover"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Create / Manage Events</span>
+            </Link>
+            <Link
+              href="/admin/components"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3.5 py-2 font-mono text-xs font-semibold text-text-primary hover:border-accent"
+            >
+              <span>Components &amp; Sections</span>
+            </Link>
+            <a
+              href="/api/admin/registrations/export"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3.5 py-2 font-mono text-xs font-semibold text-text-primary hover:border-accent"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </a>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((st) => (
             <Link
@@ -418,6 +480,7 @@ export function AdminWorkspace({
   if (section === "settings") {
     return (
       <SettingsSection
+        key={String(data.settings.membership_open)}
         session={session}
         data={data}
         busy={busy}
@@ -711,6 +774,44 @@ export function AdminWorkspace({
         </div>
       )}
 
+      {section === "applications" && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-strong bg-surface p-4 sm:px-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
+                BECOME A MEMBER (/JOIN)
+              </span>
+              <Badge variant={data.settings.membership_open ? "success" : "warning"} mono>
+                {data.settings.membership_open ? "accepting applications" : "stopped"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-xs text-text-secondary">
+              {data.settings.membership_open
+                ? "Signed-in @vishnu.edu.in students can currently submit or update membership applications."
+                : "New applications are stopped. Existing applicants can still view their review status."}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant={data.settings.membership_open ? "danger" : "primary"}
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              void runMutation({
+                resource: "settings",
+                action: "update",
+                payload: { membership_open: !data.settings.membership_open },
+                successMessage: data.settings.membership_open
+                  ? "Become a Member intake stopped."
+                  : "Become a Member intake turned ON.",
+              })
+            }
+          >
+            {data.settings.membership_open ? "Stop Intake" : "Turn On Intake"}
+          </Button>
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
@@ -997,16 +1098,82 @@ export function AdminWorkspace({
                   </>
                 )}
 
+                {section === "events" && (
+                  <>
+                    <select
+                      aria-label={`Event registration status for ${row.primary}`}
+                      value={String(row.raw.registration_status || "open")}
+                      disabled={busy}
+                      onChange={(e) =>
+                        runMutation({
+                          resource: "events",
+                          action: "update",
+                          id: row.id,
+                          payload: { registration_status: e.target.value },
+                          successMessage: `Registration set to ${e.target.value}.`,
+                        })
+                      }
+                      className="rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
+                    >
+                      <option value="open">open</option>
+                      <option value="closing_soon">closing soon</option>
+                      <option value="full">full</option>
+                      <option value="closed">closed</option>
+                    </select>
+                    {Boolean(row.raw.slug) && Boolean(row.raw.is_published) && (
+                      <Link
+                        href={`/events/${String(row.raw.slug)}`}
+                        target="_blank"
+                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 font-mono text-[11px] font-semibold text-text-primary hover:border-accent"
+                      >
+                        <span>Live</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </Link>
+                    )}
+                  </>
+                )}
+
                 {canCreate && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => openEditEditor(resourceName, row.raw)}
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Edit</span>
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() =>
+                        runMutation({
+                          resource: resourceName,
+                          action: "update",
+                          id: row.id,
+                          payload: { is_published: !Boolean(row.raw.is_published) },
+                          successMessage: `${row.primary} is now ${
+                            Boolean(row.raw.is_published) ? "hidden" : "published"
+                          }.`,
+                        })
+                      }
+                    >
+                      {Boolean(row.raw.is_published) ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Hide</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Publish</span>
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => openEditEditor(resourceName, row.raw)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Edit</span>
+                    </Button>
+                  </>
                 )}
 
                 <Button
@@ -1249,7 +1416,10 @@ function EditorModal({
     >
       <form
         onSubmit={onSubmit}
-        className="my-auto flex max-h-[90vh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface p-6"
+        className={cn(
+          "my-auto flex max-h-[92vh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface p-6",
+          resource === "events" ? "max-w-3xl" : "max-w-xl"
+        )}
       >
         <div className="flex items-center justify-between border-b border-border pb-3">
           <h3 className="font-display text-lg font-bold capitalize text-text-primary">
@@ -1295,145 +1465,189 @@ function EditorModal({
 
         {resource === "events" && (
           <>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Summary
-              <input
-                required
-                value={val("summary")}
-                onChange={(e) => onChange("summary", e.target.value)}
-                className={inputBaseClass}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Description
-              <textarea
-                required
-                rows={3}
-                value={val("description")}
-                onChange={(e) => onChange("description", e.target.value)}
-                className={inputBaseClass}
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
+                Step 1 · Core Description &amp; Status
+              </span>
               <label className="flex flex-col gap-1 text-xs font-semibold">
-                Category
-                <select
-                  value={val("category")}
-                  onChange={(e) => onChange("category", e.target.value)}
+                Summary
+                <input
+                  required
+                  value={val("summary")}
+                  onChange={(e) => onChange("summary", e.target.value)}
+                  placeholder="Short 1-line hook shown on event cards"
                   className={inputBaseClass}
-                >
-                  <option value="Hackathon">Hackathon</option>
-                  <option value="Workshop">Workshop</option>
-                  <option value="Open Lab">Open Lab</option>
-                  <option value="Talk">Talk</option>
-                  <option value="Build Sprint">Build Sprint</option>
-                </select>
+                />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold">
-                Lifecycle
-                <select
-                  value={val("status")}
-                  onChange={(e) => onChange("status", e.target.value)}
+                Description
+                <textarea
+                  required
+                  rows={3}
+                  value={val("description")}
+                  onChange={(e) => onChange("description", e.target.value)}
+                  placeholder="What students will build, learn, or ship in this session..."
                   className={inputBaseClass}
-                >
-                  <option value="upcoming">upcoming</option>
-                  <option value="ongoing">ongoing</option>
-                  <option value="past">past</option>
-                </select>
+                />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Registration
-                <select
-                  value={val("registration_status")}
-                  onChange={(e) => onChange("registration_status", e.target.value)}
-                  className={inputBaseClass}
-                >
-                  <option value="open">open</option>
-                  <option value="closing_soon">closing_soon</option>
-                  <option value="full">full</option>
-                  <option value="closed">closed</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Category
+                  <select
+                    value={val("category")}
+                    onChange={(e) => onChange("category", e.target.value)}
+                    className={inputBaseClass}
+                  >
+                    <option value="Hackathon">Hackathon</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="Open Lab">Open Lab</option>
+                    <option value="Talk">Talk</option>
+                    <option value="Build Sprint">Build Sprint</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Lifecycle
+                  <select
+                    value={val("status")}
+                    onChange={(e) => onChange("status", e.target.value)}
+                    className={inputBaseClass}
+                  >
+                    <option value="upcoming">upcoming</option>
+                    <option value="ongoing">ongoing</option>
+                    <option value="past">past</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Registration
+                  <select
+                    value={val("registration_status")}
+                    onChange={(e) => onChange("registration_status", e.target.value)}
+                    className={inputBaseClass}
+                  >
+                    <option value="open">open</option>
+                    <option value="closing_soon">closing_soon</option>
+                    <option value="full">full</option>
+                    <option value="closed">closed</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
+                Step 2 · Venue, Seats &amp; Cover Image
+              </span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Date Label
+                  <input
+                    required
+                    value={val("event_date_label")}
+                    onChange={(e) => onChange("event_date_label", e.target.value)}
+                    className={inputBaseClass}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Venue
+                  <input
+                    required
+                    value={val("venue")}
+                    onChange={(e) => onChange("venue", e.target.value)}
+                    className={inputBaseClass}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Capacity
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={val("capacity")}
+                    onChange={(e) => onChange("capacity", Number(e.target.value))}
+                    className={inputBaseClass}
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Eligibility
+                  <input
+                    required
+                    value={val("eligibility")}
+                    onChange={(e) => onChange("eligibility", e.target.value)}
+                    className={inputBaseClass}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold">
+                  Cover Image URL
+                  <input
+                    required
+                    value={val("cover_image")}
+                    onChange={(e) => onChange("cover_image", e.target.value)}
+                    placeholder="/images/event-hackathon.webp"
+                    className={inputBaseClass}
+                  />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] uppercase text-text-muted">
+                  Quick Presets:
+                </span>
+                {[
+                  { label: "Hackathon", path: "/images/event-hackathon.webp" },
+                  { label: "Campus Studio", path: "/images/campus-studio.webp" },
+                  { label: "Rover Build", path: "/images/project-rover.webp" },
+                  { label: "Hardware Bench", path: "/images/macro-hardware.webp" },
+                ].map((preset) => (
+                  <button
+                    key={preset.path}
+                    type="button"
+                    onClick={() => onChange("cover_image", preset.path)}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors cursor-pointer",
+                      val("cover_image") === preset.path
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-border bg-surface text-text-secondary hover:border-accent"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={boolVal("featured")}
+                  onChange={(e) => onChange("featured", e.target.checked)}
+                  className="h-4 w-4 rounded border-border accent-accent"
+                />
+                <span>Featured event on Home page</span>
               </label>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Date Label
-                <input
-                  required
-                  value={val("event_date_label")}
-                  onChange={(e) => onChange("event_date_label", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Venue
-                <input
-                  required
-                  value={val("venue")}
-                  onChange={(e) => onChange("venue", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Capacity
-                <input
-                  type="number"
-                  min={1}
-                  required
-                  value={val("capacity")}
-                  onChange={(e) => onChange("capacity", Number(e.target.value))}
-                  className={inputBaseClass}
-                />
-              </label>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Eligibility
-                <input
-                  required
-                  value={val("eligibility")}
-                  onChange={(e) => onChange("eligibility", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Cover Image URL
-                <input
-                  required
-                  value={val("cover_image")}
-                  onChange={(e) => onChange("cover_image", e.target.value)}
-                  placeholder="/images/event-hackathon.webp"
-                  className={inputBaseClass}
-                />
-              </label>
-            </div>
-            <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
-              <input
-                type="checkbox"
-                checked={boolVal("featured")}
-                onChange={(e) => onChange("featured", e.target.checked)}
-                className="h-4 w-4 rounded border-border accent-accent"
+
+            <div className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-2">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
+                Step 3 · Registration Form Builder, Prerequisites &amp; Schedule
+              </span>
+              <AdminEventFieldsEditor
+                schedule={
+                  Array.isArray(draft.schedule)
+                    ? (draft.schedule as Array<{ time: string; title: string; detail: string }>)
+                    : []
+                }
+                requirements={
+                  Array.isArray(draft.requirements) ? (draft.requirements as string[]) : []
+                }
+                customFields={
+                  Array.isArray(draft.custom_fields)
+                    ? (draft.custom_fields as EventCustomField[])
+                    : []
+                }
+                onChangeSchedule={(next) => onChange("schedule", next)}
+                onChangeRequirements={(next) => onChange("requirements", next)}
+                onChangeCustomFields={(next) => onChange("custom_fields", next)}
               />
-              <span>Featured event on Home page</span>
-            </label>
-            <AdminEventFieldsEditor
-              schedule={
-                Array.isArray(draft.schedule)
-                  ? (draft.schedule as Array<{ time: string; title: string; detail: string }>)
-                  : []
-              }
-              requirements={
-                Array.isArray(draft.requirements) ? (draft.requirements as string[]) : []
-              }
-              customFields={
-                Array.isArray(draft.custom_fields)
-                  ? (draft.custom_fields as EventCustomField[])
-                  : []
-              }
-              onChangeSchedule={(next) => onChange("schedule", next)}
-              onChangeRequirements={(next) => onChange("requirements", next)}
-              onChangeCustomFields={(next) => onChange("custom_fields", next)}
-            />
+            </div>
           </>
         )}
 
@@ -1809,7 +2023,7 @@ function SettingsSection({
             }
             className="h-4 w-4 rounded border-border accent-accent"
           />
-          <span>Accepting public membership applications (/join)</span>
+          <span>Become a Member (/join) ON — Accepting public membership applications</span>
         </label>
         <Button type="submit" variant="primary" size="sm" disabled={busy} className="w-fit">
           {busy ? "Saving..." : "Save Studio Settings"}

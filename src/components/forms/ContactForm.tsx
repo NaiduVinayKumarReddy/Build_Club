@@ -108,7 +108,7 @@ export function ContactForm() {
             </div>
             <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-titanium">
+          <p className="mt-2 text-text-primary">
             Message delivered to BUILD CLUB student organizers.
           </p>
         </motion.div>

@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  Calendar,
   CheckCircle2,
   ExternalLink,
   FileText,
@@ -13,6 +14,7 @@ import {
   Trash2,
   Upload,
   User,
+  UserPlus,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Badge } from "@/components/ui/Badge";
@@ -25,6 +27,7 @@ interface ProfileRegistrationSummary {
   id: string;
   event_id: string;
   event_title: string;
+  event_slug: string | null;
   status: string;
   created_at: string;
 }
@@ -33,6 +36,7 @@ interface ProfileApplicationSummary {
   id: string;
   primary_track: string;
   status: string;
+  reviewer_notes?: string | null;
   created_at: string;
 }
 
@@ -47,10 +51,12 @@ export function ProfileClient({
   initialProfile,
   registrations,
   application,
+  membershipOpen = true,
 }: {
   initialProfile: MemberSessionUser;
   registrations: ProfileRegistrationSummary[];
   application: ProfileApplicationSummary | null;
+  membershipOpen?: boolean;
 }) {
   const { refresh } = useAuth();
   const [profile, setProfile] = useState<MemberSessionUser>(initialProfile);
@@ -460,85 +466,148 @@ export function ProfileClient({
 
           {/* User's Club Activity */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h3 className="font-display text-lg font-bold text-text-primary">
-                Event Registrations
-              </h3>
-              {registrations.length === 0 ? (
-                <p className="mt-2 text-sm text-text-secondary">
-                  No event registrations yet.{" "}
-                  <Link href="/events" className="text-accent-text underline">
-                    Browse Events
-                  </Link>
-                </p>
-              ) : (
-                <div className="mt-3 flex flex-col gap-2.5">
-                  {registrations.map((reg) => (
-                    <div
-                      key={reg.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5"
+            <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <div>
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
+                    <h3 className="font-display text-lg font-bold text-text-primary">
+                      Event Registrations
+                    </h3>
+                  </div>
+                  <Badge variant={registrations.length > 0 ? "secondary" : "neutral"} mono>
+                    {registrations.length} {registrations.length === 1 ? "event" : "events"}
+                  </Badge>
+                </div>
+
+                {registrations.length === 0 ? (
+                  <div className="mt-4 rounded-xl border border-dashed border-border-strong bg-surface-secondary p-4">
+                    <p className="text-sm text-text-secondary">
+                      You have not registered for any upcoming workshops or events yet.
+                    </p>
+                    <Link
+                      href="/events"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3.5 py-2 font-mono text-xs font-semibold text-accent-text transition-colors hover:border-accent"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-text-primary">
-                          {reg.event_title}
-                        </p>
-                        <p className="font-mono text-[10px] text-text-muted">
-                          {formatDateShort(reg.created_at)}
-                        </p>
+                      <span>Browse Events</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="mt-4 flex flex-col gap-2.5">
+                    {registrations.map((reg) => (
+                      <div
+                        key={reg.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          {reg.event_slug ? (
+                            <Link
+                              href={`/events/${reg.event_slug}`}
+                              className="block truncate text-sm font-semibold text-text-primary hover:text-accent-text hover:underline"
+                            >
+                              {reg.event_title}
+                            </Link>
+                          ) : (
+                            <p className="truncate text-sm font-semibold text-text-primary">
+                              {reg.event_title}
+                            </p>
+                          )}
+                          <p className="font-mono text-[10px] text-text-muted">
+                            Updated {formatDateShort(reg.created_at)}
+                          </p>
+                        </div>
+                        <Badge
+                          variant={
+                            reg.status === "confirmed"
+                              ? "success"
+                              : reg.status === "cancelled"
+                              ? "error"
+                              : "warning"
+                          }
+                          mono
+                        >
+                          {reg.status === "pending" ? "pending review" : reg.status}
+                        </Badge>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <div>
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                  <div className="flex items-center gap-2">
+                    <UserPlus className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
+                    <h3 className="font-display text-lg font-bold text-text-primary">
+                      Membership Application
+                    </h3>
+                  </div>
+                  <Badge variant={membershipOpen ? "success" : "warning"} mono>
+                    {membershipOpen ? "intake open" : "intake stopped"}
+                  </Badge>
+                </div>
+
+                {!application ? (
+                  <div className="mt-4 rounded-xl border border-dashed border-border-strong bg-surface-secondary p-4">
+                    {membershipOpen ? (
+                      <>
+                        <p className="text-sm text-text-secondary">
+                          You haven&apos;t applied to become a BUILD CLUB member yet.
+                        </p>
+                        <Link
+                          href="/join"
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 font-mono text-xs font-bold text-on-accent transition-colors hover:bg-accent-hover"
+                        >
+                          <span>Apply to Join</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </>
+                    ) : (
+                      <p className="text-sm text-text-secondary">
+                        Membership intake is currently stopped by coordinators. Check back soon or explore open events.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-border bg-surface-secondary p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-text-primary">
+                        {application.primary_track}
+                      </span>
                       <Badge
                         variant={
-                          reg.status === "confirmed"
+                          application.status === "accepted"
                             ? "success"
-                            : reg.status === "cancelled"
+                            : application.status === "declined"
                             ? "error"
                             : "warning"
                         }
                         mono
                       >
-                        {reg.status === "pending" ? "pending review" : reg.status}
+                        {application.status === "pending" ? "pending review" : application.status}
                       </Badge>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h3 className="font-display text-lg font-bold text-text-primary">
-                Membership Application
-              </h3>
-              {!application ? (
-                <p className="mt-2 text-sm text-text-secondary">
-                  You haven&apos;t applied to join yet.{" "}
-                  <Link href="/join" className="text-accent-text underline">
-                    Apply Now
-                  </Link>
-                </p>
-              ) : (
-                <div className="mt-3 rounded-xl border border-border bg-surface-secondary p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-text-primary">
-                      {application.primary_track}
-                    </span>
-                    <Badge
-                      variant={
-                        application.status === "accepted"
-                          ? "success"
-                          : application.status === "declined"
-                          ? "error"
-                          : "warning"
-                      }
-                      mono
+                    <p className="mt-1 font-mono text-[11px] text-text-muted">
+                      Updated {formatDateShort(application.created_at)} · ID {application.id}
+                    </p>
+                    {application.reviewer_notes && (
+                      <p className="mt-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
+                        Note: {application.reviewer_notes}
+                      </p>
+                    )}
+                    <Link
+                      href="/join"
+                      className="mt-3 inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-accent-text hover:underline"
                     >
-                      {application.status === "pending" ? "pending review" : application.status}
-                    </Badge>
+                      <span>{membershipOpen ? "View / Update Application" : "View Status"}</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </Link>
                   </div>
-                  <p className="mt-1 font-mono text-[11px] text-text-muted">
-                    Submitted {formatDateShort(application.created_at)} · ID {application.id}
-                  </p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>

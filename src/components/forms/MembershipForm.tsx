@@ -117,23 +117,23 @@ export function MembershipForm({
     }
   }
 
-  if (!membershipOpen) {
+  if (!membershipOpen && !savedApp) {
     return (
       <div className="glass-metal rounded-2xl p-5 sm:p-6">
         <span className="font-mono text-xs uppercase text-status-warning">
-          APPLICATIONS PAUSED
+          APPLICATIONS STOPPED
         </span>
         <h3 className="mt-1 font-display text-xl font-bold text-text-primary">
           Applications are closed right now.
         </h3>
         <p className="mt-2 text-sm text-text-secondary">
-          You can still attend open workshops on the Events page or reach out via Contact.
+          Become a Member intake is currently paused by BUILD CLUB coordinators. You can still attend open events or reach out via Contact.
         </p>
       </div>
     );
   }
 
-  if (loading) {
+  if (loading && !savedApp) {
     return (
       <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-secondary p-5 text-sm text-text-secondary">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -142,7 +142,7 @@ export function MembershipForm({
     );
   }
 
-  if (!user) {
+  if (!user && !savedApp) {
     return (
       <LoginRequiredGate
         title="Sign in to submit your BUILD CLUB application"
@@ -183,7 +183,11 @@ export function MembershipForm({
                 : "Application submitted! Student coordinators review submissions weekly."
               : `Logged for ${savedApp.primary_track} under Roll Number ${savedApp.roll_number} (${formatDateShort(
                   savedApp.updated_at || savedApp.created_at
-                )}). Submitting again replaces your current application cleanly with no duplicates.`}
+                )}). ${
+                  membershipOpen
+                    ? "Submitting again replaces your current application cleanly with no duplicates."
+                    : ""
+                }`}
           </p>
           {savedApp.reviewer_notes && (
             <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
@@ -194,7 +198,25 @@ export function MembershipForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+      {!membershipOpen ? (
+        <div className="glass-metal rounded-2xl p-5 sm:p-6">
+          <span className="font-mono text-xs uppercase text-status-warning">
+            APPLICATIONS STOPPED
+          </span>
+          <h3 className="mt-1 font-display text-xl font-bold text-text-primary">
+            Applications are closed right now.
+          </h3>
+          <p className="mt-2 text-sm text-text-secondary">
+            You can still attend open workshops on the Events page or reach out via Contact.
+          </p>
+        </div>
+      ) : !user ? (
+        <LoginRequiredGate
+          title="Sign in to submit your BUILD CLUB application"
+          description="Membership applications require an active @vishnu.edu.in Google sign-in. Your roll number is fetched automatically from your email."
+        />
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         {errorMsg && (
           <div
             role="alert"
@@ -323,7 +345,8 @@ export function MembershipForm({
             <span>{savedApp ? "Update / Replace Application" : "Submit Application"}</span>
           )}
         </Button>
-      </form>
+        </form>
+      )}
     </div>
   );
 }

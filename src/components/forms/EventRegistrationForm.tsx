@@ -161,6 +161,13 @@ export function EventRegistrationForm({
           <h3 className="mt-1 font-display text-lg font-bold text-text-primary">
             Workbench slots for {eventTitle} are closed.
           </h3>
+          <p className="mt-2 text-xs text-text-secondary">
+            Already registered?{" "}
+            <a href="/api/auth/google" className="text-accent-text underline">
+              Sign in with your @vishnu.edu.in Google account
+            </a>{" "}
+            to check your status.
+          </p>
         </div>
       );
     }

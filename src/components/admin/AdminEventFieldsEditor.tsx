@@ -34,32 +34,74 @@ export function AdminEventFieldsEditor({
               Custom Registration Form Fields ({customFields.length})
             </span>
             <p className="text-[11px] text-text-secondary">
-              Standard fields (Name, Email, Roll, Branch, Year, Team, Phone, Notes) are always
-              shown. Add extra custom questions below.
+              Standard fields (Name, Email, Roll Number auto-fetched, Team, Phone, Notes) are always
+              included. Add extra event questions below.
             </p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              const idx = customFields.length + 1;
-              onChangeCustomFields([
-                ...customFields,
-                {
-                  id: `field_${idx}_${Date.now().toString().slice(-4)}`,
-                  label: "",
-                  type: "text",
-                  required: false,
-                  placeholder: "",
-                  options: [],
-                },
-              ]);
-            }}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Field</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onChangeCustomFields([
+                  ...customFields,
+                  {
+                    id: `portfolio_${Date.now().toString().slice(-4)}`,
+                    label: "GitHub / Portfolio Link",
+                    type: "url",
+                    required: false,
+                    placeholder: "https://github.com/username",
+                    options: [],
+                  },
+                ])
+              }
+            >
+              + Portfolio URL
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onChangeCustomFields([
+                  ...customFields,
+                  {
+                    id: `team_track_${Date.now().toString().slice(-4)}`,
+                    label: "Preferred Track",
+                    type: "select",
+                    required: true,
+                    placeholder: "",
+                    options: ["Hardware & Robotics", "IoT & Embedded", "Software & AI"],
+                  },
+                ])
+              }
+            >
+              + Track Select
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                const idx = customFields.length + 1;
+                onChangeCustomFields([
+                  ...customFields,
+                  {
+                    id: `field_${idx}_${Date.now().toString().slice(-4)}`,
+                    label: "",
+                    type: "text",
+                    required: false,
+                    placeholder: "",
+                    options: [],
+                  },
+                ]);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Field</span>
+            </Button>
+          </div>
         </div>
 
         {customFields.map((field, idx) => (

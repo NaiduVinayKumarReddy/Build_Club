@@ -162,6 +162,44 @@ export function AdminComponentsManager({
 
   return (
     <div className="flex flex-col gap-8">
+      {/* 0. Quick Intake Switch: Become a Member (/join) */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-strong bg-surface p-5">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
+              BECOME A MEMBER (/JOIN)
+            </span>
+            <Badge variant={data.settings.membership_open ? "success" : "warning"} mono>
+              {data.settings.membership_open ? "intake open" : "stopped"}
+            </Badge>
+          </div>
+          <h2 className="mt-1 font-display text-lg font-bold text-text-primary">
+            Student Membership Applications
+          </h2>
+          <p className="text-xs text-text-secondary">
+            Turn student membership intake ON or STOP it at any time without affecting existing applications.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant={data.settings.membership_open ? "danger" : "primary"}
+          size="sm"
+          disabled={busy}
+          onClick={() =>
+            void onMutate({
+              resource: "settings",
+              action: "update",
+              payload: { membership_open: !data.settings.membership_open },
+              successMessage: data.settings.membership_open
+                ? "Become a Member intake stopped."
+                : "Become a Member intake is now open.",
+            })
+          }
+        >
+          {data.settings.membership_open ? "Stop Applications" : "Turn On Applications"}
+        </Button>
+      </section>
+
       {/* 1. Built-in Website Sections Show/Hide */}
       <section className="rounded-2xl border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">

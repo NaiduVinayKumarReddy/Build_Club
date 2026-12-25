@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMemberSession } from "@/lib/auth/member-jwt";
-import { createMembershipApplication } from "@/lib/data/repository";
+import { createMembershipApplication, getClubSettings } from "@/lib/data/repository";
 import { checkRateLimit } from "@/lib/utilities/rate-limit";
 import { membershipApplicationSchema } from "@/lib/validations/schemas";
 
@@ -26,6 +26,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: `Rate limit reached. Please retry in ${limit.retryAfterSeconds}s.` },
       { status: 429 }
+    );
+  }
+
+  const settings = await getClubSettings();
+  if (!settings.membership_open) {
+    return NextResponse.json(
+      {
+        error: "Membership applications are currently stopped.",
+        code: "CLOSED",
+      },
+      { status: 403 }
     );
   }
 

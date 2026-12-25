@@ -485,6 +485,19 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     const joinClosedHtml = await (await fetch(`${TEST_BASE}/join`)).text();
     expect(joinClosedHtml).toContain("Applications are closed right now.");
 
+    const stoppedSubmitRes = await fetch(`${TEST_BASE}/api/memberships`, {
+      method: "POST",
+      headers: { Cookie: studentCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: "Normal Student",
+        email: studentEmail,
+        primary_track: "Hardware & Robotics",
+        skills_or_tools: "KiCad",
+        why_join: "Trying to apply while membership intake is stopped.",
+      }),
+    });
+    expect(stoppedSubmitRes.status).toBe(403);
+
     const toggleOpen = await fetch(`${TEST_BASE}/api/admin/resource`, {
       method: "POST",
       headers: adminHeaders,

@@ -54,7 +54,6 @@ export function SiteHeader() {
   const allDrawerNav = [...visiblePrimaryNav, ...visibleUtilityNav];
 
   const headerRef = useRef<HTMLElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
   const logoDockRef = useRef<HTMLDivElement>(null);
   const logoSvgRef = useRef<SVGSVGElement>(null);
   const logoSparkRef = useRef<HTMLSpanElement>(null);
@@ -107,81 +106,39 @@ export function SiteHeader() {
     };
   }, [dockedTick, reduceEffects]);
 
-  // Zero-re-render scroll behavior: transparent scrim -> solid dark + shrink + hide/reveal + 2px progress
+  // Zero-re-render scroll styling: always stays pinned at top cleanly without jumping/slicing
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
 
     let rafId = 0;
-    let lastScrollY = Math.max(0, window.scrollY);
-    let isHidden = false;
-    let isScrolled = lastScrollY > 12;
 
     const applyHeaderVisuals = () => {
       rafId = 0;
       const y = Math.max(0, window.scrollY);
-      const doc = document.documentElement;
-      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, y / maxScroll));
-
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
-      }
-
-      const nextScrolled = y > 12;
-      if (nextScrolled !== isScrolled) {
-        isScrolled = nextScrolled;
-      }
-
-      if (isScrolled) {
+      if (y > 12) {
         header.dataset.scrolled = "true";
       } else {
         delete header.dataset.scrolled;
       }
-
-      const focusInside = header.querySelector(":focus-visible") !== null;
-      const delta = y - lastScrollY;
-
-      if (drawerOpen || y <= 24 || focusInside) {
-        if (isHidden) {
-          isHidden = false;
-          header.style.transform = "translate3d(0, 0, 0)";
-        }
-      } else if (y > 96 && delta > 6 && !isHidden) {
-        isHidden = true;
-        header.style.transform = "translate3d(0, -100%, 0)";
-      } else if (delta < -2 && isHidden) {
-        isHidden = false;
-        header.style.transform = "translate3d(0, 0, 0)";
-      }
-
-      lastScrollY = y;
+      header.style.transform = "translate3d(0, 0, 0)";
     };
 
     const onScroll = () => {
       if (!rafId) rafId = requestAnimationFrame(applyHeaderVisuals);
     };
 
-    const onFocusIn = () => {
-      if (isHidden) {
-        isHidden = false;
-        header.style.transform = "translate3d(0, 0, 0)";
-      }
-    };
-
     applyHeaderVisuals();
     header.style.transform = "translate3d(0, 0, 0)";
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
-    header.addEventListener("focusin", onFocusIn);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      header.removeEventListener("focusin", onFocusIn);
     };
-  }, [drawerOpen, pathname]);
+  }, []);
 
   // Mobile drawer: Esc, focus trap, scroll + Lenis lock, focus restoration
   useEffect(() => {
@@ -359,18 +316,17 @@ export function SiteHeader() {
         Skip to content
       </a>
 
-      {/* Reserved height prevents any layout shift when header shrinks 72px -> 60px */}
+      {/* Reserved height matches header cleanly with zero jump */}
       <div className="relative z-50 h-16 shrink-0 lg:h-[72px]">
         <header
           ref={headerRef}
           className={cn(
-            "fixed top-0 right-0 left-0 z-50 h-16 border-b border-transparent transition-[height,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:h-[72px]",
-            "bg-[linear-gradient(180deg,rgba(244,241,234,0.92)_0%,rgba(244,241,234,0.58)_72%,rgba(244,241,234,0)_100%)]",
-            "dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.88)_0%,rgba(11,15,14,0.46)_72%,rgba(11,15,14,0)_100%)]",
-            "data-[scrolled=true]:h-14 data-[scrolled=true]:border-[#DDD7CA] data-[scrolled=true]:bg-none data-[scrolled=true]:bg-[#F4F1EA] data-[scrolled=true]:shadow-[0_12px_30px_-14px_rgba(80,40,10,0.14)] lg:data-[scrolled=true]:h-[60px]",
-            "dark:data-[scrolled=true]:border-[rgba(224,101,47,0.28)] dark:data-[scrolled=true]:bg-none dark:data-[scrolled=true]:bg-[#0B0F0E] dark:data-[scrolled=true]:shadow-none"
+            "fixed top-0 right-0 left-0 z-50 h-16 border-b border-transparent transition-colors duration-200 lg:h-[72px]",
+            "bg-[linear-gradient(180deg,rgba(244,241,234,0.94)_0%,rgba(244,241,234,0.68)_75%,rgba(244,241,234,0)_100%)]",
+            "dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.92)_0%,rgba(11,15,14,0.56)_75%,rgba(11,15,14,0)_100%)]",
+            "data-[scrolled=true]:border-[#DDD7CA] data-[scrolled=true]:bg-none data-[scrolled=true]:bg-[#F4F1EA]/95 data-[scrolled=true]:backdrop-blur-md data-[scrolled=true]:shadow-[0_12px_30px_-14px_rgba(80,40,10,0.14)]",
+            "dark:data-[scrolled=true]:border-border dark:data-[scrolled=true]:bg-none dark:data-[scrolled=true]:bg-[#0B0F0E]/95 dark:data-[scrolled=true]:shadow-none"
           )}
-          style={{ willChange: "transform" }}
         >
           <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-[clamp(16px,4vw,48px)]">
             {/* Animated Logo Mark + Condensed Wordmark */}
@@ -477,7 +433,7 @@ export function SiteHeader() {
                   <Link
                     href="/profile"
                     title={`${user.name} (${user.email}) — Open Profile`}
-                    className="inline-flex max-w-[180px] items-center gap-2 rounded border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-xs font-semibold text-text-primary transition-colors hover:border-accent"
+                    className="inline-flex max-w-[140px] items-center gap-2 rounded border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-xs font-semibold text-text-primary transition-colors hover:border-accent xl:max-w-[175px]"
                   >
                     {user.picture ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -566,18 +522,6 @@ export function SiteHeader() {
                 </span>
               </button>
             </div>
-          </div>
-
-          {/* 2px Copper Scroll Progress Line along Header Bottom Edge */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-[rgba(18,21,19,0.08)] dark:bg-[rgba(244,241,234,0.06)]"
-          >
-            <div
-              ref={progressBarRef}
-              className="h-full w-full origin-left bg-gradient-to-r from-[#E0652F] via-[#FF8A4C] to-[#526C00] dark:to-[#C6F24E]"
-              style={{ transform: "scaleX(0)" }}
-            />
           </div>
         </header>
 

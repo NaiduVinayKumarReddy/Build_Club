@@ -107,7 +107,7 @@ export default async function HomePage() {
   const [events, projects, team, gallery, announcements] = await Promise.all([
     sections.events ? getPublishedEvents() : Promise.resolve([]),
     sections.projects ? getPublishedProjects() : Promise.resolve([]),
-    sections.team ? getPublishedTeam() : Promise.resolve([]),
+    sections.team || sections.mentors ? getPublishedTeam() : Promise.resolve([]),
     sections.gallery ? getPublishedGallery() : Promise.resolve([]),
     sections.announcements ? getPublishedAnnouncements() : Promise.resolve([]),
   ]);
@@ -117,13 +117,15 @@ export default async function HomePage() {
   const secondaryProjects = projects
     .filter((p) => p.id !== flagshipProject?.id)
     .slice(0, 2);
-  const previewTeam = team.slice(0, 4);
+  const facultyMembers = team.filter((m) => m.group_type === "faculty");
+  const studentMembers = team.filter((m) => m.group_type !== "faculty");
+  const previewTeam = studentMembers.slice(0, 4);
   const previewGallery = gallery.slice(0, 3);
   const latestNotice = announcements[0] ?? null;
   const showMobileStats = sections.team || sections.activities;
   const hasCommunityRightColumn =
-    sections.mentors ||
-    sections.team ||
+    (sections.mentors && facultyMembers.length > 0) ||
+    (sections.team && previewTeam.length > 0) ||
     (sections.gallery && previewGallery.length > 0) ||
     (sections.announcements && Boolean(latestNotice));
   const hasPendingSections =
@@ -712,15 +714,16 @@ export default async function HomePage() {
 
               {hasCommunityRightColumn && (
                 <div className="flex flex-col gap-6 lg:col-span-7">
-                  {(sections.mentors || sections.team) && (
+                  {((sections.mentors && facultyMembers.length > 0) ||
+                    (sections.team && previewTeam.length > 0)) && (
                     <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
-                      {sections.mentors && (
+                      {sections.mentors && facultyMembers.length > 0 && (
                         <div data-home-card className="flex">
-                          <FacultyCoordinators variant="compact" />
+                          <FacultyCoordinators variant="compact" faculty={facultyMembers} />
                         </div>
                       )}
 
-                      {sections.team && (
+                      {sections.team && previewTeam.length > 0 && (
                         <div
                           data-home-card
                           className="glass-metal hud-corners flex flex-col gap-4 rounded-lg p-5"
@@ -750,10 +753,10 @@ export default async function HomePage() {
                               >
                                 <div className="min-w-0">
                                   <p className="truncate text-sm font-semibold text-soft-white">
-                                    {m.role}
+                                    {m.name}
                                   </p>
                                   <p className="truncate font-mono text-xs text-titanium">
-                                    {m.working_group}
+                                    {m.role} · {m.working_group}
                                   </p>
                                 </div>
                                 <Badge variant="neutral">{m.branch || "Member"}</Badge>

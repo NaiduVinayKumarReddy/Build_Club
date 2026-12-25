@@ -17,13 +17,14 @@ import { Badge } from "@/components/ui/Badge";
 import type { TeamMember } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 
-type FilterGroup = "all" | "faculty" | "leadership" | "executive";
+type FilterGroup = "all" | "faculty" | "leadership" | "executive" | "working_group";
 
 const HIERARCHY_TABS: Array<{ id: FilterGroup; label: string }> = [
   { id: "all", label: "ALL MEMBERS" },
-  { id: "faculty", label: "FACULTY ADVISOR" },
+  { id: "faculty", label: "FACULTY ADVISORS" },
   { id: "leadership", label: "CLUB LEADS" },
   { id: "executive", label: "DOMAIN LEADS" },
+  { id: "working_group", label: "CORE & OPS" },
 ];
 
 const GROUP_SECTIONS: Array<{
@@ -31,10 +32,10 @@ const GROUP_SECTIONS: Array<{
   eyebrow: string;
   title: string;
 }> = [
-  { type: "faculty", eyebrow: "FACULTY ADVISOR", title: "Faculty Coordinator" },
+  { type: "faculty", eyebrow: "FACULTY ADVISORS", title: "Faculty Coordinators" },
   { type: "leadership", eyebrow: "CLUB LEADS", title: "Club Leads" },
   { type: "executive", eyebrow: "TECHNICAL & DESIGN LEADS", title: "Domain Leads" },
-  { type: "working_group", eyebrow: "OPERATIONS & MENTORS", title: "Operations & Mentors" },
+  { type: "working_group", eyebrow: "OPERATIONS & MEMBERS", title: "Core & Operations" },
 ];
 
 const emptySubscribe = () => () => {};
@@ -101,13 +102,16 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
 
   const visibleMembers = useMemo(() => {
     if (groupFilter === "all") return members;
-    if (groupFilter === "executive") {
-      return members.filter(
-        (m) => m.group_type === "executive" || m.group_type === "working_group"
-      );
-    }
     return members.filter((m) => m.group_type === groupFilter);
   }, [members, groupFilter]);
+
+  const availableTabs = useMemo(
+    () =>
+      HIERARCHY_TABS.filter(
+        (t) => t.id === "all" || members.some((m) => m.group_type === t.id)
+      ),
+    [members]
+  );
 
   const safeIndex = Math.min(activeIndex, Math.max(0, visibleMembers.length - 1));
   const focused = visibleMembers[safeIndex] ?? members[0];
@@ -153,11 +157,11 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
   if (!focused) return null;
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8">
       {/* Hierarchy Filter Chips */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Team hierarchy filter">
-          {HIERARCHY_TABS.map((tab) => {
+          {availableTabs.map((tab) => {
             const active = groupFilter === tab.id;
             return (
               <button
@@ -181,6 +185,9 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
             );
           })}
         </div>
+        <span className="font-mono text-xs text-text-muted tabular-nums">
+          {visibleMembers.length} {visibleMembers.length === 1 ? "member" : "members"}
+        </span>
       </div>
 
       {/* DESKTOP & TABLET CSS-3D SPOTLIGHT CAROUSEL */}
@@ -192,8 +199,8 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
             onWheel={onWheelStep}
-            className="glass-metal relative flex flex-col justify-between overflow-hidden rounded-xl pt-6 pb-5"
-            style={{ minHeight: "clamp(620px, 76vh, 760px)" }}
+            className="glass-metal relative flex flex-col justify-between overflow-hidden rounded-xl pt-5 pb-4"
+            style={{ minHeight: "clamp(480px, 60vh, 560px)" }}
           >
             {/* Spotlight Cone Beam */}
             <div
@@ -238,7 +245,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
               style={{ perspective: "1450px" }}
             >
               <div
-                className="relative h-[540px] w-full"
+                className="relative h-[430px] w-full"
                 style={{ transformStyle: "preserve-3d" }}
               >
                 {visibleMembers.map((member, idx) => {
@@ -283,7 +290,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                         pointerEvents: isVisible ? "auto" : "none",
                       }}
                       className={cn(
-                        "glass-metal flex min-h-[470px] w-[330px] flex-col justify-between rounded-xl p-6 xl:min-h-[510px] xl:w-[420px] xl:p-7",
+                        "glass-metal flex min-h-[380px] w-[330px] flex-col justify-between rounded-xl p-5 xl:min-h-[400px] xl:w-[400px] xl:p-6",
                         isFocused
                           ? "border-accent shadow-[0_24px_60px_-14px_rgba(224,101,47,0.42)]"
                           : "cursor-pointer border-border hover:border-accent-secondary"
@@ -353,15 +360,17 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                         )}
                       </div>
 
-                      <div className="relative flex flex-col gap-3 border-t border-border pt-4">
+                      <div className="relative flex flex-col gap-2 border-t border-border pt-3.5">
                         <h2 className="font-display text-2xl font-bold leading-snug text-soft-white [text-wrap:balance]">
                           {displayName}
                         </h2>
-                        <p className="text-sm leading-relaxed text-titanium [text-wrap:pretty]">
-                          {member.bio}
-                        </p>
+                        {member.bio && (
+                          <p className="line-clamp-3 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
+                            {member.bio}
+                          </p>
+                        )}
 
-                        <div className="flex items-center justify-between pt-2">
+                        <div className="flex items-center justify-between pt-1.5">
                           <span className="font-mono text-[11px] text-text-muted">
                             {[member.branch, member.year_label].filter(Boolean).join(" · ")}
                           </span>
@@ -445,7 +454,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
         <div
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
-          className="glass-metal hud-corners mx-auto flex min-h-[450px] w-full flex-col justify-between gap-5 rounded-xl p-6"
+          className="glass-metal hud-corners mx-auto flex min-h-[340px] w-full flex-col justify-between gap-4 rounded-xl p-5"
         >
           <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-accent-secondary">
             <span>{focused.role}</span>
@@ -480,9 +489,12 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
             </div>
           </div>
 
-          <p className="text-center text-sm leading-relaxed text-titanium">{focused.bio}</p>
+          {focused.bio && (
+            <p className="text-center text-sm leading-relaxed text-titanium">{focused.bio}</p>
+          )}
 
-          <div className="flex items-center justify-between border-t border-border pt-4">
+          {visibleMembers.length > 1 && (
+            <div className="flex items-center justify-between border-t border-border pt-4">
             <button
               type="button"
               onClick={() => selectMember(safeIndex - 1)}
@@ -512,12 +524,15 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
               NEXT <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
+          )}
         </div>
       </div>
 
-      {/* CAST POSTER DIRECTORY SECTIONS (distinct spotlight angle per card) */}
+      {/* CAST POSTER DIRECTORY SECTIONS (respects active tab filter on mobile + desktop) */}
       <div className="cv-auto flex flex-col gap-10">
-        {GROUP_SECTIONS.map((group) => {
+        {GROUP_SECTIONS.filter(
+          (g) => groupFilter === "all" || g.type === groupFilter
+        ).map((group) => {
           const groupMembers = members.filter((m) => m.group_type === group.type);
           if (groupMembers.length === 0) return null;
 

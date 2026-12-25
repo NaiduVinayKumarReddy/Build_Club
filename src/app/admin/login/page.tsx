@@ -1,9 +1,10 @@
 import React from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
-import { getAdminSession } from "@/lib/auth/admin-session";
-import { isDemoModeEnabled, isSupabaseConfigured } from "@/lib/supabase/config";
+import { getAdminAuthStatus } from "@/lib/auth/admin-session";
+import { isJwtConfigured } from "@/lib/auth/member-jwt";
+import { isMongoConfigured } from "@/lib/db/mongodb";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +13,15 @@ export const metadata = {
 };
 
 export default async function AdminLoginPage() {
-  const session = await getAdminSession();
-  if (session) {
-    redirect("/admin/dashboard");
+  const configured = isMongoConfigured() && isJwtConfigured();
+  if (configured) {
+    const auth = await getAdminAuthStatus();
+    if (auth.status === "authorized") {
+      redirect("/admin/dashboard");
+    }
+    if (auth.status === "forbidden") {
+      forbidden();
+    }
   }
 
   return (
@@ -31,11 +38,12 @@ export default async function AdminLoginPage() {
         </span>
       </header>
 
-      <main className="my-10 flex flex-1 items-center justify-center">
-        <AdminLoginForm
-          supabaseConfigured={isSupabaseConfigured()}
-          demoEnabled={isDemoModeEnabled()}
-        />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="my-10 flex flex-1 items-center justify-center"
+      >
+        <AdminLoginForm configured={configured} />
       </main>
 
       <footer className="text-center font-mono text-[11px] text-text-muted">

@@ -1,8 +1,9 @@
 import { MongoClient, type Collection, type Db, type Document } from "mongodb";
+import type { AdminUserRecord } from "@/lib/types/domain";
 
 declare global {
   var __bcMongoClientPromise: Promise<MongoClient> | undefined;
-  var __bcMongoIndexesReady: Promise<void> | undefined;
+  var __bcMongoIndexesReadyByDb: Record<string, Promise<void> | undefined> | undefined;
 }
 
 export interface MongoMemberUser extends Document {
@@ -11,7 +12,7 @@ export interface MongoMemberUser extends Document {
   name: string;
   picture: string | null;
   domain: string;
-  role: "member" | "admin";
+  isActive?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string;
@@ -50,40 +51,57 @@ async function getMongoClient(): Promise<MongoClient> {
   return global.__bcMongoClientPromise;
 }
 
-async function ensureIndexes(db: Db): Promise<void> {
-  if (!global.__bcMongoIndexesReady) {
-    global.__bcMongoIndexesReady = Promise.all([
+async function ensureIndexes(db: Db, dbName: string): Promise<void> {
+  if (!global.__bcMongoIndexesReadyByDb) {
+    global.__bcMongoIndexesReadyByDb = {};
+  }
+  if (!global.__bcMongoIndexesReadyByDb[dbName]) {
+    global.__bcMongoIndexesReadyByDb[dbName] = Promise.all([
       db.collection("users").createIndex({ email: 1 }, { unique: true }),
       db.collection("users").createIndex({ googleId: 1 }),
+      db.collection("admin_roles").createIndex({ email: 1 }, { unique: true }),
+      db.collection("admin_roles").createIndex({ id: 1 }, { unique: true }),
+      db.collection("events").createIndex({ slug: 1 }, { unique: true }),
+      db.collection("projects").createIndex({ slug: 1 }, { unique: true }),
+      db.collection("blog_posts").createIndex({ slug: 1 }, { unique: true }),
+      db.collection("announcements").createIndex({ slug: 1 }, { unique: true }),
       db
         .collection("membership_applications")
         .createIndex({ email: 1 }, { unique: true }),
       db
         .collection("membership_applications")
         .createIndex({ roll_number: 1 }, { unique: true }),
-      db
-        .collection("contact_messages")
-        .createIndex({ created_at: -1 }),
+      db.collection("contact_messages").createIndex({ created_at: -1 }),
       db
         .collection("event_registrations")
         .createIndex({ event_id: 1, email: 1 }, { unique: true }),
     ])
       .then(() => undefined)
       .catch(() => {
-        global.__bcMongoIndexesReady = undefined;
+        if (global.__bcMongoIndexesReadyByDb) {
+          global.__bcMongoIndexesReadyByDb[dbName] = undefined;
+        }
       });
   }
-  await global.__bcMongoIndexesReady;
+  await global.__bcMongoIndexesReadyByDb[dbName];
 }
 
 export async function getMongoDb(): Promise<Db> {
   const client = await getMongoClient();
-  const db = client.db(getMongoDbName());
-  await ensureIndexes(db);
+  const dbName = getMongoDbName();
+  const db = client.db(dbName);
+  await ensureIndexes(db, dbName);
   return db;
 }
 
 export async function getUsersCollection(): Promise<Collection<MongoMemberUser>> {
   const db = await getMongoDb();
   return db.collection<MongoMemberUser>("users");
+}
+
+export async function getAdminRolesCollection(): Promise<
+  Collection<AdminUserRecord>
+> {
+  const db = await getMongoDb();
+  return db.collection<AdminUserRecord>("admin_roles");
 }

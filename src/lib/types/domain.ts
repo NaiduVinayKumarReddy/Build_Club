@@ -17,7 +17,7 @@ export type MembershipApplicationStatus =
 
 export type MessageStatus = "unread" | "read" | "replied" | "archived";
 
-export type AdminRole = "super_admin" | "editor" | "moderator";
+export type AdminRole = "super_admin" | "admin" | "editor" | "moderator";
 
 export interface ClubEvent {
   id: string;

@@ -155,7 +155,7 @@ export async function GET(req: NextRequest) {
           updatedAt: now,
         },
         $setOnInsert: {
-          role: "member" as const,
+          isActive: true,
           createdAt: now,
         },
       },
@@ -165,15 +165,17 @@ export async function GET(req: NextRequest) {
       }
     );
 
+    if (updatedUser && updatedUser.isActive === false) {
+      return loginErrorRedirect(origin, "account_disabled");
+    }
+
     const sessionId = updatedUser?._id ? String(updatedUser._id) : googleId;
-    const role = updatedUser?.role === "admin" ? "admin" : "member";
 
     const jwt = await signMemberJwt({
       id: sessionId,
       email,
       name: displayName,
       picture,
-      role,
     });
 
     const response = NextResponse.redirect(new URL(nextPath, origin));

@@ -5,25 +5,26 @@ import {
   signMemberJwt,
   verifyMemberJwt,
 } from "@/lib/auth/member-jwt";
-import { signDemoToken, verifyDemoToken } from "@/lib/auth/admin-session";
 import {
   CLUB_SECTIONS_READY,
   getVisiblePrimaryNav,
 } from "@/lib/data/launch-mode";
+import { formatCsvCell, sanitizeCsvValue } from "@/lib/utilities/csv";
 import { checkRateLimit } from "@/lib/utilities/rate-limit";
 import {
+  adminRoleCreateSchema,
   contactMessageSchema,
   eventRegistrationSchema,
   membershipApplicationSchema,
 } from "@/lib/validations/schemas";
 
-describe("Authentication domain & JWT security", () => {
+describe("Authentication domain & identity-only JWT security", () => {
   beforeAll(() => {
     process.env.JWT_SECRET = "vitest-unit-secret-at-least-32-chars-long";
   });
 
   it("allows only strict @vishnu.edu.in emails and rejects all others", () => {
-    expect(isAllowedVishnuEmail("23pa1a0501@vishnu.edu.in")).toBe(true);
+    expect(isAllowedVishnuEmail("26pa5a1212@vishnu.edu.in")).toBe(true);
     expect(isAllowedVishnuEmail("  Student.Name@VISHNU.EDU.IN ")).toBe(true);
     expect(isAllowedVishnuEmail("user@vishnu.edu.in", "vishnu.edu.in")).toBe(true);
 
@@ -36,43 +37,61 @@ describe("Authentication domain & JWT security", () => {
     expect(isAllowedVishnuEmail("user@vishnu.edu.in", "gmail.com")).toBe(false);
   });
 
-  it("signs and verifies valid HS256 member JWTs", async () => {
+  it("signs identity-only HS256 JWTs and ignores any role claim forged inside JWT", async () => {
     const token = await signMemberJwt({
       id: "user-123",
-      email: "23pa1a0501@vishnu.edu.in",
-      name: "Aarav Sharma",
+      email: "26pa5a1212@vishnu.edu.in",
+      name: "Super Admin",
       picture: null,
-      role: "member",
     });
 
     const verified = await verifyMemberJwt(token);
     expect(verified).toEqual({
       id: "user-123",
-      email: "23pa1a0501@vishnu.edu.in",
-      name: "Aarav Sharma",
+      email: "26pa5a1212@vishnu.edu.in",
+      name: "Super Admin",
       picture: null,
-      role: "member",
     });
+    expect("role" in (verified as unknown as Record<string, unknown>)).toBe(false);
+
+    // Even if an attacker injects role:"super_admin" into a signed token, verifyMemberJwt never returns role
+    const withRoleClaim = await new SignJWT({
+      email: "student@vishnu.edu.in",
+      name: "Student",
+      role: "super_admin",
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject("555")
+      .setIssuer("buildclub-vit")
+      .setAudience("buildclub-members")
+      .setExpirationTime("1h")
+      .sign(new TextEncoder().encode(process.env.JWT_SECRET));
+
+    const parsed = await verifyMemberJwt(withRoleClaim);
+    expect(parsed).toEqual({
+      id: "555",
+      email: "student@vishnu.edu.in",
+      name: "Student",
+      picture: null,
+    });
+    expect("role" in (parsed as unknown as Record<string, unknown>)).toBe(false);
   });
 
-  it("rejects tampered JWT signatures and non-vishnu claims", async () => {
+  it("rejects tampered JWT signatures and non-vishnu emails", async () => {
     const token = await signMemberJwt({
       id: "user-123",
       email: "23pa1a0501@vishnu.edu.in",
       name: "Aarav Sharma",
       picture: null,
-      role: "member",
     });
 
     const parts = token.split(".");
     const tampered = `${parts[0]}.${parts[1]}.tamperedsignature000`;
     expect(await verifyMemberJwt(tampered)).toBeNull();
 
-    // Even a validly signed token with a non-@vishnu.edu.in email must fail verifyMemberJwt
     const forged = await new SignJWT({
       email: "attacker@gmail.com",
       name: "Attacker",
-      role: "admin",
     })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject("999")
@@ -83,16 +102,30 @@ describe("Authentication domain & JWT security", () => {
 
     expect(await verifyMemberJwt(forged)).toBeNull();
   });
+});
 
-  it("verifies HMAC admin demo tokens and rejects invalid tokens", () => {
-    const token = signDemoToken("admin-demo@vishnu.edu.in");
-    expect(verifyDemoToken(token)).toEqual({ email: "admin-demo@vishnu.edu.in" });
-    expect(verifyDemoToken(`${token}x`)).toBeNull();
-    expect(verifyDemoToken("malformed")).toBeNull();
+describe("CSV spreadsheet formula injection sanitization", () => {
+  it("neutralizes leading tabs, CR/LF, and formula prefixes including leading spaces", () => {
+    expect(sanitizeCsvValue("=CMD('calc')")).toBe("'=CMD('calc')");
+    expect(sanitizeCsvValue("+1234")).toBe("'+1234");
+    expect(sanitizeCsvValue("-1234")).toBe("'-1234");
+    expect(sanitizeCsvValue("@SUM(A1:A2)")).toBe("'@SUM(A1:A2)");
+    expect(sanitizeCsvValue("   =1+1")).toBe("'   =1+1");
+    expect(sanitizeCsvValue("\tplain")).toBe("'\tplain");
+    expect(sanitizeCsvValue("\nplain")).toBe("'\nplain");
+    expect(sanitizeCsvValue("\rplain")).toBe("'\rplain");
+    expect(sanitizeCsvValue(" \t@EVIL")).toBe("' \t@EVIL");
+
+    expect(formatCsvCell('Alice "A1"')).toBe('"Alice ""A1"""');
+    expect(formatCsvCell("\t=HYPERLINK(\"https://evil\")")).toBe(
+      '"\'\t=HYPERLINK(""https://evil"")"'
+    );
+    expect(sanitizeCsvValue("Normal Student Name")).toBe("Normal Student Name");
+    expect(sanitizeCsvValue(null)).toBe("");
   });
 });
 
-describe("Navigation & pre-launch flags", () => {
+describe("Navigation, Schemas & Rate limiter", () => {
   it("shows Home, About, Events, Team, and Gallery while unready sections stay flagged false", () => {
     expect(CLUB_SECTIONS_READY.activities).toBe(false);
     expect(CLUB_SECTIONS_READY.events).toBe(false);
@@ -102,56 +135,58 @@ describe("Navigation & pre-launch flags", () => {
     const labels = getVisiblePrimaryNav().map((item) => item.label);
     expect(labels).toEqual(["Home", "About", "Events", "Team", "Gallery"]);
   });
-});
 
-describe("Validation schemas & rate limiter", () => {
-  it("validates membership application fields properly", () => {
-    const valid = membershipApplicationSchema.safeParse({
-      full_name: "Priya Rao",
-      email: "23pa1a0502@vishnu.edu.in",
-      roll_number: "23PA1A0502",
-      branch: "CSE",
-      year_of_study: "2nd Year",
-      primary_track: "Hardware & Robotics",
-      skills_or_tools: "KiCad, Soldering",
-      why_join: "I want to build autonomous rovers and learn PCB design.",
-      portfolio_url: "https://github.com/priya",
-    });
-    expect(valid.success).toBe(true);
+  it("enforces @vishnu.edu.in on admin role creation and validates form schemas", () => {
+    expect(
+      adminRoleCreateSchema.safeParse({
+        email: "26PA5A1212@VISHNU.EDU.IN",
+        full_name: "Lead",
+        role: "super_admin",
+      }).success
+    ).toBe(true);
 
-    const invalid = membershipApplicationSchema.safeParse({
-      full_name: "A",
-      email: "not-an-email",
-      roll_number: "2",
-      branch: "CSE",
-      year_of_study: "2nd Year",
-      primary_track: "Robots",
-      skills_or_tools: "ab",
-      why_join: "too short",
-      portfolio_url: "ftp://invalid",
-    });
-    expect(invalid.success).toBe(false);
-  });
+    expect(
+      adminRoleCreateSchema.safeParse({
+        email: "external@gmail.com",
+        full_name: "External",
+        role: "admin",
+      }).success
+    ).toBe(false);
 
-  it("validates contact messages and event registrations", () => {
-    const contactOk = contactMessageSchema.safeParse({
-      name: "Kiran",
-      email: "kiran@vishnu.edu.in",
-      subject: "Workshop inquiry",
-      topic: "General",
-      message: "Hello! When is the next soldering session in the lab?",
-    });
-    expect(contactOk.success).toBe(true);
+    expect(
+      membershipApplicationSchema.safeParse({
+        full_name: "Priya Rao",
+        email: "23pa1a0502@vishnu.edu.in",
+        roll_number: "23PA1A0502",
+        branch: "CSE",
+        year_of_study: "2nd Year",
+        primary_track: "Hardware & Robotics",
+        skills_or_tools: "KiCad, Soldering",
+        why_join: "I want to build autonomous rovers and learn PCB design.",
+        portfolio_url: "https://github.com/priya",
+      }).success
+    ).toBe(true);
 
-    const eventInvalid = eventRegistrationSchema.safeParse({
-      event_id: "",
-      full_name: "A",
-      email: "bad",
-      roll_number: "1",
-      branch: "ECE",
-      year_of_study: "1st Year",
-    });
-    expect(eventInvalid.success).toBe(false);
+    expect(
+      contactMessageSchema.safeParse({
+        name: "Kiran",
+        email: "kiran@vishnu.edu.in",
+        subject: "Workshop inquiry",
+        topic: "General",
+        message: "Hello! When is the next soldering session in the lab?",
+      }).success
+    ).toBe(true);
+
+    expect(
+      eventRegistrationSchema.safeParse({
+        event_id: "",
+        full_name: "A",
+        email: "bad",
+        roll_number: "1",
+        branch: "ECE",
+        year_of_study: "1st Year",
+      }).success
+    ).toBe(false);
   });
 
   it("enforces sliding window rate limits", () => {

@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth/admin-session";
+import { getAdminAuthStatus } from "@/lib/auth/admin-session";
 import { getAdminSnapshot } from "@/lib/data/repository";
-
-function csvCell(value: string | null | undefined): string {
-  const safe = (value ?? "").replace(/"/g, '""');
-  // Prevent CSV formula injection when opened in spreadsheet tools
-  const neutralized = /^[=+\-@]/.test(safe) ? `'${safe}` : safe;
-  return `"${neutralized}"`;
-}
+import { formatCsvCell } from "@/lib/utilities/csv";
 
 export async function GET(req: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
+  const auth = await getAdminAuthStatus();
+  if (auth.status === "unauthenticated") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (auth.status === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const eventId = req.nextUrl.searchParams.get("eventId");
@@ -37,16 +34,16 @@ export async function GET(req: NextRequest) {
   const body = rows
     .map((r) =>
       [
-        csvCell(r.id),
-        csvCell(r.event_title || r.event_id),
-        csvCell(r.full_name),
-        csvCell(r.email),
-        csvCell(r.roll_number),
-        csvCell(r.branch),
-        csvCell(r.year_of_study),
-        csvCell(r.team_name),
-        csvCell(r.status),
-        csvCell(r.created_at),
+        formatCsvCell(r.id),
+        formatCsvCell(r.event_title || r.event_id),
+        formatCsvCell(r.full_name),
+        formatCsvCell(r.email),
+        formatCsvCell(r.roll_number),
+        formatCsvCell(r.branch),
+        formatCsvCell(r.year_of_study),
+        formatCsvCell(r.team_name),
+        formatCsvCell(r.status),
+        formatCsvCell(r.created_at),
       ].join(",")
     )
     .join("\n");

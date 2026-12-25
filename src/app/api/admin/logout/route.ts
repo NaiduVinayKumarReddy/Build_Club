@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
-import { DEMO_COOKIE_NAME } from "@/lib/auth/admin-session";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MEMBER_JWT_COOKIE } from "@/lib/auth/member-jwt";
 
 export async function POST() {
-  if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
-  }
-
   const res = NextResponse.json({ ok: true });
-  res.cookies.delete(DEMO_COOKIE_NAME);
+  res.cookies.set(MEMBER_JWT_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  res.cookies.delete("buildclub_demo_session");
   return res;
 }

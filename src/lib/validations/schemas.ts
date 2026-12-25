@@ -189,3 +189,48 @@ export const adminAnnouncementSchema = z.object({
   published_label: z.string().trim().min(2).max(80),
   is_published: z.boolean().default(true),
 });
+
+export const adminRoleCreateSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid @vishnu.edu.in email address.")
+    .refine((v) => v.endsWith("@vishnu.edu.in"), {
+      message: "Admin accounts must use an @vishnu.edu.in email address.",
+    }),
+  full_name: z.string().trim().min(2).max(120),
+  role: z.enum(["super_admin", "admin", "editor", "moderator"]),
+  is_active: z.boolean().default(true),
+});
+
+export const adminRoleUpdateSchema = z
+  .object({
+    full_name: z.string().trim().min(2).max(120).optional(),
+    role: z.enum(["super_admin", "admin", "editor", "moderator"]).optional(),
+    is_active: z.boolean().optional(),
+  })
+  .strict();
+
+export const adminSettingsUpdateSchema = z.object({
+  club_name: z.string().trim().min(2).max(120).optional(),
+  tagline: z.string().trim().min(2).max(240).optional(),
+  institution_name: z.string().trim().min(2).max(180).optional(),
+  institution_location: z.string().trim().min(2).max(180).optional(),
+  contact_email: z.string().trim().max(140).optional(),
+  membership_open: z.boolean().optional(),
+  membership_cohort_label: z.string().trim().min(2).max(140).optional(),
+});
+
+export const adminRegistrationUpdateSchema = z.object({
+  status: z.enum(["pending", "confirmed", "waitlisted", "cancelled"]),
+});
+
+export const adminApplicationUpdateSchema = z.object({
+  status: z.enum(["pending", "shortlisted", "accepted", "declined"]).optional(),
+  reviewer_notes: z.string().trim().max(1000).nullable().optional(),
+});
+
+export const adminMessageUpdateSchema = z.object({
+  status: z.enum(["unread", "read", "replied", "archived"]),
+});

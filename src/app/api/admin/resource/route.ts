@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth/admin-session";
+import { getAdminAuthStatus } from "@/lib/auth/admin-session";
 import {
   mutateAdminResource,
   type ResourceName,
@@ -7,10 +7,16 @@ import {
 import { getAdminSnapshot } from "@/lib/data/repository";
 import {
   adminAnnouncementSchema,
+  adminApplicationUpdateSchema,
   adminBlogSchema,
   adminEventSchema,
   adminGallerySchema,
+  adminMessageUpdateSchema,
   adminProjectSchema,
+  adminRegistrationUpdateSchema,
+  adminRoleCreateSchema,
+  adminRoleUpdateSchema,
+  adminSettingsUpdateSchema,
   adminTeamSchema,
 } from "@/lib/validations/schemas";
 
@@ -28,19 +34,58 @@ const ALLOWED_RESOURCES: ResourceName[] = [
   "settings",
 ];
 
+type SafeParseSchema = {
+  safeParse: (v: unknown) => {
+    success: boolean;
+    data?: Record<string, unknown>;
+    error?: { issues: Array<{ message: string }> };
+  };
+};
+
+const CREATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
+  events: adminEventSchema as unknown as SafeParseSchema,
+  projects: adminProjectSchema as unknown as SafeParseSchema,
+  team: adminTeamSchema as unknown as SafeParseSchema,
+  gallery: adminGallerySchema as unknown as SafeParseSchema,
+  blog: adminBlogSchema as unknown as SafeParseSchema,
+  announcements: adminAnnouncementSchema as unknown as SafeParseSchema,
+  adminRoles: adminRoleCreateSchema as unknown as SafeParseSchema,
+};
+
+const UPDATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
+  events: adminEventSchema.partial() as unknown as SafeParseSchema,
+  projects: adminProjectSchema.partial() as unknown as SafeParseSchema,
+  team: adminTeamSchema.partial() as unknown as SafeParseSchema,
+  gallery: adminGallerySchema.partial() as unknown as SafeParseSchema,
+  blog: adminBlogSchema.partial() as unknown as SafeParseSchema,
+  announcements: adminAnnouncementSchema.partial() as unknown as SafeParseSchema,
+  adminRoles: adminRoleUpdateSchema as unknown as SafeParseSchema,
+  settings: adminSettingsUpdateSchema as unknown as SafeParseSchema,
+  registrations: adminRegistrationUpdateSchema as unknown as SafeParseSchema,
+  applications: adminApplicationUpdateSchema as unknown as SafeParseSchema,
+  messages: adminMessageUpdateSchema as unknown as SafeParseSchema,
+};
+
 export async function GET() {
-  const session = await getAdminSession();
-  if (!session) {
+  const auth = await getAdminAuthStatus();
+  if (auth.status === "unauthenticated") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (auth.status === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const snapshot = await getAdminSnapshot();
-  return NextResponse.json({ session, snapshot });
+  return NextResponse.json({ session: auth.session, snapshot });
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
+  const auth = await getAdminAuthStatus();
+  if (auth.status === "unauthenticated") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (auth.status === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   let body: {
@@ -64,25 +109,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   }
 
-  // Only super_admin may alter admin_roles or delete settings
-  if (resource === "adminRoles" && session.role !== "super_admin") {
+  // Only super_admin may add, update, or remove administrator accounts
+  if (resource === "adminRoles" && auth.session.role !== "super_admin") {
     return NextResponse.json(
       { error: "Only super_admin can modify administrator access." },
       { status: 403 }
     );
   }
 
-  // Validate full create payloads with Zod where applicable
-  if (action === "create" && payload) {
-    const schemaMap: Partial<Record<ResourceName, { safeParse: (v: unknown) => { success: boolean; error?: { issues: Array<{ message: string }> } } }>> = {
-      events: adminEventSchema,
-      projects: adminProjectSchema,
-      team: adminTeamSchema,
-      gallery: adminGallerySchema,
-      blog: adminBlogSchema,
-      announcements: adminAnnouncementSchema,
-    };
-    const validator = schemaMap[resource];
+  if (resource === "settings" && action === "delete") {
+    return NextResponse.json(
+      { error: "Settings cannot be deleted." },
+      { status: 403 }
+    );
+  }
+
+  let validatedPayload = payload;
+  if (action === "create") {
+    if (!payload) {
+      return NextResponse.json({ error: "Missing payload." }, { status: 400 });
+    }
+    const validator = CREATE_SCHEMA_MAP[resource];
     if (validator) {
       const check = validator.safeParse(payload);
       if (!check.success) {
@@ -91,10 +138,33 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+      validatedPayload = check.data;
+    }
+  } else if (action === "update") {
+    if (!payload) {
+      return NextResponse.json({ error: "Missing payload." }, { status: 400 });
+    }
+    const validator = UPDATE_SCHEMA_MAP[resource];
+    if (validator) {
+      const check = validator.safeParse(payload);
+      if (!check.success) {
+        return NextResponse.json(
+          { error: check.error?.issues[0]?.message || "Validation failed." },
+          { status: 400 }
+        );
+      }
+      validatedPayload = check.data;
     }
   }
 
-  const result = await mutateAdminResource({ resource, action, id, payload });
+  const result = await mutateAdminResource({
+    resource,
+    action,
+    id,
+    payload: validatedPayload,
+    actorEmail: auth.session.email,
+  });
+
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }

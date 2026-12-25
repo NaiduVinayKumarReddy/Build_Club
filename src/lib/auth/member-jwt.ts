@@ -1,17 +1,26 @@
 import { cookies } from "next/headers";
 import { jwtVerify, SignJWT } from "jose";
+import {
+  getAdminRolesCollection,
+  getUsersCollection,
+  isMongoConfigured,
+} from "@/lib/db/mongodb";
+import type { AdminRole } from "@/lib/types/domain";
 
 export const ALLOWED_EMAIL_DOMAIN = "vishnu.edu.in";
 export const MEMBER_JWT_COOKIE = "bc_member_jwt";
 export const OAUTH_STATE_COOKIE = "bc_oauth_state";
 export const JWT_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
-export interface MemberSessionUser {
+export interface MemberJwtIdentity {
   id: string;
   email: string;
   name: string;
   picture: string | null;
-  role: "member" | "admin";
+}
+
+export interface MemberSessionUser extends MemberJwtIdentity {
+  role: "member" | AdminRole;
 }
 
 function getJwtSecretBytes(): Uint8Array {
@@ -42,15 +51,17 @@ export function isAllowedVishnuEmail(
   return true;
 }
 
-export async function signMemberJwt(user: MemberSessionUser): Promise<string> {
+/**
+ * Signs only identity claims. Roles are always read live from MongoDB per request.
+ */
+export async function signMemberJwt(identity: MemberJwtIdentity): Promise<string> {
   return await new SignJWT({
-    email: user.email,
-    name: user.name,
-    picture: user.picture,
-    role: user.role,
+    email: identity.email.trim().toLowerCase(),
+    name: identity.name.trim(),
+    picture: identity.picture,
   })
     .setProtectedHeader({ alg: "HS256" })
-    .setSubject(user.id)
+    .setSubject(identity.id)
     .setIssuer("buildclub-vit")
     .setAudience("buildclub-members")
     .setIssuedAt()
@@ -58,9 +69,12 @@ export async function signMemberJwt(user: MemberSessionUser): Promise<string> {
     .sign(getJwtSecretBytes());
 }
 
+/**
+ * Verifies the cryptographic JWT signature & identity domain, ignoring any role claim.
+ */
 export async function verifyMemberJwt(
   token: string
-): Promise<MemberSessionUser | null> {
+): Promise<MemberJwtIdentity | null> {
   if (!token || !isJwtConfigured()) return null;
   try {
     const { payload } = await jwtVerify(token, getJwtSecretBytes(), {
@@ -69,10 +83,10 @@ export async function verifyMemberJwt(
     });
 
     const sub = typeof payload.sub === "string" ? payload.sub : "";
-    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const email =
+      typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
     const name = typeof payload.name === "string" ? payload.name.trim() : "";
     const picture = typeof payload.picture === "string" ? payload.picture : null;
-    const role = payload.role === "admin" ? "admin" : "member";
 
     if (!sub || !name || !isAllowedVishnuEmail(email)) {
       return null;
@@ -83,19 +97,51 @@ export async function verifyMemberJwt(
       email,
       name,
       picture,
-      role,
     };
   } catch {
     return null;
   }
 }
 
-export async function getMemberSession(): Promise<MemberSessionUser | null> {
+export async function resolveMemberIdentityFromCookie(): Promise<MemberJwtIdentity | null> {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get(MEMBER_JWT_COOKIE)?.value;
     if (!token) return null;
     return await verifyMemberJwt(token);
+  } catch {
+    return null;
+  }
+}
+
+export async function getMemberSession(): Promise<MemberSessionUser | null> {
+  if (!isMongoConfigured() || !isJwtConfigured()) return null;
+
+  const identity = await resolveMemberIdentityFromCookie();
+  if (!identity) return null;
+
+  try {
+    const [usersCol, rolesCol] = await Promise.all([
+      getUsersCollection(),
+      getAdminRolesCollection(),
+    ]);
+
+    const [userDoc, roleDoc] = await Promise.all([
+      usersCol.findOne({ email: identity.email }),
+      rolesCol.findOne({ email: identity.email, is_active: true }),
+    ]);
+
+    if (!userDoc || userDoc.isActive === false) {
+      return null;
+    }
+
+    return {
+      id: String(userDoc._id),
+      email: identity.email,
+      name: userDoc.name || identity.name,
+      picture: userDoc.picture ?? identity.picture,
+      role: roleDoc ? roleDoc.role : "member",
+    };
   } catch {
     return null;
   }

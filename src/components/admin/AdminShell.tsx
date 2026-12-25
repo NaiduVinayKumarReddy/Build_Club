@@ -127,13 +127,6 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {session.isDemo && (
-          <div className="border-b border-border bg-accent-secondary/15 px-4 py-2 text-center font-mono text-[11px] text-accent-secondary">
-            DEVELOPMENT DEMO MODE — Local JSON store active. Configure Supabase env vars in{" "}
-            <code>.env.local</code> for production auth &amp; PostgreSQL persistence.
-          </div>
-        )}
-
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-obsidian/95 px-4 backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-3">
             <button

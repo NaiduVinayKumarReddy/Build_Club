@@ -15,6 +15,8 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
     "Only @vishnu.edu.in Google accounts can sign in. Please pick your college email address.",
   email_unverified:
     "Your Google email address needs to be verified before signing in.",
+  account_disabled:
+    "Your account access has been disabled by an administrator.",
   access_denied:
     "Sign-in was cancelled. Click Login and choose your @vishnu.edu.in Google account.",
   invalid_state: "Your login check expired. Please click Login to try again.",

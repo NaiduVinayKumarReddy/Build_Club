@@ -8,6 +8,7 @@ import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Reveal } from "@/components/motion/Reveal";
 import { Magnetic } from "@/components/ui/Magnetic";
+import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import { cn } from "@/lib/utilities/cn";
 
 export function SiteFooter() {
@@ -186,48 +187,60 @@ export function SiteFooter() {
             >
               About
             </Link>
-            <Link
-              href="/activities"
-              className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
-            >
-              What We Do
-            </Link>
-            <Link
-              href="/events"
-              className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
-            >
-              Events
-            </Link>
-            <Link
-              href="/projects"
-              className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
-            >
-              Projects
-            </Link>
-            <Link
-              href="/team"
-              className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
-            >
-              Team
-            </Link>
+            {CLUB_SECTIONS_READY.activities && (
+              <Link
+                href="/activities"
+                className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+              >
+                Activities
+              </Link>
+            )}
+            {CLUB_SECTIONS_READY.events && (
+              <Link
+                href="/events"
+                className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+              >
+                Events
+              </Link>
+            )}
+            {CLUB_SECTIONS_READY.projects && (
+              <Link
+                href="/projects"
+                className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+              >
+                Projects
+              </Link>
+            )}
+            {CLUB_SECTIONS_READY.team && (
+              <Link
+                href="/team"
+                className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+              >
+                Team
+              </Link>
+            )}
           </Reveal>
 
           <Reveal delay={0.14} className="flex flex-col gap-2.5 pb-1 md:col-span-2">
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary">
               Explore
             </span>
-            <Link
-              href="/gallery"
-              className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
-            >
-              Gallery
-            </Link>
-            <Link
-              href="/announcements"
-              className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
-            >
-              Announcements
-            </Link>
+            {CLUB_SECTIONS_READY.gallery && (
+              <Link
+                href="/gallery"
+                className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+              >
+                Gallery
+              </Link>
+            )}
+            {CLUB_SECTIONS_READY.announcements && (
+              <Link
+                href="/announcements"
+                className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+              >
+                Announcements
+              </Link>
+            )}
             <Link
               href="/join"
               className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"

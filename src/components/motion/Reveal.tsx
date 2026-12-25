@@ -21,11 +21,11 @@ export function Reveal({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ y: 12 }}
+      whileInView={{ y: 0 }}
       viewport={{ once: true, amount: "some" }}
       transition={{
-        duration: 0.6,
+        duration: 0.45,
         delay,
         ease: [0.16, 1, 0.3, 1],
       }}
@@ -45,27 +45,8 @@ export function LineMaskReveal({
   delay?: number;
   className?: string;
 }) {
-  const { reduceEffects } = useCinematic();
-
-  if (reduceEffects) {
-    return <div className={className}>{children}</div>;
-  }
-
-  return (
-    <div className={className ? `overflow-hidden ${className}` : "overflow-hidden"}>
-      <motion.div
-        initial={{ y: "105%", opacity: 0.25 }}
-        animate={{ y: "0%", opacity: 1 }}
-        transition={{
-          duration: 0.8,
-          delay,
-          ease: [0.16, 1, 0.3, 1],
-        }}
-      >
-        {children}
-      </motion.div>
-    </div>
-  );
+  void delay;
+  return <div className={className}>{children}</div>;
 }
 
 export function ImageMaskReveal({
@@ -85,11 +66,11 @@ export function ImageMaskReveal({
 
   return (
     <motion.div
-      initial={{ clipPath: "inset(6% 0% 6% 0%)" }}
-      whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
+      initial={{ scale: 1.02 }}
+      whileInView={{ scale: 1 }}
       viewport={{ once: true, amount: "some" }}
       transition={{
-        duration: 0.72,
+        duration: 0.55,
         delay,
         ease: [0.16, 1, 0.3, 1],
       }}

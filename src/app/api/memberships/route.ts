@@ -39,7 +39,8 @@ export async function POST(req: NextRequest) {
 
   const result = await createMembershipApplication(parsed.data);
   if (!result.ok) {
-    const status = result.code === "DUPLICATE" ? 409 : 500;
+    const status =
+      result.code === "DUPLICATE" ? 409 : result.code === "CONFIG" ? 503 : 500;
     return NextResponse.json({ error: result.error, code: result.code }, { status });
   }
 

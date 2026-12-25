@@ -1,5 +1,4 @@
 import React from "react";
-import { LineMaskReveal } from "@/components/motion/Reveal";
 
 export function PageBanner({
   eyebrow,
@@ -33,11 +32,9 @@ export function PageBanner({
               {eyebrow}
             </span>
 
-            <LineMaskReveal>
-              <h1 className="font-display text-[clamp(34px,5vw,66px)] font-bold leading-[0.98] tracking-[-0.035em] text-soft-white [text-wrap:balance]">
-                {title}
-              </h1>
-            </LineMaskReveal>
+            <h1 className="font-display text-[clamp(34px,5vw,66px)] font-bold leading-[0.98] tracking-[-0.035em] text-soft-white [text-wrap:balance]">
+              {title}
+            </h1>
 
             <p className="max-w-2xl text-[clamp(15px,1.15vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
               {description}

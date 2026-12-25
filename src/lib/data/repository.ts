@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isDemoModeEnabled, isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   createSupabaseServerClient,
   createSupabaseServiceClient,
@@ -276,7 +276,16 @@ export async function createEventRegistration(input: {
     };
   }
 
-  // Development / Demo Mode
+  // Development / Demo Mode (never permitted in production builds)
+  if (!isDemoModeEnabled()) {
+    return {
+      ok: false,
+      error:
+        "Online submissions are currently unavailable because the database is not configured yet. Please check back soon.",
+      code: "CONFIG",
+    };
+  }
+
   const db = getDemoDb();
   const ev = db.events.find((e) => e.id === input.event_id && e.is_published);
   if (!ev) {
@@ -384,6 +393,15 @@ export async function createMembershipApplication(input: {
     return { ok: true, data: data as MembershipApplication, mode: "supabase" };
   }
 
+  if (!isDemoModeEnabled()) {
+    return {
+      ok: false,
+      error:
+        "Online submissions are currently unavailable because the database is not configured yet. Please check back soon.",
+      code: "CONFIG",
+    };
+  }
+
   const db = getDemoDb();
   const duplicate = db.applications.find(
     (a) => a.email.toLowerCase() === normalizedEmail || a.roll_number.toUpperCase() === normalizedRoll
@@ -442,6 +460,15 @@ export async function createContactMessage(input: {
       .single();
     if (error) return { ok: false, error: error.message, code: "UNKNOWN" };
     return { ok: true, data: data as ContactMessage, mode: "supabase" };
+  }
+
+  if (!isDemoModeEnabled()) {
+    return {
+      ok: false,
+      error:
+        "Online messages are currently unavailable because the database is not configured yet. Please check back soon.",
+      code: "CONFIG",
+    };
   }
 
   const db = getDemoDb();

@@ -48,6 +48,8 @@ export async function POST(req: NextRequest) {
         ? 404
         : result.code === "CLOSED"
         ? 400
+        : result.code === "CONFIG"
+        ? 503
         : 500;
     return NextResponse.json({ error: result.error, code: result.code }, { status });
   }

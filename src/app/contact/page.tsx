@@ -1,10 +1,11 @@
 import React from "react";
-import { Globe, MapPin } from "lucide-react";
+import { Globe, Mail, MapPin, UserCheck } from "lucide-react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { ContactForm } from "@/components/forms/ContactForm";
+import { CLUB_CONTACT_CONFIG } from "@/lib/data/site-config";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,13 @@ export const metadata = {
 };
 
 export default function ContactPage() {
+  const { email, facultyContact, socialLinks } = CLUB_CONTACT_CONFIG;
+  const hasEmail = email.length > 0;
+  const hasFaculty =
+    facultyContact.name.length > 0 || facultyContact.email.length > 0;
+  const hasSocials = socialLinks.length > 0;
+  const showChannelsCard = hasEmail || hasFaculty || hasSocials;
+
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
@@ -55,19 +63,76 @@ export default function ContactPage() {
                 </div>
               </TiltCard>
 
-              <div className="glass-metal-subtle rounded-lg p-6">
-                <div className="flex items-start gap-3">
-                  <Globe className="mt-0.5 h-5 w-5 text-accent-secondary" aria-hidden="true" />
-                  <div>
-                    <span className="font-mono text-[11px] uppercase text-text-muted">
-                      COMMUNITY CHANNELS
-                    </span>
-                    <p className="mt-2 text-sm text-titanium [text-wrap:pretty]">
-                      Use the direct message desk on the right to reach student organizers for workbench hours or collaboration requests.
-                    </p>
+              {showChannelsCard && (
+                <div className="glass-metal-subtle rounded-lg p-6">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center gap-2.5">
+                      <Globe className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+                        DIRECT CHANNELS
+                      </span>
+                    </div>
+
+                    {hasEmail && (
+                      <div className="flex items-start gap-2.5">
+                        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
+                        <div>
+                          <span className="block font-mono text-[10px] uppercase text-text-muted">
+                            Club Email
+                          </span>
+                          <a
+                            href={`mailto:${email}`}
+                            className="text-sm font-medium text-soft-white underline-offset-4 hover:text-accent-text hover:underline"
+                          >
+                            {email}
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
+                    {hasFaculty && (
+                      <div className="flex items-start gap-2.5">
+                        <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-secondary" aria-hidden="true" />
+                        <div>
+                          <span className="block font-mono text-[10px] uppercase text-text-muted">
+                            Faculty Contact
+                          </span>
+                          {facultyContact.name && (
+                            <p className="text-sm font-medium text-soft-white">
+                              {facultyContact.name}
+                              {facultyContact.role ? ` · ${facultyContact.role}` : ""}
+                            </p>
+                          )}
+                          {facultyContact.email && (
+                            <a
+                              href={`mailto:${facultyContact.email}`}
+                              className="text-sm text-titanium underline-offset-4 hover:text-accent-text hover:underline"
+                            >
+                              {facultyContact.email}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {hasSocials && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {socialLinks.map((social) => (
+                          <a
+                            key={social.label}
+                            href={social.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center rounded border border-border bg-surface px-3 py-1.5 font-mono text-xs text-soft-white transition-colors hover:border-accent hover:text-accent-text"
+                          >
+                            {social.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="glass-metal hud-corners rounded-lg p-6 sm:p-8 lg:col-span-7">

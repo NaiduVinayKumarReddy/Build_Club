@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { triggerForgeSparkBurst } from "@/components/cinematic/AmbientAtelierCanvas";
+import { membershipApplicationSchema } from "@/lib/validations/schemas";
 import type { MembershipApplication } from "@/lib/types/domain";
 
 export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) {
@@ -33,23 +34,38 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
     e.preventDefault();
     setErrorMsg(null);
     setFieldErrors({});
+
+    const payload = {
+      full_name: fullName,
+      email,
+      roll_number: rollNumber,
+      branch,
+      year_of_study: yearOfStudy,
+      primary_track: primaryTrack,
+      skills_or_tools: skillsOrTools,
+      why_join: whyJoin,
+      portfolio_url: portfolioUrl,
+    };
+
+    const parsed = membershipApplicationSchema.safeParse(payload);
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!nextErrors[key]) nextErrors[key] = issue.message;
+      }
+      setFieldErrors(nextErrors);
+      setErrorMsg("Please check your application details.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const res = await fetch("/api/memberships", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: fullName,
-          email,
-          roll_number: rollNumber,
-          branch,
-          year_of_study: yearOfStudy,
-          primary_track: primaryTrack,
-          skills_or_tools: skillsOrTools,
-          why_join: whyJoin,
-          portfolio_url: portfolioUrl,
-        }),
+        body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -111,7 +127,7 @@ export function MembershipForm({ membershipOpen }: { membershipOpen: boolean }) 
           <span className="font-mono text-accent-secondary">{result.application.id}</span>.
           Student coordinators review submissions weekly.
         </p>
-        {result.mode === "demo" && (
+        {result.mode === "demo" && process.env.NODE_ENV !== "production" && (
           <p className="glass-metal-subtle rounded-lg px-3 py-2 font-mono text-[11px] text-titanium">
             DEMO MODE: Saved to local development store (Supabase not configured).
           </p>

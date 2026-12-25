@@ -39,7 +39,8 @@ export async function POST(req: NextRequest) {
 
   const result = await createContactMessage(parsed.data);
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: 500 });
+    const status = result.code === "CONFIG" ? 503 : 500;
+    return NextResponse.json({ error: result.error, code: result.code }, { status });
   }
 
   return NextResponse.json(

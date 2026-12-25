@@ -38,35 +38,26 @@ export function HomeMotionChoreography({
 
     const vh = window.innerHeight || 900;
 
-    // Initial states ONLY for elements currently below the fold
+    // Keep all text/cards at opacity 1 at all times so rapid jumps or skipped motion never leave invisible sections.
     dividers.forEach((el) => {
       if (el.getBoundingClientRect().top > vh * 0.96) {
-        gsap.set(el, { scaleX: 0 });
+        gsap.set(el, { scaleX: 0.25 });
       } else {
         revealed.add(el);
       }
     });
 
     circuitPaths.forEach((p) => {
-      if (p.getBoundingClientRect().top > vh * 0.96) {
-        p.style.strokeDasharray = "100";
-        p.style.strokeDashoffset = "100";
-      } else {
-        revealed.add(p);
-      }
+      revealed.add(p);
     });
 
     wipes.forEach((el) => {
-      if (isMobile && el.getBoundingClientRect().top > vh * 0.96) {
-        gsap.set(el, { clipPath: "inset(0 100% 0 0)" });
-      } else {
-        revealed.add(el);
-      }
+      revealed.add(el);
     });
 
     headings.forEach((el) => {
       if (el.getBoundingClientRect().top > vh * 0.96) {
-        gsap.set(el, { opacity: 0, y: 20 });
+        gsap.set(el, { y: 14 });
       } else {
         revealed.add(el);
       }
@@ -76,12 +67,7 @@ export function HomeMotionChoreography({
       const cards = Array.from(group.querySelectorAll<HTMLElement>("[data-home-card]"));
       if (cards.length === 0) return;
       if (group.getBoundingClientRect().top > vh * 0.96) {
-        gsap.set(cards, {
-          opacity: 0,
-          y: 24,
-          rotateX: isMobile ? 7 : 0,
-          transformPerspective: isMobile ? 900 : 0,
-        });
+        gsap.set(cards, { y: 16 });
       } else {
         revealed.add(group);
       }

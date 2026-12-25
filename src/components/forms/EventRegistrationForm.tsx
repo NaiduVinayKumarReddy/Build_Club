@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
+import { eventRegistrationSchema } from "@/lib/validations/schemas";
 import type { EventRegistration, EventRegistrationStatus } from "@/lib/types/domain";
 
 interface EventRegistrationFormProps {
@@ -40,23 +41,38 @@ export function EventRegistrationForm({
     e.preventDefault();
     setErrorMsg(null);
     setFieldErrors({});
+
+    const payload = {
+      event_id: eventId,
+      full_name: fullName,
+      email,
+      roll_number: rollNumber,
+      branch,
+      year_of_study: yearOfStudy,
+      phone,
+      team_name: teamName,
+      notes,
+    };
+
+    const parsed = eventRegistrationSchema.safeParse(payload);
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!nextErrors[key]) nextErrors[key] = issue.message;
+      }
+      setFieldErrors(nextErrors);
+      setErrorMsg("Please correct the highlighted fields.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const res = await fetch("/api/registrations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          event_id: eventId,
-          full_name: fullName,
-          email,
-          roll_number: rollNumber,
-          branch,
-          year_of_study: yearOfStudy,
-          phone,
-          team_name: teamName,
-          notes,
-        }),
+        body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -114,7 +130,7 @@ export function EventRegistrationForm({
             {successData.registration.roll_number}
           </span>
         </p>
-        {successData.mode === "demo" && (
+        {successData.mode === "demo" && process.env.NODE_ENV !== "production" && (
           <p className="rounded-lg border border-border bg-surface-secondary px-3 py-2 font-mono text-[11px] text-text-secondary">
             DEMO MODE: Stored in local development store because Supabase credentials are not
             configured.

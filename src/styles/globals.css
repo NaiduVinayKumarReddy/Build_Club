@@ -91,8 +91,8 @@
   --on-success: #0B0F0E;
   --status-warning: #FF8A4C;
   --on-warning: #0B0F0E;
-  --status-error: #EF4444;
-  --on-error: #F4F1EA;
+  --status-error: #F87171;
+  --on-error: #0B0F0E;
 
   --grid-line: rgba(183, 192, 186, 0.045);
   --shadow-warm: 0 18px 42px rgba(0, 0, 0, 0.45);

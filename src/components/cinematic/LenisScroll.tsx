@@ -48,7 +48,36 @@ export function LenisScroll() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    // Sync Home / End keys with Lenis targetScroll so Lenis's smooth RAF loop doesn't fight native jumps
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || lockedRef.current) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key !== "Home" && e.key !== "End") return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      if (e.key === "Home") {
+        lenis.scrollTo(0, { immediate: true });
+      } else {
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        lenis.scrollTo(maxY, { immediate: true });
+      }
+      ScrollTrigger.update();
+    };
+    window.addEventListener("keydown", onKeyDown);
+
     return () => {
+      window.removeEventListener("keydown", onKeyDown);
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;

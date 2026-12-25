@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import { triggerForgeSparkBurst } from "@/components/cinematic/AmbientAtelierCanvas";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
+import { contactMessageSchema } from "@/lib/validations/schemas";
 
 export function ContactForm() {
   const { reduceEffects } = useCinematic();
@@ -25,13 +26,32 @@ export function ContactForm() {
     e.preventDefault();
     setErrorMsg(null);
     setFieldErrors({});
+
+    const parsed = contactMessageSchema.safeParse({
+      name,
+      email,
+      topic,
+      subject,
+      message,
+    });
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!nextErrors[key]) nextErrors[key] = issue.message;
+      }
+      setFieldErrors(nextErrors);
+      setErrorMsg("Please check the highlighted fields.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, topic, subject, message }),
+        body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -71,7 +91,7 @@ export function ContactForm() {
           <p className="mt-2 text-titanium">
             Message delivered to BUILD CLUB student organizers.
           </p>
-          {sentMode === "demo" && (
+          {sentMode === "demo" && process.env.NODE_ENV !== "production" && (
             <span className="mt-2 block font-mono text-[11px] text-text-secondary">
               DEMO MODE: Logged in local development store (configure Supabase for live email/DB).
             </span>

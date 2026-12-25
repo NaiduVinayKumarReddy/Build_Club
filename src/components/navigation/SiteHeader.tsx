@@ -12,22 +12,11 @@ import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { Magnetic } from "@/components/ui/Magnetic";
+import {
+  getVisiblePrimaryNav,
+  getVisibleUtilityNav,
+} from "@/lib/data/launch-mode";
 import { cn } from "@/lib/utilities/cn";
-
-const PRIMARY_NAV = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/activities", label: "Activities" },
-  { href: "/events", label: "Events" },
-  { href: "/projects", label: "Projects" },
-  { href: "/team", label: "Team" },
-  { href: "/gallery", label: "Gallery" },
-];
-
-const EXTRA_MOBILE_NAV = [
-  { href: "/contact", label: "Contact" },
-  { href: "/announcements", label: "Announcements" },
-];
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -54,6 +43,9 @@ export function SiteHeader() {
     setScrollLocked,
   } = useCinematic();
   const { resolvedTheme } = useTheme();
+  const visiblePrimaryNav = getVisiblePrimaryNav();
+  const visibleUtilityNav = getVisibleUtilityNav();
+  const allDrawerNav = [...visiblePrimaryNav, ...visibleUtilityNav];
 
   const headerRef = useRef<HTMLElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
@@ -117,7 +109,7 @@ export function SiteHeader() {
     let rafId = 0;
     let lastScrollY = Math.max(0, window.scrollY);
     let isHidden = false;
-    let isScrolled = lastScrollY > 24;
+    let isScrolled = lastScrollY > 12;
 
     const applyHeaderVisuals = () => {
       rafId = 0;
@@ -130,7 +122,7 @@ export function SiteHeader() {
         progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
       }
 
-      const nextScrolled = y > 24;
+      const nextScrolled = y > 12;
       if (nextScrolled !== isScrolled) {
         isScrolled = nextScrolled;
       }
@@ -152,7 +144,7 @@ export function SiteHeader() {
       } else if (y > 96 && delta > 6 && !isHidden) {
         isHidden = true;
         header.style.transform = "translate3d(0, -100%, 0)";
-      } else if (delta < -4 && isHidden) {
+      } else if (delta < -2 && isHidden) {
         isHidden = false;
         header.style.transform = "translate3d(0, 0, 0)";
       }
@@ -172,6 +164,7 @@ export function SiteHeader() {
     };
 
     applyHeaderVisuals();
+    header.style.transform = "translate3d(0, 0, 0)";
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     header.addEventListener("focusin", onFocusIn);
@@ -182,7 +175,7 @@ export function SiteHeader() {
       window.removeEventListener("resize", onScroll);
       header.removeEventListener("focusin", onFocusIn);
     };
-  }, [drawerOpen]);
+  }, [drawerOpen, pathname]);
 
   // Mobile drawer: Esc, focus trap, scroll + Lenis lock, focus restoration
   useEffect(() => {
@@ -365,11 +358,11 @@ export function SiteHeader() {
         <header
           ref={headerRef}
           className={cn(
-            "fixed top-0 right-0 left-0 z-50 h-16 border-b border-transparent transition-[height,background-color,border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:h-[72px]",
+            "fixed top-0 right-0 left-0 z-50 h-16 border-b border-transparent transition-[height,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:h-[72px]",
             "bg-[linear-gradient(180deg,rgba(244,241,234,0.92)_0%,rgba(244,241,234,0.58)_72%,rgba(244,241,234,0)_100%)]",
-            "dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.84)_0%,rgba(11,15,14,0.42)_72%,rgba(11,15,14,0)_100%)]",
-            "data-[scrolled=true]:h-14 data-[scrolled=true]:border-[#DDD7CA] data-[scrolled=true]:bg-[rgba(244,241,234,0.94)] data-[scrolled=true]:shadow-[0_12px_30px_-14px_rgba(80,40,10,0.14)] lg:data-[scrolled=true]:h-[60px]",
-            "dark:data-[scrolled=true]:border-[rgba(224,101,47,0.28)] dark:data-[scrolled=true]:bg-[rgba(11,15,14,0.94)] dark:data-[scrolled=true]:shadow-none"
+            "dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.88)_0%,rgba(11,15,14,0.46)_72%,rgba(11,15,14,0)_100%)]",
+            "data-[scrolled=true]:h-14 data-[scrolled=true]:border-[#DDD7CA] data-[scrolled=true]:bg-none data-[scrolled=true]:bg-[#F4F1EA] data-[scrolled=true]:shadow-[0_12px_30px_-14px_rgba(80,40,10,0.14)] lg:data-[scrolled=true]:h-[60px]",
+            "dark:data-[scrolled=true]:border-[rgba(224,101,47,0.28)] dark:data-[scrolled=true]:bg-none dark:data-[scrolled=true]:bg-[#0B0F0E] dark:data-[scrolled=true]:shadow-none"
           )}
           style={{ willChange: "transform" }}
         >
@@ -385,12 +378,7 @@ export function SiteHeader() {
               <div
                 ref={logoDockRef}
                 data-navbar-logo-dock
-                className={cn(
-                  "relative flex h-9 w-[48px] shrink-0 items-center justify-center transition-opacity duration-200",
-                  preloaderActive && dockedTick === 0 && !reduceEffects
-                    ? "opacity-0"
-                    : "opacity-100"
-                )}
+                className="relative flex h-9 w-[48px] shrink-0 items-center justify-center"
               >
                 <BrandLogo
                   variant="simple"
@@ -410,14 +398,14 @@ export function SiteHeader() {
                   }}
                 />
               </div>
-              <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-text-primary transition-colors duration-200 group-hover:text-accent-text dark:group-hover:text-[#FF8A4C] lg:text-[18px]">
+              <span className="font-display text-base font-bold uppercase tracking-[-0.02em] text-text-primary group-hover:text-accent-text dark:group-hover:text-[#FF8A4C] lg:text-[18px]">
                 BUILD CLUB
               </span>
             </Link>
 
             {/* Desktop Primary Navigation (centered links) */}
             <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex xl:gap-1.5">
-              {PRIMARY_NAV.map((item) => {
+              {visiblePrimaryNav.map((item) => {
                 const active = isActive(item.href);
                 return (
                   <Link
@@ -427,31 +415,23 @@ export function SiteHeader() {
                     onMouseLeave={() => setCursorMode("default")}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "group relative whitespace-nowrap px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-200 xl:px-3",
+                      "group relative whitespace-nowrap px-2.5 py-2 font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.12em] xl:px-3",
                       "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
-                      active ? "text-text-primary" : "text-text-secondary hover:text-text-primary"
+                      active
+                        ? "text-text-primary"
+                        : "text-text-secondary hover:text-accent-text dark:hover:text-[#FF8A4C]"
                     )}
                   >
-                    {/* Text-roll vertical swap with soft copper highlight on hover */}
-                    <span className="relative block h-[1.25em] overflow-hidden">
-                      <span className="block transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">
-                        {item.label}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-full block text-accent-text transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full dark:text-[#FF8A4C] dark:drop-shadow-[0_0_8px_rgba(255,138,76,0.45)]"
-                      >
-                        {item.label}
-                      </span>
-                    </span>
-
-                    {active && (
-                      <motion.span
-                        layoutId="nav-active-rail"
-                        className="absolute right-2 bottom-0 left-2 h-[2px] bg-accent-secondary dark:bg-[#C6F24E] dark:shadow-[0_0_8px_rgba(198,242,78,0.65)] xl:right-3 xl:left-3"
-                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      />
-                    )}
+                    <span>{item.label}</span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "pointer-events-none absolute right-2.5 bottom-0 left-2.5 h-[2px] origin-left transition-transform duration-200 xl:right-3 xl:left-3",
+                        active
+                          ? "scale-x-100 bg-accent-secondary dark:bg-[#C6F24E]"
+                          : "scale-x-0 bg-accent-text/70 group-hover:scale-x-100 dark:bg-[#FF8A4C]"
+                      )}
+                    />
                   </Link>
                 );
               })}
@@ -467,24 +447,23 @@ export function SiteHeader() {
                 onMouseLeave={() => setCursorMode("default")}
                 aria-current={isActive("/contact") ? "page" : undefined}
                 className={cn(
-                  "group relative hidden whitespace-nowrap px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors lg:inline-block",
+                  "group relative hidden whitespace-nowrap px-2.5 py-2 font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.12em] lg:inline-block",
                   "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
                   isActive("/contact")
                     ? "text-accent-secondary dark:text-[#C6F24E]"
-                    : "text-text-secondary hover:text-text-primary"
+                    : "text-text-secondary hover:text-accent-text dark:hover:text-[#FF8A4C]"
                 )}
               >
-                <span className="relative block h-[1.25em] overflow-hidden">
-                  <span className="block transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">
-                    Contact
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-full block text-accent-text transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full dark:text-[#FF8A4C]"
-                  >
-                    Contact
-                  </span>
-                </span>
+                <span>Contact</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute right-2.5 bottom-0 left-2.5 h-[2px] origin-left transition-transform duration-200",
+                    isActive("/contact")
+                      ? "scale-x-100 bg-accent-secondary dark:bg-[#C6F24E]"
+                      : "scale-x-0 bg-accent-text/70 group-hover:scale-x-100 dark:bg-[#FF8A4C]"
+                  )}
+                />
               </Link>
 
               <Magnetic strength={0.25} className="hidden lg:block">
@@ -626,7 +605,7 @@ export function SiteHeader() {
             {/* Huge Stacked Links with Staggered Mask-Up Reveal */}
             <nav aria-label="Mobile navigation links" className="my-auto py-4">
               <ul className="flex flex-col gap-1 sm:gap-2">
-                {[...PRIMARY_NAV, ...EXTRA_MOBILE_NAV].map((item, idx) => {
+                {allDrawerNav.map((item, idx) => {
                   const active = isActive(item.href);
                   const num = String(idx + 1).padStart(2, "0");
                   return (

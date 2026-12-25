@@ -494,13 +494,10 @@ export function RoboticsHero() {
       if (introStarted || introPlayedRef.current) return;
       ctx.add(() => {
         masks.forEach((m) => {
-          m.style.overflow = "hidden";
+          m.style.overflow = "visible";
         });
-        if (lines.length > 0) {
-          gsap.set(lines, { yPercent: 105, opacity: 0 });
-        }
         if (ctasRef.current) {
-          gsap.set(ctasRef.current, { opacity: 0, y: 12 });
+          gsap.set(ctasRef.current, { y: 8 });
         }
       });
     };
@@ -527,42 +524,20 @@ export function RoboticsHero() {
         }
 
         masks.forEach((m) => {
-          m.style.overflow = "hidden";
+          m.style.overflow = "visible";
         });
-
-        if (lines.length > 0) {
-          tl.fromTo(
-            lines,
-            { yPercent: 105, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              clearProps: "transform,opacity",
-              duration: 0.62,
-              stagger: 0.06,
-              ease: "power3.out",
-              onComplete: () => {
-                masks.forEach((m) => {
-                  m.style.overflow = "visible";
-                });
-              },
-            },
-            0.02
-          );
-        }
 
         if (ctasRef.current) {
           tl.fromTo(
             ctasRef.current,
-            { opacity: 0, y: 12 },
+            { y: 8 },
             {
-              opacity: 1,
               y: 0,
-              clearProps: "transform,opacity",
-              duration: 0.48,
+              clearProps: "transform",
+              duration: 0.42,
               ease: "power3.out",
             },
-            0.14
+            0.08
           );
         }
       });

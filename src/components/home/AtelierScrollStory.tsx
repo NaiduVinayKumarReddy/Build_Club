@@ -36,7 +36,7 @@ function CrackedChipIcon({ className }: { className?: string }) {
       <rect x="6" y="6" width="12" height="12" rx="2" />
       <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
       {/* Zig-zag crack through the chip */}
-      <path d="M9.5 7.5 13 11.5l-2 2 3.5 3.5" className="text-[#B6F23A]" stroke="currentColor" />
+      <path d="M9.5 7.5 13 11.5l-2 2 3.5 3.5" className="text-accent-secondary dark:text-[#B6F23A]" stroke="currentColor" />
     </svg>
   );
 }

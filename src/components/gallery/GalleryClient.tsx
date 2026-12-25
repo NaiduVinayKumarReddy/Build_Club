@@ -163,7 +163,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   isWide ? "md:col-span-7" : "md:col-span-5",
                   isScanned
                     ? "border-[#E0652F]/75 shadow-[0_18px_42px_-16px_rgba(224,101,47,0.34)]"
-                    : "border-[rgba(243,241,234,0.14)]"
+                    : "border-border dark:border-[rgba(243,241,234,0.14)]"
                 )}
               >
                 <div className="relative h-72 w-full overflow-hidden bg-surface-secondary dark:bg-[#0A0E0D] sm:h-80">

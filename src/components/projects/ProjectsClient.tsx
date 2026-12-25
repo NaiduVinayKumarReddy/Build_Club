@@ -52,7 +52,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                   setCategory(cat);
                 }}
                 className={cn(
-                  "rounded px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer",
+                  "min-h-[38px] rounded px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
                   active
                     ? "bg-accent text-on-accent"
                     : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
@@ -142,8 +142,8 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-border pt-4">
-                  <span className="font-mono text-[11px] text-titanium">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                  <span className="truncate font-mono text-[11px] text-titanium">
                     {flagship.contributors.join(", ")}
                   </span>
                   <Link

@@ -735,7 +735,7 @@ export function RoboticsHero() {
       ref={sectionRef}
       data-hero-root="true"
       aria-label="BUILD CLUB Workshop Hero"
-      className="bc-hero relative flex h-auto min-h-[580px] items-start overflow-hidden bg-background pt-5 pb-44 sm:pb-52 dark:h-[calc(100svh-64px)] dark:min-h-[540px] dark:items-stretch dark:bg-[#07090B] dark:pt-4 dark:pb-[max(16px,env(safe-area-inset-bottom,16px))] md:h-auto md:min-h-[calc(100svh-72px)] md:items-center md:py-[clamp(36px,5vh,64px)] dark:md:h-auto dark:md:min-h-[calc(100svh-72px)] dark:md:items-center dark:md:py-[clamp(36px,5vh,64px)]"
+      className="bc-hero relative flex h-[calc(100svh-64px)] min-h-[540px] items-stretch overflow-hidden bg-background pt-4 pb-[max(16px,env(safe-area-inset-bottom,16px))] dark:bg-[#07090B] md:h-auto md:min-h-[calc(100svh-72px)] md:items-center md:py-[clamp(36px,5vh,64px)]"
     >
       {/* LAYER 1: MEDIA FRAME */}
       <div
@@ -759,8 +759,8 @@ export function RoboticsHero() {
               loading="eager"
               fetchPriority="high"
               decoding="sync"
-              className={`bc-hero-grade object-cover object-[52%_100%] ${
-                isLight ? "md:object-[58%_46%]" : "md:object-[62%_44%]"
+              className={`bc-hero-grade object-cover ${
+                isLight ? "object-[52%_82%] md:object-[58%_46%]" : "object-[52%_100%] md:object-[62%_44%]"
               } ${
                 useMobileDolly
                   ? "max-md:bc-hero-dolly"
@@ -900,7 +900,7 @@ export function RoboticsHero() {
       {/* LAYER 5: CONTENT */}
       <div
         ref={contentWrapRef}
-        className="relative z-20 mx-auto flex w-full max-w-[1480px] flex-col justify-start gap-5 px-4 dark:max-w-[1360px] dark:justify-between dark:gap-0 dark:px-[clamp(16px,4vw,48px)] md:block md:pl-[clamp(16px,2vw,28px)] md:pr-[clamp(16px,4vw,48px)] dark:md:pl-[clamp(16px,4vw,48px)]"
+        className="relative z-20 mx-auto flex w-full max-w-[1480px] flex-col justify-between px-4 dark:max-w-[1360px] dark:px-[clamp(16px,4vw,48px)] md:block md:pl-[clamp(16px,2vw,28px)] md:pr-[clamp(16px,4vw,48px)] dark:md:pl-[clamp(16px,4vw,48px)]"
       >
         <div className="flex max-w-xl flex-col items-start md:contents">
           <div>
@@ -937,7 +937,7 @@ export function RoboticsHero() {
 
         <div
           ref={ctasRef}
-          className="mt-1 grid w-full max-w-md grid-cols-[1.12fr_1fr] items-stretch gap-2.5 dark:mt-3 dark:max-w-xl sm:mt-6 sm:flex sm:w-auto sm:max-w-none sm:flex-wrap sm:items-center sm:gap-3"
+          className="mt-3 grid w-full max-w-md grid-cols-[1.12fr_1fr] items-stretch gap-2.5 dark:max-w-xl sm:mt-6 sm:flex sm:w-auto sm:max-w-none sm:flex-wrap sm:items-center sm:gap-3"
         >
           <HeroMagnetic disabled={reducedMotion || isLow} className="min-w-0 sm:flex-none">
             <Link

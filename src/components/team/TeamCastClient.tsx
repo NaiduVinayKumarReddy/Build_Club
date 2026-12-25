@@ -493,6 +493,33 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
             <p className="text-center text-sm leading-relaxed text-titanium">{focused.bio}</p>
           )}
 
+          {(focused.github_url || focused.linkedin_url) && (
+            <div className="flex items-center justify-center gap-2.5">
+              {focused.github_url && (
+                <a
+                  href={focused.github_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${formatMemberName(focused.name)} GitHub`}
+                  className="glass-metal-subtle rounded p-2 text-titanium hover:text-accent"
+                >
+                  <Code2 className="h-4 w-4" />
+                </a>
+              )}
+              {focused.linkedin_url && (
+                <a
+                  href={focused.linkedin_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${formatMemberName(focused.name)} LinkedIn`}
+                  className="glass-metal-subtle rounded p-2 text-titanium hover:text-accent-secondary"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              )}
+            </div>
+          )}
+
           {visibleMembers.length > 1 && (
             <div className="flex items-center justify-between border-t border-border pt-4">
             <button

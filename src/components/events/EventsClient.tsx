@@ -97,7 +97,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                   setStatusFilter(tab.id);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded px-3.5 py-2 font-mono text-[11px] font-semibold tracking-wider transition-colors cursor-pointer",
+                  "inline-flex min-h-[38px] items-center gap-2 rounded px-3.5 py-2 font-mono text-[11px] font-semibold tracking-wider transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
                   active
                     ? "bg-highlight text-on-highlight dark:bg-accent-secondary dark:text-on-accent"
                     : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
@@ -120,7 +120,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                   setCategoryFilter(cat);
                 }}
                 className={cn(
-                  "rounded px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer",
+                  "min-h-[36px] rounded px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
                   categoryFilter === cat
                     ? "border border-accent bg-accent/15 text-accent"
                     : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"

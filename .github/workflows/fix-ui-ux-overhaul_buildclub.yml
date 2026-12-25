@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  id-token: write
   contents: read
 
 concurrency:
@@ -55,11 +56,17 @@ jobs:
           cd .next/standalone
           zip -ry ../../deploy.zip .
 
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_962AD146F164480BB6029D264934A3F8 }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_DB4C1684D84E48A786F0F35D3ACA47CD }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_03DE12F2F4CD4B48B0711C9F7C8FE8D4 }}
+
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
           app-name: buildclub
           slot-name: Production
-          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
           package: deploy.zip
           clean: true

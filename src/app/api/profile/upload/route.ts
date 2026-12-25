@@ -225,12 +225,24 @@ export async function DELETE(req: NextRequest) {
   await filesCol.deleteMany({ ownerEmail: member.email, kind });
 
   if (kind === "avatar") {
+    const existingDoc = await usersCol.findOne({ email: member.email });
+    const rawGooglePic =
+      typeof existingDoc?.googlePicture === "string" &&
+      existingDoc.googlePicture &&
+      !existingDoc.googlePicture.startsWith("/api/profile/files/")
+        ? existingDoc.googlePicture
+        : typeof member.googlePicture === "string" &&
+          member.googlePicture &&
+          !member.googlePicture.startsWith("/api/profile/files/")
+        ? member.googlePicture
+        : null;
+
     await usersCol.updateOne(
       { email: member.email },
       {
         $set: {
           customPictureFileId: null,
-          picture: member.googlePicture ?? null,
+          picture: rawGooglePic,
           updatedAt: now,
         },
       }

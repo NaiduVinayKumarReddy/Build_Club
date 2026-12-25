@@ -9,7 +9,6 @@ import {
   ExternalLink,
   FileText,
   Loader2,
-  RotateCcw,
   Shield,
   Trash2,
   Upload,
@@ -161,7 +160,10 @@ export function ProfileClient({
       }
       if (json.profile) setProfile(json.profile);
       await refresh();
-      setMessage({ type: "success", text: "Reverted to your Google account photo." });
+      setMessage({
+        type: "success",
+        text: "Custom photo removed. Restored your Google default profile picture.",
+      });
     } catch {
       setMessage({ type: "error", text: "Network error while reverting photo." });
     } finally {
@@ -222,6 +224,7 @@ export function ProfileClient({
                   <img
                     src={profile.picture}
                     alt={`${profile.name} avatar`}
+                    referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -273,19 +276,20 @@ export function ProfileClient({
               {profile.customPictureFileId && (
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="danger"
                   size="sm"
                   disabled={uploadingAvatar}
                   onClick={handleRevertGooglePicture}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Use Google Photo</span>
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Remove Photo</span>
                 </Button>
               )}
             </div>
             <p className="mt-2 font-mono text-[11px] text-text-muted">
-              Initial avatar is synced from your Google account. Custom upload supports PNG, JPG,
-              or WEBP up to 2 MB.
+              {profile.customPictureFileId
+                ? "Using your custom profile photo. Remove it anytime to restore your Google account picture."
+                : "Synced with your Google account default photo. Custom upload supports PNG, JPG, or WEBP up to 2 MB."}
             </p>
 
             {profile.role !== "member" && (

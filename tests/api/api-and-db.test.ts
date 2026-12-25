@@ -136,7 +136,8 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
         googleId: studentId,
         email: studentEmail,
         name: "Normal Student",
-        picture: null,
+        googlePicture: "https://lh3.googleusercontent.com/qa-default-avatar",
+        picture: "https://lh3.googleusercontent.com/qa-default-avatar",
         domain: "vishnu.edu.in",
         isActive: true,
         createdAt: now,
@@ -677,8 +678,25 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
       body: avatarForm,
     });
     expect(avatarUp.status).toBe(200);
-    const avatarData = (await avatarUp.json()) as { fileId: string };
+    const avatarData = (await avatarUp.json()) as {
+      fileId: string;
+      profile: { picture: string; customPictureFileId: string | null };
+    };
+    expect(avatarData.profile.customPictureFileId).toBe(avatarData.fileId);
     expect((await fetch(`${TEST_BASE}/api/profile/files/${avatarData.fileId}`)).status).toBe(200);
+
+    // Removing custom profile picture restores Google default profile picture
+    const avatarDel = await fetch(`${TEST_BASE}/api/profile/upload?kind=avatar`, {
+      method: "DELETE",
+      headers: { Cookie: studentCookie },
+    });
+    expect(avatarDel.status).toBe(200);
+    const avatarDelJson = (await avatarDel.json()) as {
+      profile: { picture: string | null; customPictureFileId: string | null };
+    };
+    expect(avatarDelJson.profile.customPictureFileId).toBeNull();
+    expect(avatarDelJson.profile.picture).toBe("https://lh3.googleusercontent.com/qa-default-avatar");
+    expect((await fetch(`${TEST_BASE}/api/profile/files/${avatarData.fileId}`)).status).toBe(404);
 
     const pdfBytes = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF");
     const resumeForm = new FormData();

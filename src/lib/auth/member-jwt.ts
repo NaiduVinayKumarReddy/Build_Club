@@ -149,7 +149,20 @@ export async function getMemberSession(): Promise<MemberSessionUser | null> {
       return null;
     }
 
-    const googlePicture = userDoc.googlePicture ?? userDoc.picture ?? identity.picture ?? null;
+    const googlePicture =
+      typeof userDoc.googlePicture === "string" &&
+      userDoc.googlePicture &&
+      !userDoc.googlePicture.startsWith("/api/profile/files/")
+        ? userDoc.googlePicture
+        : typeof userDoc.picture === "string" &&
+          userDoc.picture &&
+          !userDoc.picture.startsWith("/api/profile/files/")
+        ? userDoc.picture
+        : typeof identity.picture === "string" &&
+          identity.picture &&
+          !identity.picture.startsWith("/api/profile/files/")
+        ? identity.picture
+        : null;
     const customPictureFileId = userDoc.customPictureFileId ?? null;
     const effectivePicture = customPictureFileId
       ? `/api/profile/files/${customPictureFileId}`

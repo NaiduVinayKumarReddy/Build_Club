@@ -484,6 +484,7 @@ export function SiteHeader() {
                       <img
                         src={user.picture}
                         alt=""
+                        referrerPolicy="no-referrer"
                         className="h-5 w-5 shrink-0 rounded-full object-cover"
                       />
                     ) : (
@@ -744,6 +745,7 @@ export function SiteHeader() {
                         <img
                           src={user.picture}
                           alt=""
+                          referrerPolicy="no-referrer"
                           className="h-7 w-7 shrink-0 rounded-full object-cover"
                         />
                       ) : (

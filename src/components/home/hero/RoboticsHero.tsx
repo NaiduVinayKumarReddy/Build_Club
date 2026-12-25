@@ -900,7 +900,7 @@ export function RoboticsHero() {
       {/* LAYER 5: CONTENT */}
       <div
         ref={contentWrapRef}
-        className="relative z-20 mx-auto flex w-full max-w-[1360px] flex-col justify-between px-[clamp(16px,4vw,48px)] md:block"
+        className="relative z-20 mx-auto flex w-full max-w-[1480px] flex-col justify-between px-[clamp(16px,4vw,48px)] dark:max-w-[1360px] md:block md:pl-[clamp(16px,2vw,28px)] dark:md:pl-[clamp(16px,4vw,48px)]"
       >
         <div className="flex max-w-xl flex-col items-start md:contents">
           <div>

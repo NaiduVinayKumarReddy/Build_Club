@@ -5,43 +5,84 @@ import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { PhotoViewer } from "@/components/ui/PhotoViewer";
-import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
+import { tabElementId, UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import type { GalleryItem } from "@/lib/types/domain";
+import { inputBaseClass } from "@/components/ui/FormField";
+import {
+  galleryCategories,
+  galleryEvents,
+  matchExisting,
+} from "@/lib/utilities/gallery";
 
-type Category = "all" | GalleryItem["category"];
-
-const TABS: Array<{ id: Category; label: string }> = [
-  { id: "all", label: "All Photos" },
-  { id: "Studio Life", label: "Studio Life" },
-  { id: "Hackathons", label: "Hackathons" },
-  { id: "Hardware Builds", label: "Hardware Builds" },
-  { id: "Workshops", label: "Workshops" },
-];
+/** Not a possible category name, which needs two characters. */
+const ALL = "*";
 
 export function GalleryClient({ items }: { items: GalleryItem[] }) {
-  const [category, setCategory] = useState<Category>("all");
+  const [chosenCategory, setCategory] = useState(ALL);
+  const [chosenEvent, setEvent] = useState(ALL);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const filtered = category === "all" ? items : items.filter((i) => i.category === category);
+  const categories = galleryCategories(items);
+  const events = galleryEvents(items);
+  // The CMS can rename or empty a choice while the page is open
+  const category = categories.includes(chosenCategory) ? chosenCategory : ALL;
+  const event = events.includes(chosenEvent) ? chosenEvent : ALL;
+  const filtered = items.filter(
+    (item) =>
+      (category === ALL ||
+        matchExisting(item.category, categories) === category) &&
+      (event === ALL || matchExisting(item.event_name ?? "", events) === event),
+  );
+  const showAll = () => {
+    setCategory(ALL);
+    setEvent(ALL);
+  };
+
   return (
     <>
-      <div className="mb-gutter-xl border-b border-soft-border">
-        <UnderlineTabs
-          tabs={TABS}
-          active={category}
-          onChange={setCategory}
-          label="Gallery categories"
-          panelId="gallery-grid"
-        />
+      <div className="mb-gutter-xl flex flex-col gap-gutter-lg">
+        <div className="border-b border-soft-border">
+          <UnderlineTabs
+            tabs={[
+              { id: ALL, label: "All Photos" },
+              ...categories.map((id) => ({ id, label: id })),
+            ]}
+            active={category}
+            onChange={setCategory}
+            label="Gallery categories"
+            panelId="gallery-grid"
+          />
+        </div>
+        {events.length > 0 && (
+          <label className="flex w-full flex-col gap-gutter-xs font-label text-label-lg text-on-surface sm:max-w-xs">
+            Event
+            <select
+              value={event}
+              onChange={(e) => setEvent(e.target.value)}
+              className={inputBaseClass}
+            >
+              <option value={ALL}>All events</option>
+              {events.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
-      <div id="gallery-grid" role="tabpanel" aria-labelledby={`gallery-grid-tab-${category}`}>
+      <div
+        id="gallery-grid"
+        role="tabpanel"
+        aria-labelledby={tabElementId("gallery-grid", category)}
+      >
         {filtered.length === 0 ? (
           <div className="flex flex-col items-start gap-gutter-md py-gutter-lg">
             <p className="font-body text-body-md text-on-surface-variant">
-              No photos in this category yet.
+              No photos match this category and event.
             </p>
-            <Button type="button" variant="secondary" onClick={() => setCategory("all")}>
+            <Button type="button" variant="secondary" onClick={showAll}>
               Show all photos
             </Button>
           </div>
@@ -73,11 +114,18 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   )}
                 </span>
                 <span className="flex w-full items-baseline justify-between gap-gutter-sm">
-                  <span className="font-headline text-title-md text-on-surface">{item.title}</span>
-                  <span className="font-mono text-mono-sm uppercase text-outline">
+                  <span className="min-w-0 break-words font-headline text-title-md text-on-surface">
+                    {item.title}
+                  </span>
+                  <span className="max-w-[50%] break-words text-right font-mono text-mono-sm uppercase text-outline">
                     {item.category}
                   </span>
                 </span>
+                {item.event_name && (
+                  <span className="w-full break-words font-body text-body-md text-on-surface-variant">
+                    {item.event_name}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -92,7 +140,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
           src: item.media_url,
           alt: item.title,
           title: item.title,
-          caption: item.caption,
+          caption: [item.event_name, item.caption].filter(Boolean).join(" · "),
           isVideo: item.media_type === "video",
         }))}
       />

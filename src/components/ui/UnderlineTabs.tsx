@@ -8,6 +8,11 @@ export interface TabItem<T extends string> {
   label: string;
 }
 
+/** Ids cannot hold spaces, and tab names can. */
+export function tabElementId(panelId: string, id: string) {
+  return `${panelId}-tab-${encodeURIComponent(id)}`;
+}
+
 /** Underlined tab row with arrow-key navigation. Selected tab only is in the tab order. */
 export function UnderlineTabs<T extends string>({
   tabs,
@@ -57,7 +62,7 @@ export function UnderlineTabs<T extends string>({
             key={tab.id}
             type="button"
             role="tab"
-            id={`${panelId}-tab-${tab.id}`}
+            id={tabElementId(panelId, tab.id)}
             aria-selected={selected}
             aria-controls={panelId}
             tabIndex={selected ? 0 : -1}

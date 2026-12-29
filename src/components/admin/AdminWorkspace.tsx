@@ -274,6 +274,7 @@ export function AdminWorkspace({
         title: "",
         caption: "",
         category: "Studio Life",
+        event_name: "",
         media_type: "image",
         media_url: "",
         thumbnail_url: "",
@@ -333,6 +334,11 @@ export function AdminWorkspace({
     setEditorState({ resource, mode: "edit", id: String(record.id), draft, original: draft });
   }
 
+  const eventNames = galleryEvents([
+    ...data.events.map((event) => ({ event_name: event.title })),
+    ...data.gallery,
+  ]);
+
   async function handleSaveEditor(e: React.FormEvent) {
     e.preventDefault();
     if (!editorState) return;
@@ -379,6 +385,11 @@ export function AdminWorkspace({
 
     if (resource === "gallery") {
       payload.thumbnail_url = payload.media_url;
+      payload.category = matchExisting(
+        String(payload.category ?? ""),
+        categorySuggestions(data.gallery)
+      );
+      payload.event_name = matchExisting(String(payload.event_name ?? ""), eventNames);
     }
 
     // Send only what this person changed, so the rest of the record keeps its latest values
@@ -559,6 +570,7 @@ export function AdminWorkspace({
                 )
               }
               onSubmit={handleSaveEditor}
+              suggestions={{ categories: categorySuggestions(data.gallery), events: eventNames }}
             />
           )
         }
@@ -697,15 +709,17 @@ export function AdminWorkspace({
       }));
   } else if (section === "gallery") {
     resourceName = "gallery";
-    filterOptions = ["all", "Studio Life", "Hackathons", "Hardware Builds", "Workshops"];
+    filterOptions = ["all", ...galleryCategories(data.gallery)];
+    // Renaming the last photo of a category removes that category
+    const category = filterOptions.includes(filter) ? filter : "all";
     rows = data.gallery
-      .filter((g) => (filter === "all" ? true : g.category === filter))
-      .filter((g) => !q || g.title.toLowerCase().includes(q))
+      .filter((g) => category === "all" || matchExisting(g.category, filterOptions) === category)
+      .filter((g) => !q || `${g.title} ${g.event_name ?? ""}`.toLowerCase().includes(q))
       .map((g) => ({
         id: g.id,
         primary: g.title,
         secondary: g.caption,
-        meta: `${g.category} · ${g.media_type}`,
+        meta: [g.category, g.event_name, g.media_type].filter(Boolean).join(" · "),
         status: g.is_published ? "published" : "hidden",
         statusVariant: g.is_published ? "success" : "neutral",
         thumbUrl: g.thumbnail_url || g.media_url,
@@ -1384,6 +1398,7 @@ export function AdminWorkspace({
             )
           }
           onSubmit={handleSaveEditor}
+              suggestions={{ categories: categorySuggestions(data.gallery), events: eventNames }}
         />
       )}
 
@@ -1579,6 +1594,7 @@ function EditorModal({
   onClose,
   onChange,
   onSubmit,
+  suggestions,
 }: {
   editorState: {
     resource: ResourceName;
@@ -1591,6 +1607,7 @@ function EditorModal({
   onClose: () => void;
   onChange: (key: string, val: unknown) => void;
   onSubmit: (e: React.FormEvent) => void;
+  suggestions: { categories: string[]; events: string[] };
 }) {
   const { resource, mode, draft } = editorState;
   const val = (k: string) => String(draft[k] ?? "");
@@ -2021,20 +2038,44 @@ function EditorModal({
                 { label: "ESP32 Lab", path: "/images/macro-esp32.webp" },
               ]}
             />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-semibold">
                 Category
-                <select
+                <input
                   value={val("category")}
                   onChange={(e) => onChange("category", e.target.value)}
+                  list="gallery-categories"
+                  required
+                  minLength={2}
+                  maxLength={40}
                   className={inputBaseClass}
-                >
-                  <option value="Studio Life">Studio Life</option>
-                  <option value="Hackathons">Hackathons</option>
-                  <option value="Hardware Builds">Hardware Builds</option>
-                  <option value="Workshops">Workshops</option>
-                </select>
+                />
+                <span className="font-normal text-text-secondary">Pick one, or type a new name to add a category.</span>
               </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Event name
+                <input
+                  value={val("event_name")}
+                  onChange={(e) => onChange("event_name", e.target.value)}
+                  list="gallery-events"
+                  maxLength={120}
+                  placeholder="Optional"
+                  className={inputBaseClass}
+                />
+                <span className="font-normal text-text-secondary">Pick an event, or type any name.</span>
+              </label>
+              <datalist id="gallery-categories">
+                {suggestions.categories.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+              <datalist id="gallery-events">
+                {suggestions.events.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-semibold">
                 Media Type
                 <select
@@ -2533,4 +2574,10 @@ function SettingsSection({
       {confirmModal}
     </div>
   );
-}
+}import {
+  categorySuggestions,
+  galleryCategories,
+  galleryEvents,
+  matchExisting,
+} from "@/lib/utilities/gallery";
+

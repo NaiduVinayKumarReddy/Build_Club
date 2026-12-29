@@ -360,7 +360,8 @@ export const adminTeamSchema = z.object({
 export const adminGallerySchema = z.object({
   title: z.string().trim().min(2).max(120),
   caption: z.string().trim().min(4).max(300),
-  category: z.enum(["Workshops", "Hardware Builds", "Hackathons", "Studio Life"]),
+  category: z.string().trim().min(2, "Enter a category.").max(40),
+  event_name: z.string().trim().max(120).default(""),
   media_type: z.enum(["image", "video"]).default("image"),
   media_url: mediaPath,
   thumbnail_url: mediaPath.nullable().optional(),

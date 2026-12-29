@@ -69,7 +69,7 @@ for (const [label, sections] of [
             short: boxes.filter((b) => b.height < 40).map((b) => b.text),
             outside: boxes.filter((b) => b.right > innerWidth || b.left < 0).map((b) => b.text),
             gaps: [...new Set(links.slice(1).map((b, i) => Math.round(b.left - links[i].right)))],
-            navOffset: links.length ? (links[0].left + links.at(-1)!.right) / 2 - innerWidth / 2 : 0,
+            navOffset: links.length ? (links[0].left + links.at(-1)!.right) / 2 - document.documentElement.clientWidth / 2 : 0,
           };
         });
         const where = `${role} ${width}px`;

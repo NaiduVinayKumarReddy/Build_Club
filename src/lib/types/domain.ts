@@ -250,7 +250,10 @@ export interface GalleryItem {
   id: string;
   title: string;
   caption: string;
-  category: "Workshops" | "Hardware Builds" | "Hackathons" | "Studio Life";
+  /** Any name the club chooses */
+  category: string;
+  /** The event the photo was taken at, if any */
+  event_name?: string;
   media_type: "image" | "video";
   media_url: string;
   thumbnail_url: string | null;

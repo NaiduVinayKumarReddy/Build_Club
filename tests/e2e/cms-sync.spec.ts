@@ -200,3 +200,85 @@ test("gallery photos open in a viewer that works from the keyboard", async ({ br
   await visitor.getByRole("tab", { name: "Hackathons" }).click();
   await expect(photo).toHaveCount(0);
 });
+
+test("photos take any category and an event name, and visitors can filter by both", async ({ browser }) => {
+  const add = (title: string, category: string, event_name: string) =>
+    server.cms("admin", {
+      resource: "gallery",
+      action: "create",
+      payload: {
+        title,
+        caption: "Taken by the club.",
+        category,
+        event_name,
+        media_url: "/images/event-hackathon.webp",
+        is_published: true,
+      },
+    });
+  await add("Older photo", "Workshops", "");
+
+  const admin = await openAs(browser, "admin", "/admin/gallery");
+  const editor = admin.getByRole("dialog");
+  // The button is on screen a moment before it starts to respond
+  const openEditor = () =>
+    expect(async () => {
+      await admin.getByRole("button", { name: "New photo" }).click({ timeout: 1_000 });
+      await expect(editor).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+  await openEditor();
+  await editor.getByLabel("Title").fill("Arena floor");
+  await editor.getByLabel("Caption").fill("Two robots in the arena.");
+  await editor.getByRole("button", { name: "Hackathon", exact: true }).click();
+  await editor.getByLabel("Category").fill("Robot Wars");
+  await editor.getByLabel("Event name").fill("NEXORA");
+  await editor.getByRole("button", { name: "Publish" }).click();
+  await expect(admin.getByRole("heading", { name: "Arena floor" })).toBeVisible();
+  expect(await server.db.collection("gallery_items").findOne({ title: "Arena floor" })).toMatchObject({
+    category: "Robot Wars",
+    event_name: "NEXORA",
+    is_published: true,
+  });
+
+  // A different spelling joins the category that already exists
+  await openEditor();
+  await editor.getByLabel("Title").fill("Pit crew");
+  await editor.getByLabel("Caption").fill("Repairs between rounds.");
+  await editor.getByRole("button", { name: "Hackathon", exact: true }).click();
+  await editor.getByLabel("Category").fill("robot  wars");
+  await editor.getByLabel("Event name").fill("Lab Open Day");
+  await editor.getByRole("button", { name: "Publish" }).click();
+  await expect(admin.getByRole("heading", { name: "Pit crew" })).toBeVisible();
+  expect((await server.db.collection("gallery_items").findOne({ title: "Pit crew" }))?.category).toBe("Robot Wars");
+
+  // Changing one field leaves the others alone
+  const crew = await server.db.collection("gallery_items").findOne({ title: "Pit crew" });
+  await server.cms("admin", {
+    resource: "gallery",
+    action: "update",
+    id: crew?.id,
+    payload: { caption: "Repairs between two rounds." },
+  });
+  expect(await server.db.collection("gallery_items").findOne({ id: crew?.id })).toMatchObject({
+    caption: "Repairs between two rounds.",
+    category: "Robot Wars",
+    event_name: "Lab Open Day",
+  });
+
+  for (const width of [320, 1280]) {
+    const visitor = await openAs(browser, "visitor", "/gallery", width);
+    const photo = (name: string) => visitor.getByRole("button", { name: new RegExp(name) });
+    await expect(visitor.getByRole("tab")).toHaveText(["All Photos", "Workshops", "Robot Wars"]);
+    await visitor.getByRole("tab", { name: "Robot Wars" }).click();
+    await expect(visitor.getByRole("tabpanel", { name: "Robot Wars" })).toBeVisible();
+    await expect(photo("Older photo")).toHaveCount(0);
+    await expect(photo("Pit crew")).toBeVisible();
+    await visitor.getByLabel("Event").selectOption("NEXORA");
+    await expect(photo("Pit crew")).toHaveCount(0);
+    await expect(photo("Arena floor")).toContainText("NEXORA");
+    await visitor.getByRole("tab", { name: "Workshops" }).click();
+    await visitor.getByRole("button", { name: "Show all photos" }).click();
+    await expect(photo("Older photo")).toBeVisible();
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await visitor.screenshot({ path: `test-results/gallery-${width}.png`, fullPage: true });
+  }
+});

@@ -25,7 +25,7 @@ export function FieldWrapper({
       >
         <span>{label}</span>
         {required && (
-          <span className="text-accent" aria-hidden="true">
+          <span className="text-accent-text" aria-hidden="true">
             *
           </span>
         )}

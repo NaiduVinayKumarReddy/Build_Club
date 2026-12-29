@@ -23,7 +23,7 @@ export function AdminImageInput({
   label: string;
   value: string;
   onChange: (nextUrl: string) => void;
-  folder?: "gallery" | "team" | "events" | "projects" | "components" | "general";
+  folder?: "gallery" | "team" | "events" | "projects" | "journal" | "components" | "general";
   required?: boolean;
   placeholder?: string;
   presets?: ImagePresetOption[];
@@ -66,11 +66,11 @@ export function AdminImageInput({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3.5">
+    <div className="flex flex-col gap-2 rounded border border-border bg-surface p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-text-primary">
           {label}
-          {required ? <span className="ml-1 text-accent">*</span> : null}
+          {required ? <span className="ml-1 text-accent-text">*</span> : null}
         </span>
         <div className="flex items-center gap-2">
           <input

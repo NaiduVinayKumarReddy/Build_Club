@@ -16,6 +16,7 @@ import { HomeMotionChoreography } from "@/components/home/HomeMotionChoreography
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { FacultyCoordinators } from "@/components/team/FacultyCoordinators";
+import { JournalIndex } from "@/components/journal/JournalIndex";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { Badge } from "@/components/ui/Badge";
 import {
@@ -23,6 +24,7 @@ import {
   getPublishedAnnouncements,
   getPublishedEvents,
   getPublishedGallery,
+  getPublishedJournal,
   getPublishedProjects,
   getPublishedTeam,
   getVisibleCmsComponents,
@@ -104,15 +106,17 @@ export default async function HomePage() {
   ]);
   const sections = resolveSectionVisibility(settings);
 
-  const [events, projects, team, gallery, announcements] = await Promise.all([
+  const [events, projects, team, gallery, announcements, journal] = await Promise.all([
     sections.events ? getPublishedEvents() : Promise.resolve([]),
     sections.projects ? getPublishedProjects() : Promise.resolve([]),
     sections.team || sections.mentors ? getPublishedTeam() : Promise.resolve([]),
     sections.gallery ? getPublishedGallery() : Promise.resolve([]),
     sections.announcements ? getPublishedAnnouncements() : Promise.resolve([]),
+    sections.journal ? getPublishedJournal() : Promise.resolve([]),
   ]);
 
-  const featuredEvent = events.find((e) => e.featured) ?? events[0] ?? null;
+  const openEvents = events.filter((e) => e.status !== "past");
+  const featuredEvent = openEvents.find((e) => e.featured) ?? openEvents[0] ?? null;
   const flagshipProject = projects.find((p) => p.featured) ?? projects[0] ?? null;
   const secondaryProjects = projects
     .filter((p) => p.id !== flagshipProject?.id)
@@ -122,7 +126,6 @@ export default async function HomePage() {
   const previewTeam = studentMembers.slice(0, 4);
   const previewGallery = gallery.slice(0, 3);
   const latestNotice = announcements[0] ?? null;
-  const showMobileStats = sections.team || sections.activities;
   const hasCommunityRightColumn =
     (sections.mentors && facultyMembers.length > 0) ||
     (sections.team && previewTeam.length > 0) ||
@@ -143,54 +146,15 @@ export default async function HomePage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         {/* ROBOTICS + IoT HERO */}
-        {sections.hero && <RoboticsHero />}
+        {sections.hero && (
+          <RoboticsHero tagline={settings.hero_tagline} intro={settings.hero_intro} />
+        )}
 
         <HomeMotionChoreography>
           {/* DARK CINEMATIC MANIFESTO STRIP */}
           {sections.marquee && <AtelierMarqueeStrip />}
 
           <CmsSlotRenderer components={cmsComponents} slot="top" />
-
-          {/* SIMPLE COMMUNITY STATS STRIP (MOBILE, shown only when verified metrics are ready) */}
-          {showMobileStats && (
-            <div className="border-b border-border bg-surface-secondary py-3.5 lg:hidden">
-              <div className="mx-auto grid max-w-[1360px] grid-cols-3 divide-x divide-border px-4 text-center font-mono">
-                <div className="px-2">
-                  <span className="block text-xs text-text-secondary">
-                    Members
-                  </span>
-                  <span
-                    data-countup="50"
-                    className="text-lg font-bold tabular-nums text-accent-secondary"
-                  >
-                    50
-                  </span>
-                </div>
-                <div className="px-2">
-                  <span className="block text-xs text-text-secondary">
-                    Build Teams
-                  </span>
-                  <span
-                    data-countup="6"
-                    className="text-lg font-bold tabular-nums text-accent-text"
-                  >
-                    6
-                  </span>
-                </div>
-                <div className="px-2">
-                  <span className="block text-xs text-text-secondary">
-                    Tracks
-                  </span>
-                  <span
-                    data-countup="4"
-                    className="text-lg font-bold tabular-nums text-text-primary"
-                  >
-                    4
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* SINGLE PRE-LAUNCH OVERVIEW WHEN ANY SHOWCASE SECTION IS STILL BEING PREPARED */}
           {hasPendingSections && sections.join_banner && (
@@ -840,6 +804,29 @@ export default async function HomePage() {
               )}
             </div>
           </section>
+          )}
+
+          {sections.journal && journal.length > 0 && (
+            <section
+              data-section-id="journal"
+              className="relative z-10 border-b border-border bg-obsidian py-[clamp(28px,6vw,68px)]"
+            >
+              <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+                <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                  <h2 className="font-display text-[clamp(30px,4.5vw,64px)] font-bold leading-[1.04] tracking-tight text-text-primary">
+                    From the logbook
+                  </h2>
+                  <Link
+                    href="/journal"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-text hover:text-accent"
+                  >
+                    <span>Read the journal</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+                <JournalIndex posts={journal.slice(0, 3)} />
+              </div>
+            </section>
           )}
 
           <CmsSlotRenderer components={cmsComponents} slot="bottom" />

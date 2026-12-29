@@ -3,6 +3,7 @@ interface RateBucket {
   resetAt: number;
 }
 
+const MAX_BUCKETS = 5_000;
 const buckets = new Map<string, RateBucket>();
 
 export function checkRateLimit(
@@ -11,6 +12,9 @@ export function checkRateLimit(
   windowMs = 60_000
 ): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
   const now = Date.now();
+  if (buckets.size > MAX_BUCKETS) {
+    for (const [k, bucket] of buckets) if (now > bucket.resetAt) buckets.delete(k);
+  }
   const current = buckets.get(key);
 
   if (!current || now > current.resetAt) {

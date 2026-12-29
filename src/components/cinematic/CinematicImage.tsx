@@ -111,7 +111,8 @@ export function CinematicImage({ src, alt, className, onLoad, ...props }: ImageP
         }}
         className={cn(
           "transition-opacity duration-500 ease-out",
-          loaded ? "opacity-100" : "opacity-0",
+          // Priority images are visible in the server HTML instead of waiting for JavaScript
+          loaded || props.priority ? "opacity-100" : "opacity-0",
           className
         )}
         {...props}

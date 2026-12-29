@@ -5,6 +5,7 @@ import {
   isJwtConfigured,
   OAUTH_STATE_COOKIE,
 } from "@/lib/auth/member-jwt";
+import { sanitizeNextPath } from "@/lib/utilities/request-guard";
 
 function getOrigin(req: NextRequest): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -15,11 +16,6 @@ function getOrigin(req: NextRequest): string {
     return req.nextUrl.origin;
   }
   return configured || "http://localhost:3000";
-}
-
-function sanitizeNextPath(raw: string | null): string {
-  if (!raw) return "/";
-  return /^\/(?!\/)/.test(raw) ? raw : "/";
 }
 
 export async function GET(req: NextRequest) {

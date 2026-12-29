@@ -224,7 +224,7 @@ export function TeamDatasheetPanel({
               <h3 className="mt-2 font-display text-2xl font-bold leading-tight text-soft-white">
                 {member.name}
               </h3>
-              <p className="mt-1 text-sm font-medium text-accent">{member.role}</p>
+              <p className="mt-1 text-sm font-medium text-accent-text">{member.role}</p>
             </div>
           </div>
 

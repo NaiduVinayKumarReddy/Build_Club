@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
 import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
+import { bumpContentRevision } from "@/lib/data/content-revision";
 import type { AdminUserRecord, ClubEvent, EventRegistration } from "@/lib/types/domain";
 
 export type ResourceName =
@@ -10,6 +11,7 @@ export type ResourceName =
   | "team"
   | "gallery"
   | "announcements"
+  | "journal"
   | "applications"
   | "messages"
   | "adminRoles"
@@ -24,6 +26,7 @@ const MONGO_COLLECTION_MAP: Record<ResourceName, string> = {
   team: "team_members",
   gallery: "gallery_items",
   announcements: "announcements",
+  journal: "journal_posts",
   applications: "membership_applications",
   messages: "contact_messages",
   adminRoles: "admin_roles",
@@ -41,13 +44,67 @@ function sanitizeDocumentPatch(input: Record<string, unknown>): Record<string, u
   return clean;
 }
 
-export async function mutateAdminResource(params: {
+interface MutationParams {
   resource: ResourceName;
   action: "create" | "update" | "delete";
   id?: string;
   payload?: Record<string, unknown>;
+  /** `updated_at` the editor loaded; a mismatch means someone else saved in between. */
+  expectedUpdatedAt?: string;
   actorEmail?: string;
-}): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
+  actorRole?: string;
+}
+
+type MutationResult =
+  | { ok: true; data: unknown; liveSync?: boolean }
+  | { ok: false; error: string; code?: "CONFLICT" };
+
+/** Submissions and accounts never appear on public pages, so they do not trigger a live refresh. */
+const PRIVATE_RESOURCES: ResourceName[] = ["applications", "messages", "adminRoles", "members"];
+
+export async function mutateAdminResource(params: MutationParams): Promise<MutationResult> {
+  const result = await applyMutation(params);
+  if (!result.ok) return result;
+
+  try {
+    const db = await getMongoDb();
+    await db.collection("admin_audit").insertOne({
+      at: new Date().toISOString(),
+      actor: params.actorEmail ?? null,
+      role: params.actorRole ?? null,
+      resource: params.resource,
+      action: params.action,
+      record_id: params.id ?? (result.data as { id?: unknown } | null)?.id ?? null,
+      fields: Object.keys(params.payload ?? {}),
+    });
+  } catch (err) {
+    console.error("[admin] Audit entry could not be written:", err);
+  }
+
+  if (PRIVATE_RESOURCES.includes(params.resource)) return result;
+  return { ...result, liveSync: await bumpContentRevision() };
+}
+
+/** Archiving always unpublishes, publishing always un-archives, and first publish sets the date. */
+function applyPublishingRules(
+  resource: ResourceName,
+  patch: Record<string, unknown>,
+  existing: Record<string, unknown> | null
+) {
+  if (patch.is_archived === true) patch.is_published = false;
+  else if (patch.is_published === true) patch.is_archived = false;
+
+  if (resource !== "announcements" && resource !== "journal") return;
+  if (patch.is_published === true && !existing?.published_at) {
+    patch.published_at = new Date().toISOString();
+  }
+  if (resource === "journal" && typeof patch.content === "string") {
+    const words = patch.content.split(/\s+/).filter(Boolean).length;
+    patch.reading_time_minutes = Math.max(1, Math.round(words / 220));
+  }
+}
+
+async function applyMutation(params: MutationParams): Promise<MutationResult> {
   const { resource, action, id, payload } = params;
 
   // Fail closed when MongoDB is not configured (never fall back to Demo Mode)
@@ -65,18 +122,11 @@ export async function mutateAdminResource(params: {
         return { ok: false, error: "Settings cannot be deleted." };
       }
       const patch = sanitizeDocumentPatch(payload ?? {});
-      const existingSettings = await col.findOne({ id: 1 });
-      const existingSections =
-        existingSettings && typeof existingSettings.sections === "object" && existingSettings.sections
-          ? (existingSettings.sections as Record<string, unknown>)
-          : {};
-      const nextSections =
-        patch.sections && typeof patch.sections === "object"
-          ? { ...existingSections, ...(patch.sections as Record<string, unknown>) }
-          : undefined;
-      if (nextSections) {
-        patch.sections = nextSections;
+      // Write each toggle separately so two admins switching sections cannot undo each other
+      if (patch.sections && typeof patch.sections === "object") {
+        for (const [key, value] of Object.entries(patch.sections)) patch[`sections.${key}`] = value;
       }
+      delete patch.sections;
 
       const updated = await col.findOneAndUpdate(
         { id: 1 },
@@ -134,6 +184,7 @@ export async function mutateAdminResource(params: {
       if (resource === "events" && typeof base.registered_count !== "number") {
         base.registered_count = 0;
       }
+      applyPublishingRules(resource, base, null);
       const prefix = resource === "components" ? "cmp" : resource.slice(0, 3);
       const newRecord: Record<string, unknown> = {
         id: `${prefix}-${randomUUID()}`,
@@ -204,8 +255,20 @@ export async function mutateAdminResource(params: {
         return { ok: true, data: doc };
       }
 
+      const existing = await col.findOne({ id });
+      if (!existing) return { ok: false, error: "Record not found." };
+      applyPublishingRules(resource, patch, existing);
+
+      if (resource === "events") {
+        const startsAt = ("starts_at" in patch ? patch.starts_at : existing.starts_at) as string | null;
+        const endsAt = ("ends_at" in patch ? patch.ends_at : existing.ends_at) as string | null;
+        if (startsAt && endsAt && Date.parse(endsAt) < Date.parse(startsAt)) {
+          return { ok: false, error: "The event cannot end before it starts." };
+        }
+      }
+
       const updated = await col.findOneAndUpdate(
-        { id },
+        params.expectedUpdatedAt ? { id, updated_at: params.expectedUpdatedAt } : { id },
         {
           $set: {
             ...patch,
@@ -214,7 +277,14 @@ export async function mutateAdminResource(params: {
         },
         { returnDocument: "after" }
       );
-      if (!updated) return { ok: false, error: "Record not found." };
+      if (!updated) {
+        return {
+          ok: false,
+          code: "CONFLICT",
+          error:
+            "Someone else changed this record while you were editing. Copy your changes, reopen it and try again.",
+        };
+      }
       const doc: Record<string, unknown> = { ...updated };
       delete doc._id;
       return { ok: true, data: doc };
@@ -285,6 +355,7 @@ export async function mutateAdminResource(params: {
     if (msg.includes("E11000")) {
       return { ok: false, error: "A record with that unique email or slug already exists." };
     }
-    return { ok: false, error: msg };
+    console.error(`[admin] ${action} ${resource} failed:`, err);
+    return { ok: false, error: "The change could not be saved. Please try again." };
   }
 }

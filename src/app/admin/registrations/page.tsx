@@ -6,7 +6,7 @@ import { requireAdminPage } from "@/lib/auth/require-admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminRegistrationsPage() {
-  const { session, snapshot } = await requireAdminPage();
+  const { session, snapshot } = await requireAdminPage("registrations");
 
   return (
     <AdminShell

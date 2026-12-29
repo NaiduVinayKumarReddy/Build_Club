@@ -132,7 +132,7 @@ interface TierProfile {
   particleScale: number;
 }
 
-export function RoboticsHero() {
+export function RoboticsHero({ tagline, intro }: { tagline?: string; intro?: string }) {
   const { resolvedTheme } = useTheme();
   const { preloaderActive } = useCinematic();
   const isLight = resolvedTheme === "light";
@@ -925,12 +925,12 @@ export function RoboticsHero() {
             </h1>
 
             <p className="mt-2.5 font-display text-[1.32rem] leading-[1.2] font-semibold tracking-tight text-text-primary/95 dark:mt-2 dark:text-[1.28rem] dark:text-[#F3F1EA]/95 sm:text-2xl md:mt-3.5">
-              Ideas don&apos;t build themselves. We do.
+              {tagline || "Ideas don't build themselves. We do."}
             </p>
 
             <p className="mt-2 max-w-[24rem] text-[1.02rem] leading-[1.55] text-text-secondary dark:max-w-lg dark:text-[1.03rem] dark:leading-[1.6] dark:text-[#B7C0BA] [text-wrap:pretty] md:mt-2.5 md:max-w-lg md:text-[clamp(15px,1.1vw,18px)] dark:md:text-[clamp(15px,1.15vw,17px)]">
-              A community of curious minds, creative thinkers and ambitious builders turning
-              imagination into working hardware, software and experimental technology.
+              {intro ||
+                "A community of curious minds, creative thinkers and ambitious builders turning imagination into working hardware, software and experimental technology."}
             </p>
           </div>
         </div>

@@ -27,7 +27,7 @@ export function AdminEventFieldsEditor({
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-3">
       {/* Custom Registration Form Fields */}
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary p-3.5">
+      <div className="flex flex-col gap-2 rounded border border-border bg-surface-secondary p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-mono text-[11px] font-bold uppercase text-accent-secondary">
@@ -208,7 +208,7 @@ export function AdminEventFieldsEditor({
       </div>
 
       {/* Required Info / What to Bring */}
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary p-3.5">
+      <div className="flex flex-col gap-2 rounded border border-border bg-surface-secondary p-3.5">
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] font-bold uppercase text-accent-secondary">
             Required Info &amp; Prerequisites ({requirements.length})
@@ -252,7 +252,7 @@ export function AdminEventFieldsEditor({
       </div>
 
       {/* Schedule Builder */}
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary p-3.5">
+      <div className="flex flex-col gap-2 rounded border border-border bg-surface-secondary p-3.5">
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] font-bold uppercase text-accent-secondary">
             Event Schedule ({schedule.length})

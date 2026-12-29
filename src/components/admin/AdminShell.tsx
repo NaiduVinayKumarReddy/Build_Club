@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   Blocks,
+  BookOpen,
   Calendar,
   ClipboardList,
   FolderGit2,
@@ -19,25 +20,34 @@ import {
   UserPlus,
   Users,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import type { AdminSession } from "@/lib/auth/admin-session";
+import { can } from "@/lib/auth/permissions";
+import type { ResourceName } from "@/lib/data/admin-mutations";
 import { cn } from "@/lib/utilities/cn";
 
-const ADMIN_NAV = [
+const ADMIN_NAV: Array<{
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  resource?: ResourceName;
+}> = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/components", label: "Components & Sections", icon: Blocks },
-  { href: "/admin/events", label: "Events & Forms", icon: Calendar },
-  { href: "/admin/registrations", label: "Registrations", icon: ClipboardList },
-  { href: "/admin/projects", label: "Projects", icon: FolderGit2 },
-  { href: "/admin/team", label: "Team", icon: Users },
-  { href: "/admin/members", label: "Members & Resumes", icon: UserCheck },
-  { href: "/admin/gallery", label: "Gallery", icon: Images },
-  { href: "/admin/announcements", label: "Announcements", icon: Bell },
-  { href: "/admin/applications", label: "Applications", icon: UserPlus },
-  { href: "/admin/messages", label: "Messages", icon: Inbox },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/components", label: "Components & Sections", icon: Blocks, resource: "components" },
+  { href: "/admin/events", label: "Events & Forms", icon: Calendar, resource: "events" },
+  { href: "/admin/registrations", label: "Registrations", icon: ClipboardList, resource: "registrations" },
+  { href: "/admin/projects", label: "Projects", icon: FolderGit2, resource: "projects" },
+  { href: "/admin/team", label: "Team", icon: Users, resource: "team" },
+  { href: "/admin/members", label: "Members & Resumes", icon: UserCheck, resource: "members" },
+  { href: "/admin/gallery", label: "Gallery", icon: Images, resource: "gallery" },
+  { href: "/admin/journal", label: "Journal", icon: BookOpen, resource: "journal" },
+  { href: "/admin/announcements", label: "Announcements", icon: Bell, resource: "announcements" },
+  { href: "/admin/applications", label: "Applications", icon: UserPlus, resource: "applications" },
+  { href: "/admin/messages", label: "Messages", icon: Inbox, resource: "messages" },
+  { href: "/admin/settings", label: "Settings", icon: Settings, resource: "adminRoles" },
 ];
 
 export function AdminShell({
@@ -54,6 +64,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const nav = ADMIN_NAV.filter((item) => !item.resource || can(session.role, item.resource, "read"));
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -78,13 +89,13 @@ export function AdminShell({
                 BUILD CLUB
               </span>
               <span className="font-mono text-[10px] text-accent-secondary">
-                ATELIER ADMIN
+                Site admin
               </span>
             </div>
           </Link>
 
           <nav aria-label="Admin navigation" className="flex flex-col gap-1">
-            {ADMIN_NAV.map((item) => {
+            {nav.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
               return (
@@ -186,7 +197,7 @@ export function AdminShell({
             <div className="flex flex-col gap-4 overflow-y-auto">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="font-display text-sm font-bold text-soft-white">
-                  ATELIER ADMIN
+                  Site admin
                 </span>
                 <button
                   type="button"
@@ -198,7 +209,7 @@ export function AdminShell({
                 </button>
               </div>
               <nav className="flex flex-col gap-1">
-                {ADMIN_NAV.map((item) => {
+                {nav.map((item) => {
                   const Icon = item.icon;
                   const active = pathname === item.href;
                   return (
@@ -209,7 +220,7 @@ export function AdminShell({
                       className={cn(
                         "flex items-center gap-2.5 rounded px-3 py-2 font-mono text-xs font-semibold",
                         active
-                          ? "bg-accent text-obsidian"
+                          ? "bg-accent text-on-accent"
                           : "text-titanium hover:bg-surface hover:text-soft-white"
                       )}
                     >

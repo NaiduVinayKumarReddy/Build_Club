@@ -8,11 +8,13 @@ import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { Reveal } from "@/components/motion/Reveal";
 import { Magnetic } from "@/components/ui/Magnetic";
+import { useSiteChrome } from "@/components/site/SiteChromeProvider";
 import { isNavHrefVisible } from "@/lib/data/launch-mode";
 import { cn } from "@/lib/utilities/cn";
 
 export function SiteFooter() {
   const { reduceEffects } = useCinematic();
+  const { sections, address, footerBlurb, contactEmail, socialLinks } = useSiteChrome();
   const footerRef = useRef<HTMLElement>(null);
   const [litWordmark, setLitWordmark] = useState(false);
 
@@ -167,8 +169,7 @@ export function SiteFooter() {
           </div>
 
           <p className="max-w-sm text-sm leading-relaxed text-text-secondary [text-wrap:pretty]">
-            An independent student engineering community turning curiosity into working
-            hardware, software, robotics, and creative technology.
+            {footerBlurb}
           </p>
 
           <p className="font-mono text-xs tracking-wide text-text-secondary">
@@ -187,7 +188,7 @@ export function SiteFooter() {
             >
               About
             </Link>
-            {isNavHrefVisible("/activities") && (
+            {isNavHrefVisible("/activities", sections) && (
               <Link
                 href="/activities"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -195,7 +196,7 @@ export function SiteFooter() {
                 Activities
               </Link>
             )}
-            {isNavHrefVisible("/events") && (
+            {isNavHrefVisible("/events", sections) && (
               <Link
                 href="/events"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -203,7 +204,7 @@ export function SiteFooter() {
                 Events
               </Link>
             )}
-            {isNavHrefVisible("/projects") && (
+            {isNavHrefVisible("/projects", sections) && (
               <Link
                 href="/projects"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -211,7 +212,7 @@ export function SiteFooter() {
                 Projects
               </Link>
             )}
-            {isNavHrefVisible("/team") && (
+            {isNavHrefVisible("/team", sections) && (
               <Link
                 href="/team"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -225,7 +226,7 @@ export function SiteFooter() {
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary">
               Explore
             </span>
-            {isNavHrefVisible("/gallery") && (
+            {isNavHrefVisible("/gallery", sections) && (
               <Link
                 href="/gallery"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -233,7 +234,15 @@ export function SiteFooter() {
                 Gallery
               </Link>
             )}
-            {isNavHrefVisible("/announcements") && (
+            {isNavHrefVisible("/journal", sections) && (
+              <Link
+                href="/journal"
+                className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+              >
+                Journal
+              </Link>
+            )}
+            {isNavHrefVisible("/announcements", sections) && (
               <Link
                 href="/announcements"
                 className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
@@ -261,15 +270,35 @@ export function SiteFooter() {
             Workshop Location
           </span>
           <span className="text-sm leading-relaxed text-text-secondary">
-            Vishnupur, Bhimavaram, West Godavari, Andhra Pradesh 534202
+            {address}
           </span>
+          {contactEmail && (
+            <a href={`mailto:${contactEmail}`} className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary">
+              {contactEmail}
+            </a>
+          )}
+          {socialLinks.length > 0 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {socialLinks.map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-fit rounded py-0.5 text-sm text-text-secondary transition-colors hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary"
+                >
+                  {social.label}
+                </a>
+              ))}
+            </div>
+          )}
         </Reveal>
       </div>
 
       {/* Bottom Legal & Copyright Strip */}
       <div className="relative border-t border-border bg-surface-secondary/95 py-4 pb-[calc(18px+env(safe-area-inset-bottom,0px))] transition-colors duration-300">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,48px)] font-mono text-xs text-text-secondary">
-          <span>© 2026 BUILD CLUB · Vishnu Institute of Technology</span>
+          <span>© {new Date().getFullYear()} BUILD CLUB · Vishnu Institute of Technology</span>
           <span>Bhimavaram, Andhra Pradesh</span>
         </div>
       </div>

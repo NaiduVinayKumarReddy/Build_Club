@@ -9,7 +9,14 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Code2, ExternalLink } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  Code2,
+  ExternalLink,
+  Globe,
+} from "lucide-react";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { Reveal } from "@/components/motion/Reveal";
@@ -610,7 +617,7 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                                 />
                               </div>
                             ) : (
-                              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-accent/70 bg-surface-secondary font-display text-lg font-bold text-accent shadow-[0_0_20px_rgba(224,101,47,0.22)]">
+                              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-accent/70 bg-surface-secondary font-display text-lg font-bold text-accent-text shadow-[0_0_20px_rgba(224,101,47,0.22)]">
                                 {initials}
                               </div>
                             )}
@@ -627,7 +634,14 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                             </p>
                           </div>
 
-                          <p className="text-sm leading-relaxed text-titanium">{member.bio}</p>
+                          {member.bio && (
+                            <p className="text-sm leading-relaxed text-titanium">{member.bio}</p>
+                          )}
+                          {member.skills && member.skills.length > 0 && (
+                            <p className="font-mono text-[11px] leading-relaxed text-text-muted">
+                              {member.skills.join(" / ")}
+                            </p>
+                          )}
                         </div>
 
                         <div className="relative flex items-center justify-between border-t border-border pt-4">
@@ -655,6 +669,28 @@ export function TeamCastClient({ members }: { members: TeamMember[] }) {
                                 className="text-titanium hover:text-accent-secondary"
                               >
                                 <ExternalLink className="h-4 w-4" />
+                              </a>
+                            )}
+                            {member.instagram_url && (
+                              <a
+                                href={member.instagram_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${displayName} Instagram`}
+                                className="text-titanium hover:text-accent"
+                              >
+                                <Camera className="h-4 w-4" />
+                              </a>
+                            )}
+                            {member.website_url && (
+                              <a
+                                href={member.website_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${displayName} website`}
+                                className="text-titanium hover:text-accent"
+                              >
+                                <Globe className="h-4 w-4" />
                               </a>
                             )}
                           </div>

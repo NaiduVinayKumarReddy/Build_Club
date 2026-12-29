@@ -6,8 +6,7 @@ import { PageBanner } from "@/components/layout/PageBanner";
 import { TiltCard } from "@/components/cinematic/TiltCard";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ContactForm } from "@/components/forms/ContactForm";
-import { getVisibleCmsComponents } from "@/lib/data/repository";
-import { CLUB_CONTACT_CONFIG } from "@/lib/data/site-config";
+import { getSiteChrome, getVisibleCmsComponents } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +17,11 @@ export const metadata = {
 };
 
 export default async function ContactPage() {
-  const cmsComponents = await getVisibleCmsComponents("contact");
-  const { email, facultyContact, socialLinks } = CLUB_CONTACT_CONFIG;
+  const [cmsComponents, chrome] = await Promise.all([
+    getVisibleCmsComponents("contact"),
+    getSiteChrome(),
+  ]);
+  const { contactEmail: email, faculty: facultyContact, socialLinks, address } = chrome;
   const hasEmail = email.length > 0;
   const hasFaculty =
     facultyContact.name.length > 0 || facultyContact.email.length > 0;
@@ -62,7 +64,7 @@ export default async function ContactPage() {
                       WORKSHOP ADDRESS
                     </span>
                     <p className="mt-0.5 text-sm text-soft-white">
-                      Vishnupur, Bhimavaram, West Godavari, Andhra Pradesh 534202
+                      {address}
                     </p>
                   </div>
                 </div>

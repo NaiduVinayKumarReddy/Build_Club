@@ -9,6 +9,7 @@ import {
   OAUTH_STATE_COOKIE,
   signMemberJwt,
 } from "@/lib/auth/member-jwt";
+import { sanitizeNextPath } from "@/lib/utilities/request-guard";
 import { getUsersCollection, isMongoConfigured } from "@/lib/db/mongodb";
 
 interface GoogleTokenResponse {
@@ -71,9 +72,7 @@ export async function GET(req: NextRequest) {
   try {
     const parsed = JSON.parse(rawStateCookie) as { state?: string; next?: string };
     storedState = typeof parsed.state === "string" ? parsed.state : "";
-    if (typeof parsed.next === "string" && /^\/(?!\/)/.test(parsed.next)) {
-      nextPath = parsed.next;
-    }
+    nextPath = sanitizeNextPath(parsed.next);
   } catch {
     return loginErrorRedirect(origin, "invalid_state");
   }

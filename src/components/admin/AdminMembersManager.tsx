@@ -10,6 +10,7 @@ import {
   UserX,
   X,
 } from "lucide-react";
+import { AdminDialog } from "@/components/admin/AdminDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { ResourceName } from "@/lib/data/admin-mutations";
@@ -19,10 +20,12 @@ import { cn, formatDateShort } from "@/lib/utilities/cn";
 export function AdminMembersManager({
   members,
   busy,
+  canUpdate,
   onMutate,
 }: {
   members: MemberProfileRecord[];
   busy: boolean;
+  canUpdate: boolean;
   onMutate: (params: {
     resource: ResourceName;
     action: "create" | "update" | "delete";
@@ -55,7 +58,7 @@ export function AdminMembersManager({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -79,7 +82,7 @@ export function AdminMembersManager({
               type="button"
               onClick={() => setFilter(tab.id)}
               className={cn(
-                "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                "rounded px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                 filter === tab.id
                   ? "bg-accent text-on-accent"
                   : "border border-border bg-surface-secondary text-text-secondary hover:text-text-primary"
@@ -100,13 +103,13 @@ export function AdminMembersManager({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, roll no, email..."
-            className="w-full rounded-full border border-border bg-surface-secondary py-1.5 pr-3 pl-9 text-xs text-text-primary focus:border-accent-secondary focus:outline-none"
+            className="w-full rounded border border-border bg-surface-secondary py-1.5 pr-3 pl-9 text-xs text-text-primary focus:border-accent-secondary focus:outline-none"
           />
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface p-12 text-center">
+        <div className="rounded-lg border border-border bg-surface p-12 text-center">
           <p className="font-display text-lg font-bold text-text-primary">
             No matching member profiles found
           </p>
@@ -119,7 +122,7 @@ export function AdminMembersManager({
           {filtered.map((m) => (
             <div
               key={m.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3.5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-secondary">
@@ -191,7 +194,7 @@ export function AdminMembersManager({
                   type="button"
                   variant={m.isActive ? "danger" : "secondary"}
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || !canUpdate}
                   onClick={() =>
                     void onMutate({
                       resource: "members",
@@ -221,12 +224,8 @@ export function AdminMembersManager({
       )}
 
       {inspectMember && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
-        >
-          <div className="flex w-full max-w-lg flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
+        <AdminDialog label="Member profile" onClose={() => setInspectMember(null)}>
+          <div className="flex w-full max-w-lg flex-col gap-4 rounded-lg border border-border bg-surface p-6">
             <div className="flex items-start justify-between gap-4 border-b border-border pb-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-secondary">
@@ -323,7 +322,7 @@ export function AdminMembersManager({
               </div>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

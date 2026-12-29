@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/admin-session";
+import { can } from "@/lib/auth/permissions";
 import { getMemberSession } from "@/lib/auth/member-jwt";
 import { getMemberFilesCollection, isMongoConfigured } from "@/lib/db/mongodb";
 
@@ -39,7 +40,7 @@ export async function GET(
     }
     if (member.email !== fileDoc.ownerEmail) {
       const admin = await getAdminSession();
-      if (!admin) {
+      if (!admin || !can(admin.role, "members", "read")) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
     }

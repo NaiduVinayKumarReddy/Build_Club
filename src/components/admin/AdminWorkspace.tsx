@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -19,10 +21,12 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { inputBaseClass } from "@/components/ui/FormField";
 import { AdminComponentsManager } from "@/components/admin/AdminComponentsManager";
+import { AdminDialog } from "@/components/admin/AdminDialog";
 import { AdminEventFieldsEditor } from "@/components/admin/AdminEventFieldsEditor";
 import { AdminImageInput } from "@/components/admin/AdminImageInput";
 import { AdminMembersManager } from "@/components/admin/AdminMembersManager";
 import type { AdminSession } from "@/lib/auth/admin-session";
+import { can, type AdminAction } from "@/lib/auth/permissions";
 import type { DemoDatabase } from "@/lib/data/demo-store";
 import type { ResourceName } from "@/lib/data/admin-mutations";
 import type { EventCustomField, MemberProfileRecord } from "@/lib/types/domain";
@@ -38,6 +42,7 @@ export type AdminSection =
   | "members"
   | "gallery"
   | "announcements"
+  | "journal"
   | "applications"
   | "messages"
   | "settings";
@@ -50,6 +55,69 @@ interface AdminWorkspaceProps {
 
 const PAGE_SIZE = 8;
 
+/** Content that can be drafted, published and archived. */
+const PUBLISHABLE: ResourceName[] = [
+  "events",
+  "projects",
+  "team",
+  "gallery",
+  "announcements",
+  "journal",
+];
+
+const RESOURCE_LABELS: Partial<Record<ResourceName, string>> = {
+  events: "event",
+  projects: "project",
+  team: "team member",
+  gallery: "photo",
+  announcements: "announcement",
+  journal: "journal entry",
+  adminRoles: "administrator",
+};
+
+/** Pages staff can open before publishing. */
+const PREVIEW_PATHS: Partial<Record<ResourceName, string>> = {
+  events: "/events",
+  projects: "/projects",
+  journal: "/journal",
+};
+
+type LifecycleFilter = "current" | "published" | "drafts" | "archived";
+
+function matchesLifecycle(raw: Record<string, unknown>, lifecycle: LifecycleFilter): boolean {
+  if (lifecycle === "archived") return Boolean(raw.is_archived);
+  if (raw.is_archived) return false;
+  if (lifecycle === "published") return Boolean(raw.is_published);
+  if (lifecycle === "drafts") return !raw.is_published;
+  return true;
+}
+
+function splitList(value: unknown): string[] {
+  return String(value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** ISO timestamp to the local value a datetime-local input expects. */
+function toLocalInput(iso: unknown): string {
+  if (typeof iso !== "string" || !iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function formatEventDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
 export function AdminWorkspace({
   section,
   session,
@@ -58,11 +126,15 @@ export function AdminWorkspace({
   const [data, setData] = useState<DemoDatabase>(initialData);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [lifecycle, setLifecycle] = useState<LifecycleFilter>("current");
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const allowed = (resource: ResourceName, action: AdminAction) =>
+    can(session.role, resource, action);
 
   // Confirmation modal state
   const [confirmDelete, setConfirmDelete] = useState<{
@@ -77,7 +149,9 @@ export function AdminWorkspace({
     mode: "create" | "edit";
     id?: string;
     draft: Record<string, unknown>;
+    original: Record<string, unknown>;
   } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Detail viewer modal (registrations / applications / messages)
   const [detailModal, setDetailModal] = useState<{
@@ -106,9 +180,19 @@ export function AdminWorkspace({
     action: "create" | "update" | "delete";
     id?: string;
     payload?: Record<string, unknown>;
+    expectedUpdatedAt?: string;
     successMessage: string;
   }) {
+    // State updates are async, so a fast double click needs a synchronous guard
+    if (inFlight.current) return false;
+    inFlight.current = true;
     setBusy(true);
+    setSaveError(null);
+    const fail = (text: string) => {
+      setSaveError(text);
+      notify("error", text);
+      return false;
+    };
     try {
       const res = await fetch("/api/admin/resource", {
         method: "POST",
@@ -118,20 +202,28 @@ export function AdminWorkspace({
           action: params.action,
           id: params.id,
           payload: params.payload,
+          expectedUpdatedAt: params.expectedUpdatedAt,
         }),
       });
       const json = await res.json();
-      if (!res.ok) {
-        notify("error", json.error || "Operation failed.");
-        return false;
+      if (res.status === 401) {
+        return fail("Your session has expired. Sign in again in another tab, then save once more.");
       }
-      await refreshSnapshot();
-      notify("success", params.successMessage);
+      if (!res.ok) return fail(json.error || "The change could not be saved.");
+
+      // The save already succeeded: a failed list refresh must not be reported as a failed save
+      await refreshSnapshot().catch(() => undefined);
+      notify(
+        "success",
+        json.liveSync === false
+          ? `${params.successMessage} Visitors will see it after reloading the page.`
+          : params.successMessage
+      );
       return true;
     } catch {
-      notify("error", "Network error while saving changes.");
-      return false;
+      return fail("Could not reach the server. Check your connection and try again.");
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -146,12 +238,15 @@ export function AdminWorkspace({
         category: "Workshop",
         status: "upcoming",
         registration_status: "open",
-        event_date_label: "Upcoming Session",
-        venue: "BUILD CLUB Workshop Lab",
+        event_date_label: "",
+        venue: "",
         eligibility: "All VIT Students (1st–4th Year)",
         capacity: 60,
         registered_count: 0,
-        cover_image: "/images/event-hackathon.webp",
+        cover_image: "",
+        starts_at: null,
+        ends_at: null,
+        registration_url: "",
         schedule: [],
         requirements: [],
         custom_fields: [],
@@ -165,10 +260,10 @@ export function AdminWorkspace({
         description: "",
         category: "Robotics & Hardware",
         status: "Prototype",
-        contributorsText: "[Placeholder: Student Contributors]",
-        technologiesText: "ESP32, KiCad, TypeScript",
-        cover_image: "/images/project-rover.jpg",
-        gallery_images: ["/images/project-rover.jpg"],
+        contributorsText: "",
+        technologiesText: "",
+        cover_image: "",
+        gallery_images: [],
         demo_url: "",
         repo_url: "",
         build_notes: "",
@@ -186,7 +281,10 @@ export function AdminWorkspace({
         avatar_url: "",
         github_url: "",
         linkedin_url: "",
-        display_order: data.team.length + 1,
+        instagram_url: "",
+        website_url: "",
+        skillsText: "",
+        display_order: Math.max(0, ...data.team.map((t) => t.display_order)) + 1,
         is_published: true,
       },
       gallery: {
@@ -194,9 +292,9 @@ export function AdminWorkspace({
         caption: "",
         category: "Studio Life",
         media_type: "image",
-        media_url: "/images/campus-studio.webp",
-        thumbnail_url: "/images/campus-studio.webp",
-        captured_label: "Studio Session",
+        media_url: "",
+        thumbnail_url: "",
+        captured_label: "",
         aspect_ratio: "landscape",
         featured: false,
         is_published: true,
@@ -206,11 +304,22 @@ export function AdminWorkspace({
         slug: "",
         summary: "",
         body: "",
-        category: "Notice",
+        category: "Lab Notice",
         priority: "normal",
-        published_label: "[Placeholder: Current Date]",
+        published_label: formatDateShort(new Date().toISOString()),
         is_published: true,
-        published_at: new Date().toISOString(),
+      },
+      journal: {
+        title: "",
+        slug: "",
+        excerpt: "",
+        content: "",
+        category: "Engineering",
+        author_name: session.fullName,
+        author_role: "",
+        cover_image: "",
+        featured: false,
+        is_published: false,
       },
       adminRoles: {
         email: "",
@@ -219,14 +328,9 @@ export function AdminWorkspace({
         is_active: true,
       },
     };
-    if (resource === "announcements") {
-      defaults.announcements.category = "Lab Notice";
-    }
-    setEditorState({
-      resource,
-      mode: "create",
-      draft: defaults[resource] ?? {},
-    });
+    const draft = defaults[resource] ?? {};
+    setSaveError(null);
+    setEditorState({ resource, mode: "create", draft, original: draft });
   }
 
   function openEditEditor(resource: ResourceName, record: Record<string, unknown>) {
@@ -239,24 +343,28 @@ export function AdminWorkspace({
         ? record.technologies.join(", ")
         : "";
     }
-    setEditorState({
-      resource,
-      mode: "edit",
-      id: String(record.id),
-      draft,
-    });
+    if (resource === "team") {
+      draft.skillsText = Array.isArray(record.skills) ? record.skills.join(", ") : "";
+    }
+    setSaveError(null);
+    setEditorState({ resource, mode: "edit", id: String(record.id), draft, original: draft });
   }
 
   async function handleSaveEditor(e: React.FormEvent) {
     e.preventDefault();
     if (!editorState) return;
-    const { resource, mode, id, draft } = editorState;
-    const payload = { ...draft };
+    const { resource, mode, id, draft, original } = editorState;
+    const payload: Record<string, unknown> = { ...draft };
+    if (mode === "create" && resource !== "adminRoles") {
+      const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+      payload.is_published = submitter?.value === "publish";
+    }
 
     if (
       (resource === "events" ||
         resource === "projects" ||
-        resource === "announcements") &&
+        resource === "announcements" ||
+        resource === "journal") &&
       typeof payload.title === "string" &&
       !payload.slug
     ) {
@@ -264,14 +372,11 @@ export function AdminWorkspace({
     }
 
     if (resource === "projects") {
-      payload.contributors = String(payload.contributorsText || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      payload.technologies = String(payload.technologiesText || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+      payload.contributors = splitList(payload.contributorsText);
+      payload.technologies = splitList(payload.technologiesText);
+      payload.gallery_images = ((payload.gallery_images as string[] | undefined) ?? []).filter(
+        (url) => url.trim()
+      );
       delete payload.contributorsText;
       delete payload.technologiesText;
       payload.demo_url = payload.demo_url ? String(payload.demo_url) : null;
@@ -283,26 +388,54 @@ export function AdminWorkspace({
         typeof payload.avatar_url === "string" && payload.avatar_url.trim()
           ? payload.avatar_url.trim()
           : null;
-      payload.github_url =
-        typeof payload.github_url === "string" && payload.github_url.trim()
-          ? payload.github_url.trim()
-          : null;
-      payload.linkedin_url =
-        typeof payload.linkedin_url === "string" && payload.linkedin_url.trim()
-          ? payload.linkedin_url.trim()
-          : null;
+      for (const key of ["github_url", "linkedin_url", "instagram_url", "website_url"]) {
+        payload[key] = String(payload[key] ?? "").trim() || null;
+      }
+      payload.skills = splitList(payload.skillsText);
+      delete payload.skillsText;
     }
 
     if (resource === "gallery") {
       payload.thumbnail_url = payload.media_url;
     }
 
+    if (resource === "events" && !payload.event_date_label && payload.starts_at) {
+      payload.event_date_label = formatEventDate(String(payload.starts_at));
+    }
+
+    // Send only what this person changed, so the rest of the record keeps its latest values
+    const changes =
+      mode === "create"
+        ? payload
+        : Object.fromEntries(
+            Object.entries(payload).filter(
+              ([key, value]) => JSON.stringify(value) !== JSON.stringify(original[key])
+            )
+          );
+    if (mode === "edit" && Object.keys(changes).length === 0) {
+      setEditorState(null);
+      return;
+    }
+
+    const name = RESOURCE_LABELS[resource] ?? "record";
+    const outcome =
+      mode === "edit"
+        ? "Changes saved."
+        : resource === "adminRoles"
+          ? "Administrator added."
+          : payload.is_published
+            ? `Published the ${name}.`
+            : `Saved the ${name} as a draft.`;
     const ok = await runMutation({
       resource,
       action: mode === "create" ? "create" : "update",
       id,
-      payload,
-      successMessage: `${mode === "create" ? "Created" : "Updated"} ${resource} record.`,
+      payload: changes,
+      expectedUpdatedAt:
+        mode === "edit" && typeof original.updated_at === "string"
+          ? original.updated_at
+          : undefined,
+      successMessage: outcome,
     });
     if (ok) setEditorState(null);
   }
@@ -314,22 +447,27 @@ export function AdminWorkspace({
     ).length;
     const pendingApps = data.applications.filter((a) => a.status === "pending").length;
     const stats = [
-      { label: "Published Events", value: data.events.length, href: "/admin/events" },
-      { label: "Pending Registrations", value: pendingRegs, href: "/admin/registrations" },
-      { label: "Total Registrations", value: data.registrations.length, href: "/admin/registrations" },
-      { label: "Pending Applications", value: pendingApps, href: "/admin/applications" },
-      { label: "Member Profiles", value: data.members.length, href: "/admin/members" },
-      { label: "Custom Components", value: data.components.length, href: "/admin/components" },
-      { label: "Projects Archived", value: data.projects.length, href: "/admin/projects" },
-      { label: "Unread Messages", value: data.messages.filter((m) => m.status === "unread").length, href: "/admin/messages" },
-    ];
+      {
+        label: "Published events",
+        value: data.events.filter((e) => e.is_published).length,
+        href: "/admin/events",
+        resource: "events",
+      },
+      { label: "Registrations to review", value: pendingRegs, href: "/admin/registrations", resource: "registrations" },
+      { label: "All registrations", value: data.registrations.length, href: "/admin/registrations", resource: "registrations" },
+      { label: "Applications to review", value: pendingApps, href: "/admin/applications", resource: "applications" },
+      { label: "Member profiles", value: data.members.length, href: "/admin/members", resource: "members" },
+      { label: "Published team members", value: data.team.filter((t) => t.is_published).length, href: "/admin/team", resource: "team" },
+      { label: "Published projects", value: data.projects.filter((p) => p.is_published).length, href: "/admin/projects", resource: "projects" },
+      { label: "Unread messages", value: data.messages.filter((m) => m.status === "unread").length, href: "/admin/messages", resource: "messages" },
+    ].filter((stat) => allowed(stat.resource as ResourceName, "read"));
 
     return (
       <div className="flex flex-col gap-6">
         {toast && <ToastBanner toast={toast} />}
 
         {/* Quick Actions & Become a Member ON/STOP Switch */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-strong bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-strong bg-surface p-5">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -348,7 +486,7 @@ export function AdminWorkspace({
               type="button"
               variant={data.settings.membership_open ? "danger" : "primary"}
               size="sm"
-              disabled={busy}
+              disabled={busy || !allowed("settings", "update")}
               onClick={() =>
                 void runMutation({
                   resource: "settings",
@@ -375,6 +513,7 @@ export function AdminWorkspace({
             >
               <span>Components &amp; Sections</span>
             </Link>
+            {allowed("registrations", "read") && (
             <a
               href="/api/admin/registrations/export"
               className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3.5 py-2 font-mono text-xs font-semibold text-text-primary hover:border-accent"
@@ -382,6 +521,7 @@ export function AdminWorkspace({
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Export CSV</span>
             </a>
+            )}
           </div>
         </div>
 
@@ -390,7 +530,7 @@ export function AdminWorkspace({
             <Link
               key={st.label}
               href={st.href}
-              className="rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-accent"
+              className="rounded-lg border border-border bg-surface p-5 transition-colors hover:border-accent"
             >
               <span className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
                 {st.label}
@@ -402,8 +542,9 @@ export function AdminWorkspace({
           ))}
         </div>
 
+        {allowed("registrations", "read") && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-surface p-6">
+          <div className="rounded-lg border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="font-display text-lg font-bold text-text-primary">
                 Recent Event Registrations
@@ -416,10 +557,13 @@ export function AdminWorkspace({
               </Link>
             </div>
             <div className="mt-4 flex flex-col gap-3">
+              {data.registrations.length === 0 && (
+                <p className="text-sm text-text-secondary">No registrations yet.</p>
+              )}
               {data.registrations.slice(0, 5).map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-4 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded border border-border bg-surface-secondary px-4 py-2.5"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-text-primary">
@@ -437,7 +581,7 @@ export function AdminWorkspace({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface p-6">
+          <div className="rounded-lg border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="font-display text-lg font-bold text-text-primary">
                 Recent Membership Applications
@@ -450,10 +594,13 @@ export function AdminWorkspace({
               </Link>
             </div>
             <div className="mt-4 flex flex-col gap-3">
+              {data.applications.length === 0 && (
+                <p className="text-sm text-text-secondary">No applications yet.</p>
+              )}
               {data.applications.slice(0, 5).map((a) => (
                 <div
                   key={a.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-4 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded border border-border bg-surface-secondary px-4 py-2.5"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-text-primary">
@@ -471,6 +618,7 @@ export function AdminWorkspace({
             </div>
           </div>
         </div>
+        )}
       </div>
     );
   }
@@ -480,7 +628,7 @@ export function AdminWorkspace({
     return (
       <div className="flex flex-col gap-6">
         {toast && <ToastBanner toast={toast} />}
-        <AdminComponentsManager data={data} busy={busy} onMutate={runMutation} />
+        <AdminComponentsManager data={data} busy={busy} canEditSettings={allowed("settings", "update")} onMutate={runMutation} />
       </div>
     );
   }
@@ -490,7 +638,7 @@ export function AdminWorkspace({
     return (
       <div className="flex flex-col gap-6">
         {toast && <ToastBanner toast={toast} />}
-        <AdminMembersManager members={data.members} busy={busy} onMutate={runMutation} />
+        <AdminMembersManager members={data.members} busy={busy} canUpdate={allowed("members", "update")} onMutate={runMutation} />
       </div>
     );
   }
@@ -509,7 +657,7 @@ export function AdminWorkspace({
             resource: "settings",
             action: "update",
             payload: nextSettings,
-            successMessage: "Studio settings updated.",
+            successMessage: "Settings saved.",
           })
         }
         onAddRole={() => openCreateEditor("adminRoles")}
@@ -530,6 +678,7 @@ export function AdminWorkspace({
             <EditorModal
               editorState={editorState}
               busy={busy}
+              error={saveError}
               onClose={() => setEditorState(null)}
               onChange={(key, val) =>
                 setEditorState((prev) =>
@@ -687,6 +836,22 @@ export function AdminWorkspace({
         statusVariant: a.priority === "high" ? "warning" : "success",
         raw: a as unknown as Record<string, unknown>,
       }));
+  } else if (section === "journal") {
+    resourceName = "journal";
+    filterOptions = ["all", "Engineering", "Hardware", "Studio Notes", "Community"];
+    rows = data.journal
+      .filter((j) => (filter === "all" ? true : j.category === filter))
+      .filter((j) => !q || j.title.toLowerCase().includes(q) || j.author_name.toLowerCase().includes(q))
+      .map((j) => ({
+        id: j.id,
+        primary: j.title,
+        secondary: j.excerpt,
+        meta: `${j.category} · ${j.author_name}`,
+        status: j.is_published ? "published" : "draft",
+        statusVariant: j.is_published ? "success" : "neutral",
+        thumbUrl: j.cover_image,
+        raw: j as unknown as Record<string, unknown>,
+      }));
   } else if (section === "applications") {
     resourceName = "applications";
     canCreate = false;
@@ -745,6 +910,17 @@ export function AdminWorkspace({
       }));
   }
 
+  const publishable = PUBLISHABLE.includes(resourceName);
+  if (publishable) {
+    rows = rows
+      .filter((row) => matchesLifecycle(row.raw, lifecycle))
+      .map((row) =>
+        row.raw.is_archived ? { ...row, status: "archived", statusVariant: "neutral" as const } : row
+      );
+  }
+  const itemName = RESOURCE_LABELS[resourceName] ?? "record";
+  const canEdit = allowed(resourceName, "update");
+
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -759,6 +935,7 @@ export function AdminWorkspace({
     section === "projects" ||
     section === "team" ||
     section === "gallery" ||
+    section === "journal" ||
     section === "announcements"
       ? section
       : null;
@@ -771,7 +948,7 @@ export function AdminWorkspace({
       {toast && <ToastBanner toast={toast} />}
 
       {isSectionPubliclyHidden && toggleableSectionKey && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-status-warning/50 bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-warning/50 bg-surface p-4">
           <div className="flex items-center gap-2.5 text-sm text-text-primary">
             <AlertTriangle className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
             <span>
@@ -783,7 +960,7 @@ export function AdminWorkspace({
             type="button"
             variant="primary"
             size="sm"
-            disabled={busy}
+            disabled={busy || !allowed("settings", "update")}
             onClick={() =>
               void runMutation({
                 resource: "settings",
@@ -799,7 +976,7 @@ export function AdminWorkspace({
       )}
 
       {section === "applications" && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-strong bg-surface p-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-strong bg-surface p-4 sm:px-5">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -819,7 +996,7 @@ export function AdminWorkspace({
             type="button"
             variant={data.settings.membership_open ? "danger" : "primary"}
             size="sm"
-            disabled={busy}
+            disabled={busy || !allowed("settings", "update")}
             onClick={() =>
               void runMutation({
                 resource: "settings",
@@ -837,7 +1014,7 @@ export function AdminWorkspace({
       )}
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {filterOptions.map((opt) => (
             <button
@@ -848,13 +1025,13 @@ export function AdminWorkspace({
                 setPage(1);
               }}
               className={cn(
-                "rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition-colors cursor-pointer",
+                "rounded px-3 py-1.5 text-xs font-semibold capitalize transition-colors cursor-pointer",
                 filter === opt
                   ? "bg-accent text-on-accent"
                   : "border border-border bg-surface-secondary text-text-secondary hover:text-text-primary"
               )}
             >
-              {opt}
+              {opt.replace("_", " ")}
             </button>
           ))}
         </div>
@@ -867,27 +1044,45 @@ export function AdminWorkspace({
             />
             <input
               type="search"
+              aria-label="Search records"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
               placeholder="Search records..."
-              className="w-full rounded-full border border-border bg-surface-secondary py-1.5 pr-3 pl-9 text-xs text-text-primary focus:border-accent-secondary focus:outline-none"
+              className="w-full rounded border border-border bg-surface-secondary py-1.5 pr-3 pl-9 text-xs text-text-primary focus:border-accent-secondary focus:outline-none"
             />
           </div>
+
+          {publishable && (
+            <select
+              aria-label="Filter by publishing state"
+              value={lifecycle}
+              onChange={(e) => {
+                setLifecycle(e.target.value as LifecycleFilter);
+                setPage(1);
+              }}
+              className="rounded border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
+            >
+              <option value="current">Drafts and published</option>
+              <option value="published">Published</option>
+              <option value="drafts">Drafts</option>
+              <option value="archived">Archived</option>
+            </select>
+          )}
 
           {section === "registrations" && (
             <a
               href="/api/admin/registrations/export"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-4 py-2 text-xs font-semibold text-text-primary hover:border-accent-secondary"
+              className="inline-flex items-center gap-1.5 rounded border border-border bg-surface-secondary px-4 py-2 text-xs font-semibold text-text-primary hover:border-accent-secondary"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Export CSV</span>
             </a>
           )}
 
-          {canCreate && (
+          {canCreate && allowed(resourceName, "create") && (
             <Button
               type="button"
               variant="primary"
@@ -895,7 +1090,7 @@ export function AdminWorkspace({
               onClick={() => openCreateEditor(resourceName)}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>New Item</span>
+              <span>New {itemName}</span>
             </Button>
           )}
         </div>
@@ -903,12 +1098,18 @@ export function AdminWorkspace({
 
       {/* Records List */}
       {pagedRows.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface p-12 text-center">
+        <div className="rounded-lg border border-border bg-surface p-12 text-center">
           <p className="font-display text-lg font-bold text-text-primary">
-            No matching records found
+            {search || filter !== "all" || lifecycle !== "current"
+              ? "Nothing matches these filters"
+              : "Nothing here yet"}
           </p>
           <p className="mt-1 text-sm text-text-secondary">
-            Adjust your filter or search query, or create a new entry.
+            {search || filter !== "all" || lifecycle !== "current"
+              ? "Try a different filter or search."
+              : canCreate
+                ? `Create the first ${itemName} to get started.`
+                : "New submissions from students will show up here."}
           </p>
         </div>
       ) : (
@@ -916,11 +1117,11 @@ export function AdminWorkspace({
           {pagedRows.map((row) => (
             <div
               key={row.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3.5">
                 {row.thumbUrl && (
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-secondary">
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded border border-border bg-surface-secondary">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={row.thumbUrl}
@@ -1156,20 +1357,21 @@ export function AdminWorkspace({
                       <option value="full">full</option>
                       <option value="closed">closed</option>
                     </select>
-                    {Boolean(row.raw.slug) && Boolean(row.raw.is_published) && (
-                      <Link
-                        href={`/events/${String(row.raw.slug)}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 font-mono text-[11px] font-semibold text-text-primary hover:border-accent"
-                      >
-                        <span>Live</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </Link>
-                    )}
                   </>
                 )}
 
-                {canCreate && (
+                {PREVIEW_PATHS[resourceName] && Boolean(row.raw.slug) && (
+                  <Link
+                    href={`${PREVIEW_PATHS[resourceName]}/${String(row.raw.slug)}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 rounded border border-border bg-surface-secondary px-2.5 py-1.5 font-mono text-[11px] font-semibold text-text-primary hover:border-accent"
+                  >
+                    <span>{row.raw.is_published ? "View" : "Preview"}</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                )}
+
+                {canCreate && canEdit && (
                   <>
                     <Button
                       type="button"
@@ -1209,12 +1411,40 @@ export function AdminWorkspace({
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Edit</span>
                     </Button>
+                    {publishable && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() =>
+                          runMutation({
+                            resource: resourceName,
+                            action: "update",
+                            id: row.id,
+                            payload: { is_archived: !row.raw.is_archived },
+                            successMessage: row.raw.is_archived
+                              ? `${row.primary} restored as a draft.`
+                              : `${row.primary} archived and removed from the website.`,
+                          })
+                        }
+                      >
+                        {row.raw.is_archived ? (
+                          <ArchiveRestore className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{row.raw.is_archived ? "Restore" : "Archive"}</span>
+                      </Button>
+                    )}
                   </>
                 )}
 
+                {allowed(resourceName, "delete") && (
                 <Button
                   type="button"
-                  variant="danger"
+                  variant="secondary"
+                    className="text-status-error"
                   size="sm"
                   onClick={() =>
                     setConfirmDelete({
@@ -1227,6 +1457,7 @@ export function AdminWorkspace({
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Delete</span>
                 </Button>
+                )}
               </div>
             </div>
           ))}
@@ -1266,7 +1497,8 @@ export function AdminWorkspace({
         <EditorModal
           editorState={editorState}
           busy={busy}
-          onClose={() => setEditorState(null)}
+          error={saveError}
+              onClose={() => setEditorState(null)}
           onChange={(key, val) =>
             setEditorState((prev) =>
               prev ? { ...prev, draft: { ...prev.draft, [key]: val } } : null
@@ -1302,12 +1534,8 @@ export function AdminWorkspace({
       )}
 
       {detailModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
-        >
-          <div className="flex w-full max-w-lg flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
+        <AdminDialog label={detailModal.title} onClose={() => setDetailModal(null)}>
+          <div className="flex w-full max-w-lg flex-col gap-4 rounded-lg border border-border bg-surface p-6">
             <div className="flex items-start justify-between gap-4">
               <h3 className="font-display text-lg font-bold text-text-primary">
                 {detailModal.title}
@@ -1347,7 +1575,7 @@ export function AdminWorkspace({
               )}
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );
@@ -1360,9 +1588,9 @@ function ToastBanner({
 }) {
   return (
     <div
-      role="status"
+      role={toast.type === "error" ? "alert" : "status"}
       className={cn(
-        "flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-semibold",
+        "fixed right-4 bottom-4 z-[70] flex max-w-[min(420px,calc(100vw-2rem))] items-center gap-2 rounded border px-4 py-3 text-sm font-semibold shadow-xl",
         toast.type === "success"
           ? "border-status-success bg-surface text-status-success"
           : "border-status-error bg-surface text-status-error"
@@ -1392,12 +1620,8 @@ function ConfirmDialog({
   onConfirm: () => void;
 }) {
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
-    >
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
+    <AdminDialog label="Confirm deletion" onClose={onCancel}>
+      <div className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-border bg-surface p-6">
         <h3 className="font-display text-lg font-bold text-text-primary">
           Confirm Deletion
         </h3>
@@ -1419,13 +1643,14 @@ function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </AdminDialog>
   );
 }
 
 function EditorModal({
   editorState,
   busy,
+  error,
   onClose,
   onChange,
   onSubmit,
@@ -1434,8 +1659,10 @@ function EditorModal({
     resource: ResourceName;
     mode: "create" | "edit";
     draft: Record<string, unknown>;
+    original: Record<string, unknown>;
   };
   busy: boolean;
+  error: string | null;
   onClose: () => void;
   onChange: (key: string, val: unknown) => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -1443,17 +1670,20 @@ function EditorModal({
   const { resource, mode, draft } = editorState;
   const val = (k: string) => String(draft[k] ?? "");
   const boolVal = (k: string) => Boolean(draft[k]);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const photos = Array.isArray(draft.gallery_images) ? (draft.gallery_images as string[]) : [];
+
+  function requestClose() {
+    if (JSON.stringify(draft) === JSON.stringify(editorState.original)) onClose();
+    else setConfirmDiscard(true);
+  }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-3 backdrop-blur-sm sm:p-6"
-    >
+    <AdminDialog label={`${mode === "create" ? "Create" : "Edit"} record`} onClose={requestClose}>
       <form
         onSubmit={onSubmit}
         className={cn(
-          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl",
+          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-2xl",
           resource === "events" ? "max-w-3xl" : "max-w-2xl"
         )}
       >
@@ -1461,8 +1691,7 @@ function EditorModal({
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-4 sm:px-6">
           <div>
             <h3 className="font-display text-lg font-bold capitalize text-text-primary">
-              {mode === "create" ? "Create" : "Edit"}{" "}
-              {resource === "adminRoles" ? "Administrator" : resource.replace(/s$/, "")}
+              {mode === "create" ? "New" : "Edit"} {RESOURCE_LABELS[resource] ?? "record"}
             </h3>
             {resource === "events" && (
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1490,7 +1719,7 @@ function EditorModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close editor"
             className="cursor-pointer rounded-lg border border-border bg-surface-secondary p-1.5 text-text-primary hover:border-accent"
           >
@@ -1506,6 +1735,7 @@ function EditorModal({
 
         {(resource === "events" ||
           resource === "projects" ||
+          resource === "journal" ||
           resource === "announcements") && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-semibold">
@@ -1521,7 +1751,7 @@ function EditorModal({
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold">
-              Slug
+              Web address
               <input
                 required
                 value={val("slug")}
@@ -1534,7 +1764,7 @@ function EditorModal({
 
         {resource === "events" && (
           <>
-            <div id="ev-step-1" className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
+            <div id="ev-step-1" className="rounded border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
                 Step 1 · Core Description &amp; Status
               </span>
@@ -1602,15 +1832,39 @@ function EditorModal({
               </div>
             </div>
 
-            <div id="ev-step-2" className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
+            <div id="ev-step-2" className="rounded border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
                 Step 2 · Venue, Seats &amp; Cover Image
               </span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {(
+                  [
+                    ["starts_at", "Starts"],
+                    ["ends_at", "Ends"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="flex flex-col gap-1 text-xs font-semibold">
+                    {label}
+                    <input
+                      type="datetime-local"
+                      value={toLocalInput(draft[key])}
+                      onChange={(e) =>
+                        onChange(key, e.target.value ? new Date(e.target.value).toISOString() : null)
+                      }
+                      className={inputBaseClass}
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-text-secondary">
+                With a start time, the event moves from upcoming to ongoing to past by itself.
+              </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Date Label
+                  Date shown to visitors
                   <input
-                    required
+                    required={!draft.starts_at}
+                    placeholder="Uses the start time if empty"
                     value={val("event_date_label")}
                     onChange={(e) => onChange("event_date_label", e.target.value)}
                     className={inputBaseClass}
@@ -1646,6 +1900,16 @@ function EditorModal({
                   className={inputBaseClass}
                 />
               </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                External registration link (optional)
+                <input
+                  type="url"
+                  value={val("registration_url")}
+                  onChange={(e) => onChange("registration_url", e.target.value)}
+                  placeholder="https://… (replaces the built-in registration form)"
+                  className={inputBaseClass}
+                />
+              </label>
               <AdminImageInput
                 label="Cover Image"
                 folder="events"
@@ -1670,7 +1934,7 @@ function EditorModal({
               </label>
             </div>
 
-            <div id="ev-step-3" className="rounded-xl border border-border bg-surface-secondary/50 p-4 flex flex-col gap-2">
+            <div id="ev-step-3" className="rounded border border-border bg-surface-secondary/50 p-4 flex flex-col gap-2">
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
                 Step 3 · Registration Form Builder, Prerequisites &amp; Schedule
               </span>
@@ -1773,6 +2037,88 @@ function EditorModal({
                 className={inputBaseClass}
               />
             </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Live demo link (optional)
+                <input
+                  type="url"
+                  placeholder="https://…"
+                  value={val("demo_url")}
+                  onChange={(e) => onChange("demo_url", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Source code link (optional)
+                <input
+                  type="url"
+                  placeholder="https://github.com/…"
+                  value={val("repo_url")}
+                  onChange={(e) => onChange("repo_url", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1 text-xs font-semibold">
+              Build notes (optional)
+              <textarea
+                rows={3}
+                value={val("build_notes")}
+                onChange={(e) => onChange("build_notes", e.target.value)}
+                className={inputBaseClass}
+              />
+            </label>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold">Build photos</span>
+              {photos.map((url, index) => (
+                <div key={index} className="flex flex-col gap-1">
+                  <AdminImageInput
+                    label={`Photo ${index + 1}`}
+                    folder="projects"
+                    value={url}
+                    onChange={(next) =>
+                      onChange(
+                        "gallery_images",
+                        photos.map((p, i) => (i === index ? next : p))
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange(
+                        "gallery_images",
+                        photos.filter((_, i) => i !== index)
+                      )
+                    }
+                    className="w-fit cursor-pointer py-1 text-xs font-semibold text-status-error hover:underline"
+                  >
+                    Remove photo {index + 1}
+                  </button>
+                </div>
+              ))}
+              {photos.length < 12 && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="w-fit"
+                  onClick={() => onChange("gallery_images", [...photos, ""])}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add photo</span>
+                </Button>
+              )}
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+              <input
+                type="checkbox"
+                checked={boolVal("featured")}
+                onChange={(e) => onChange("featured", e.target.checked)}
+                className="h-4 w-4 accent-accent"
+              />
+              <span>Feature this project on the home page</span>
+            </label>
           </>
         )}
 
@@ -1829,7 +2175,7 @@ function EditorModal({
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold">
-                Branch
+                Department
                 <input
                   value={val("branch")}
                   onChange={(e) => onChange("branch", e.target.value)}
@@ -1837,7 +2183,7 @@ function EditorModal({
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold">
-                Year Label
+                Academic year or tenure
                 <input
                   value={val("year_label")}
                   onChange={(e) => onChange("year_label", e.target.value)}
@@ -1866,6 +2212,44 @@ function EditorModal({
                   className={inputBaseClass}
                 />
               </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Instagram URL (Optional)
+                <input
+                  type="url"
+                  value={val("instagram_url")}
+                  onChange={(e) => onChange("instagram_url", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Website (Optional)
+                <input
+                  type="url"
+                  value={val("website_url")}
+                  onChange={(e) => onChange("website_url", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Skills (comma-separated)
+                <input
+                  value={val("skillsText")}
+                  onChange={(e) => onChange("skillsText", e.target.value)}
+                  placeholder="KiCad, ROS 2, welding"
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Display order (lowest first)
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={val("display_order")}
+                  onChange={(e) => onChange("display_order", Number(e.target.value))}
+                  className={inputBaseClass}
+                />
+              </label>
             </div>
             <label className="flex flex-col gap-1 text-xs font-semibold">
               Bio
@@ -1876,6 +2260,7 @@ function EditorModal({
                 className={inputBaseClass}
               />
             </label>
+            <TeamCardPreview draft={draft} />
           </>
         )}
 
@@ -1962,6 +2347,84 @@ function EditorModal({
                 </select>
               </label>
             </div>
+          </>
+        )}
+
+        {resource === "journal" && (
+          <>
+            <label className="flex flex-col gap-1 text-xs font-semibold">
+              Excerpt
+              <textarea
+                required
+                rows={2}
+                maxLength={360}
+                value={val("excerpt")}
+                onChange={(e) => onChange("excerpt", e.target.value)}
+                className={inputBaseClass}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-semibold">
+              Article
+              <textarea
+                required
+                rows={12}
+                value={val("content")}
+                onChange={(e) => onChange("content", e.target.value)}
+                className={cn(inputBaseClass, "leading-relaxed")}
+              />
+              <span className="font-normal text-text-secondary">
+                Leave a blank line between paragraphs. Start a line with &ldquo;## &rdquo; for a
+                heading or &ldquo;- &rdquo; for a list.
+              </span>
+            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Category
+                <select
+                  value={val("category")}
+                  onChange={(e) => onChange("category", e.target.value)}
+                  className={inputBaseClass}
+                >
+                  <option>Engineering</option>
+                  <option>Hardware</option>
+                  <option>Studio Notes</option>
+                  <option>Community</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Author
+                <input
+                  required
+                  value={val("author_name")}
+                  onChange={(e) => onChange("author_name", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold">
+                Author role (optional)
+                <input
+                  value={val("author_role")}
+                  onChange={(e) => onChange("author_role", e.target.value)}
+                  className={inputBaseClass}
+                />
+              </label>
+            </div>
+            <AdminImageInput
+              label="Cover Image"
+              folder="journal"
+              required
+              value={val("cover_image")}
+              onChange={(url) => onChange("cover_image", url)}
+            />
+            <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+              <input
+                type="checkbox"
+                checked={boolVal("featured")}
+                onChange={(e) => onChange("featured", e.target.checked)}
+                className="h-4 w-4 accent-accent"
+              />
+              <span>Pin to the top of the journal</span>
+            </label>
           </>
         )}
 
@@ -2066,8 +2529,29 @@ function EditorModal({
 
         {/* Pinned Bottom Footer — Always Visible Without Scrolling */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-secondary/75 px-5 py-3.5 sm:px-6">
+          {error && (
+            <p role="alert" className="w-full text-sm font-semibold text-status-error">
+              {error}
+            </p>
+          )}
+          {confirmDiscard && (
+            <div role="alert" className="flex w-full flex-wrap items-center gap-3 text-sm">
+              <span className="font-semibold">Discard your unsaved changes?</span>
+              <Button type="button" variant="danger" size="sm" onClick={onClose}>
+                Discard
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setConfirmDiscard(false)}
+              >
+                Keep editing
+              </Button>
+            </div>
+          )}
           <div>
-            {resource !== "adminRoles" && (
+            {mode === "edit" && resource !== "adminRoles" && !draft.is_archived && (
               <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-text-primary">
                 <input
                   type="checkbox"
@@ -2080,15 +2564,92 @@ function EditorModal({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+            <Button type="button" variant="secondary" size="sm" onClick={requestClose}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={busy}>
-              {busy ? "Saving..." : "Save Record"}
+            {mode === "create" && resource !== "adminRoles" && (
+              <Button type="submit" value="draft" variant="secondary" size="sm" disabled={busy}>
+                Save draft
+              </Button>
+            )}
+            <Button type="submit" value="publish" variant="primary" size="sm" disabled={busy}>
+              {busy
+                ? "Saving…"
+                : mode === "edit"
+                  ? "Save changes"
+                  : resource === "adminRoles"
+                    ? "Add administrator"
+                    : "Publish"}
             </Button>
           </div>
         </div>
       </form>
+    </AdminDialog>
+  );
+}
+
+type SettingsTextKey =
+  | "hero_tagline"
+  | "hero_intro"
+  | "footer_blurb"
+  | "address"
+  | "faculty_name"
+  | "faculty_role"
+  | "faculty_email"
+  | "github_url"
+  | "instagram_url"
+  | "linkedin_url"
+  | "discord_url";
+
+const SETTINGS_TEXT_FIELDS: Array<{
+  key: SettingsTextKey;
+  label: string;
+  type?: "url" | "email";
+  multiline?: boolean;
+}> = [
+  { key: "hero_tagline", label: "Home page tagline" },
+  { key: "hero_intro", label: "Home page introduction", multiline: true },
+  { key: "footer_blurb", label: "Footer description", multiline: true },
+  { key: "address", label: "Address" },
+  { key: "faculty_name", label: "Faculty contact name" },
+  { key: "faculty_role", label: "Faculty contact role" },
+  { key: "faculty_email", label: "Faculty contact email", type: "email" },
+  { key: "github_url", label: "GitHub", type: "url" },
+  { key: "instagram_url", label: "Instagram", type: "url" },
+  { key: "linkedin_url", label: "LinkedIn", type: "url" },
+  { key: "discord_url", label: "Discord", type: "url" },
+];
+
+function TeamCardPreview({ draft }: { draft: Record<string, unknown> }) {
+  const name = String(draft.name || "Full name");
+  const photo = String(draft.avatar_url || "");
+  const skills = splitList(draft.skillsText);
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-xs font-semibold">Preview</span>
+      <div className="flex gap-4 border border-border bg-background p-4">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-accent/70 bg-surface-secondary font-display text-lg font-bold text-accent-text">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt="" className="h-full w-full object-cover" />
+          ) : (
+            name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0]?.toUpperCase())
+              .join("")
+          )}
+        </div>
+        <div className="min-w-0 text-sm">
+          <p className="font-display text-lg font-bold">{name}</p>
+          <p className="text-accent-secondary">{String(draft.role || "Role")}</p>
+          <p className="mt-1 text-xs text-text-muted">
+            {[draft.branch, draft.year_label].filter(Boolean).join(" · ")}
+          </p>
+          {Boolean(draft.bio) && <p className="mt-2 text-text-secondary">{String(draft.bio)}</p>}
+          {skills.length > 0 && <p className="mt-2 text-xs text-text-muted">{skills.join(" / ")}</p>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -2117,6 +2678,12 @@ function SettingsSection({
   confirmModal: React.ReactNode;
 }) {
   const [settings, setSettings] = useState(data.settings);
+  const text = (key: SettingsTextKey) => ({
+    value: settings[key] ?? "",
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setSettings({ ...settings, [key]: e.target.value }),
+    className: inputBaseClass,
+  });
 
   return (
     <div className="flex flex-col gap-8">
@@ -2125,9 +2692,15 @@ function SettingsSection({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void onSaveSettings(settings as unknown as Record<string, unknown>);
+          // Section switches live on another page; sending them here would undo newer changes
+          void onSaveSettings({
+            membership_open: settings.membership_open,
+            membership_cohort_label: settings.membership_cohort_label,
+            contact_email: settings.contact_email,
+            ...Object.fromEntries(SETTINGS_TEXT_FIELDS.map((f) => [f.key, settings[f.key] ?? ""])),
+          });
         }}
-        className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6"
+        className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6"
       >
         <h2 className="font-display text-xl font-bold text-text-primary">
           Club &amp; Intake Settings
@@ -2152,6 +2725,21 @@ function SettingsSection({
             />
           </label>
         </div>
+        <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
+          <p className="text-sm text-text-secondary sm:col-span-2">
+            Text and links shown across the website. Leave a field empty to use the default.
+          </p>
+          {SETTINGS_TEXT_FIELDS.map((field) => (
+            <label key={field.key} className="flex flex-col gap-1 text-xs font-semibold">
+              {field.label}
+              {field.multiline ? (
+                <textarea rows={3} {...text(field.key)} />
+              ) : (
+                <input type={field.type ?? "text"} {...text(field.key)} />
+              )}
+            </label>
+          ))}
+        </div>
         <label className="flex items-center gap-2 text-xs font-semibold">
           <input
             type="checkbox"
@@ -2164,11 +2752,11 @@ function SettingsSection({
           <span>Become a Member (/join) ON — Accepting public membership applications</span>
         </label>
         <Button type="submit" variant="primary" size="sm" disabled={busy} className="w-fit">
-          {busy ? "Saving..." : "Save Studio Settings"}
+          {busy ? "Saving…" : "Save settings"}
         </Button>
       </form>
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-bold text-text-primary">
@@ -2191,13 +2779,13 @@ function SettingsSection({
           {data.adminRoles.map((role) => (
             <div
               key={role.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-secondary px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded border border-border bg-surface-secondary px-4 py-3"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-text-primary">{role.full_name}</p>
-                <p className="font-mono text-xs text-text-muted">{role.email}</p>
+                <p className="font-mono text-xs break-all text-text-muted">{role.email}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" mono>
                   {role.role}
                 </Badge>

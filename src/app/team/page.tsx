@@ -85,7 +85,7 @@ export default async function TeamPage() {
               <ComingSoonPanel
                 eyebrow="TEAM DIRECTORY"
                 title="No team members published yet."
-                description="Coordinators can add and publish faculty advisors, leads, and builders from the Admin CMS."
+                description="Profiles of our faculty mentors, student leads and builders will appear here soon."
                 ctaHref="/join"
                 ctaLabel="Apply to Join"
                 secondaryHref="/contact"

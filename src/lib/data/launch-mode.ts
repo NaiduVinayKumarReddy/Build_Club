@@ -10,6 +10,7 @@ export const CLUB_SECTIONS_READY = {
   mentors: false,
   gallery: false,
   announcements: false,
+  journal: false,
 } as const;
 
 export type ReadySectionKey = keyof typeof CLUB_SECTIONS_READY;
@@ -34,6 +35,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { href: "/projects", label: "Projects", readyKey: "projects" },
   { href: "/team", label: "Team", readyKey: "team", alwaysInNav: true },
   { href: "/gallery", label: "Gallery", readyKey: "gallery", alwaysInNav: true },
+  { href: "/journal", label: "Journal", readyKey: "journal" },
   { href: "/announcements", label: "Announcements", readyKey: "announcements" },
 ];
 
@@ -41,22 +43,28 @@ export const UTILITY_NAV_ITEMS: readonly NavItem[] = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function isNavItemVisible(item: NavItem): boolean {
+type SectionFlags = Partial<Record<ReadySectionKey, boolean>>;
+
+/** Pass the CMS section flags so navigation follows what administrators switched on. */
+export function isNavItemVisible(
+  item: NavItem,
+  sections: SectionFlags = CLUB_SECTIONS_READY
+): boolean {
   if (item.alwaysInNav) return true;
-  return item.readyKey ? CLUB_SECTIONS_READY[item.readyKey] : true;
+  return item.readyKey ? Boolean(sections[item.readyKey]) : true;
 }
 
-export function isNavHrefVisible(href: string): boolean {
+export function isNavHrefVisible(href: string, sections?: SectionFlags): boolean {
   const match =
     PRIMARY_NAV_ITEMS.find((item) => item.href === href) ??
     UTILITY_NAV_ITEMS.find((item) => item.href === href);
-  return match ? isNavItemVisible(match) : false;
+  return match ? isNavItemVisible(match, sections) : false;
 }
 
-export function getVisiblePrimaryNav(): NavItem[] {
-  return PRIMARY_NAV_ITEMS.filter(isNavItemVisible);
+export function getVisiblePrimaryNav(sections?: SectionFlags): NavItem[] {
+  return PRIMARY_NAV_ITEMS.filter((item) => isNavItemVisible(item, sections));
 }
 
 export function getVisibleUtilityNav(): NavItem[] {
-  return UTILITY_NAV_ITEMS.filter(isNavItemVisible);
+  return UTILITY_NAV_ITEMS.filter((item) => isNavItemVisible(item));
 }

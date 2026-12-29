@@ -10,6 +10,7 @@ import { AlertCircle, ArrowUpRight, LogOut, User, X } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useCinematic } from "@/components/cinematic/CinematicProvider";
+import { useSiteChrome } from "@/components/site/SiteChromeProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { Magnetic } from "@/components/ui/Magnetic";
@@ -49,7 +50,10 @@ export function SiteHeader() {
       ? `/api/auth/google?next=${encodeURIComponent(pathname)}`
       : "/api/auth/google";
   const { resolvedTheme } = useTheme();
-  const visiblePrimaryNav = getVisiblePrimaryNav();
+  const { sections } = useSiteChrome();
+  const visiblePrimaryNav = getVisiblePrimaryNav(sections);
+  // A long menu does not fit beside the logo and actions on small laptops: keep the drawer there
+  const wideNav = visiblePrimaryNav.length > 6;
   const visibleUtilityNav = getVisibleUtilityNav();
   const allDrawerNav = [...visiblePrimaryNav, ...visibleUtilityNav];
 
@@ -366,7 +370,10 @@ export function SiteHeader() {
             </Link>
 
             {/* Desktop Primary Navigation (centered links) */}
-            <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex xl:gap-1.5">
+            <nav aria-label="Primary navigation" className={cn(
+                "hidden items-center",
+                wideNav ? "min-[1360px]:flex" : "gap-0.5 lg:flex xl:gap-1.5"
+              )}>
               {visiblePrimaryNav.map((item) => {
                 const active = isActive(item.href);
                 return (
@@ -377,7 +384,8 @@ export function SiteHeader() {
                     onMouseLeave={() => setCursorMode("default")}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "group relative whitespace-nowrap px-2.5 py-2 font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.12em] xl:px-3",
+                      "group relative whitespace-nowrap px-2.5 py-2 font-mono text-[11px] font-semibold uppercase leading-none",
+                      wideNav ? "tracking-[0.06em]" : "tracking-[0.12em] xl:px-3",
                       "focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
                       active
                         ? "text-text-primary"
@@ -497,7 +505,10 @@ export function SiteHeader() {
                 aria-label={drawerOpen ? "Close menu" : "Open menu"}
                 aria-expanded={drawerOpen}
                 aria-controls="mobile-nav-drawer"
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-text-primary transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary lg:hidden"
+                className={cn(
+                  "relative inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-text-primary transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
+                  wideNav ? "min-[1360px]:hidden" : "lg:hidden"
+                )}
               >
                 <span className="sr-only">{drawerOpen ? "Close menu" : "Open menu"}</span>
                 <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
@@ -564,7 +575,10 @@ export function SiteHeader() {
             onClick={(e) => {
               if (e.target === e.currentTarget) setDrawerOpen(false);
             }}
-            className="fixed inset-0 z-[80] flex flex-col justify-between overflow-y-auto bg-background pt-[max(14px,env(safe-area-inset-top,14px))] pr-[max(18px,env(safe-area-inset-right,18px))] pb-[calc(20px+env(safe-area-inset-bottom,0px))] pl-[max(18px,env(safe-area-inset-left,18px))] text-text-primary lg:hidden"
+            className={cn(
+              "fixed inset-0 z-[80] flex flex-col justify-between overflow-y-auto bg-background pt-[max(14px,env(safe-area-inset-top,14px))] pr-[max(18px,env(safe-area-inset-right,18px))] pb-[calc(20px+env(safe-area-inset-bottom,0px))] pl-[max(18px,env(safe-area-inset-left,18px))] text-text-primary",
+              wideNav ? "min-[1360px]:hidden" : "lg:hidden"
+            )}
           >
             {/* Photoreal Workshop Backdrop + Grain (low opacity, no heavy blur surface) */}
             <div

@@ -419,7 +419,7 @@ export function ActivitiesClient({
             <span className="font-mono text-xs uppercase text-accent-secondary">
               CURRENT PROJECTS
             </span>
-            <Link href="/projects" className="font-mono text-xs text-accent hover:underline">
+            <Link href="/projects" className="font-mono text-xs text-accent-text hover:underline">
               VIEW ALL →
             </Link>
           </div>
@@ -447,7 +447,7 @@ export function ActivitiesClient({
             <span className="font-mono text-xs uppercase text-accent-secondary">
               UPCOMING EVENTS
             </span>
-            <Link href="/events" className="font-mono text-xs text-accent hover:underline">
+            <Link href="/events" className="font-mono text-xs text-accent-text hover:underline">
               SCHEDULE →
             </Link>
           </div>

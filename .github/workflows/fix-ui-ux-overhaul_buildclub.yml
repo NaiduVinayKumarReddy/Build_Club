@@ -50,6 +50,8 @@ jobs:
           cp -r public .next/standalone/public
           mkdir -p .next/standalone/.next
           cp -r .next/static .next/standalone/.next/static
+          # The bundle has no scripts folder, so "npm start" must run its own server
+          npm pkg set scripts.start="node server.js" --prefix .next/standalone
 
       - name: Package standalone output (including hidden folders)
         run: |

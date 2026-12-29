@@ -44,7 +44,7 @@ export function AnnouncementsClient({ items }: { items: Announcement[] }) {
         <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface p-12 text-center">
           <Bell className="h-8 w-8 text-text-muted" aria-hidden="true" />
           <p className="font-display text-lg font-bold text-soft-white">
-            No notices in this category.
+            {items.length === 0 ? "No notices posted yet." : "No notices in this category."}
           </p>
         </div>
       ) : (
@@ -92,7 +92,7 @@ export function AnnouncementsClient({ items }: { items: Announcement[] }) {
                 </button>
 
                 {expanded && (
-                  <div className="border-t border-border bg-surface-secondary px-6 py-5 text-sm leading-relaxed text-soft-white">
+                  <div className="border-t border-border bg-surface-secondary px-6 py-5 text-sm leading-relaxed whitespace-pre-line text-soft-white">
                     {item.body}
                   </div>
                 )}

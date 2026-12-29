@@ -103,6 +103,11 @@ async function ensureIndexes(db: Db, dbName: string): Promise<void> {
       db.collection("events").createIndex({ slug: 1 }, { unique: true }),
       db.collection("projects").createIndex({ slug: 1 }, { unique: true }),
       db.collection("announcements").createIndex({ slug: 1 }, { unique: true }),
+      db.collection("journal_posts").createIndex({ slug: 1 }, { unique: true }),
+      db.collection("journal_posts").createIndex({ is_published: 1, published_at: -1 }),
+      db.collection("team_members").createIndex({ is_published: 1, display_order: 1 }),
+      db.collection("content_state").createIndex({ key: 1 }, { unique: true }),
+      db.collection("admin_audit").createIndex({ at: -1 }),
       db
         .collection("membership_applications")
         .createIndex({ email: 1 }, { unique: true }),

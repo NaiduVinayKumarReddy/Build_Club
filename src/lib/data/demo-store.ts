@@ -3,6 +3,7 @@ import path from "node:path";
 import type {
   AdminUserRecord,
   Announcement,
+  BlogPost,
   ClubEvent,
   ClubProject,
   ClubSettings,
@@ -35,6 +36,7 @@ export interface DemoDatabase {
   team: TeamMember[];
   gallery: GalleryItem[];
   announcements: Announcement[];
+  journal: BlogPost[];
   applications: MembershipApplication[];
   messages: ContactMessage[];
   adminRoles: AdminUserRecord[];
@@ -51,6 +53,7 @@ function createInitialState(): DemoDatabase {
     team: structuredClone(SEED_TEAM),
     gallery: structuredClone(SEED_GALLERY),
     announcements: structuredClone(SEED_ANNOUNCEMENTS),
+    journal: [],
     applications: structuredClone(SEED_APPLICATIONS),
     messages: structuredClone(SEED_MESSAGES),
     adminRoles: structuredClone(SEED_ADMIN_ROLES),

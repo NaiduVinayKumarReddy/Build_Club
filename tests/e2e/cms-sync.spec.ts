@@ -1,0 +1,152 @@
+import { expect, test, type Browser, type Page } from "playwright/test";
+import {
+  sampleEvent,
+  sampleJournal,
+  sampleTeamMember,
+  startTestServer,
+  type TestRole,
+  type TestServer,
+} from "../helpers/test-server";
+
+let server: TestServer;
+
+async function openAs(browser: Browser, role: TestRole | "visitor", path: string, width = 1440) {
+  const context = await browser.newContext({
+    baseURL: server.base,
+    viewport: { width, height: 900 },
+    reducedMotion: "reduce",
+  });
+  if (role !== "visitor") {
+    await context.addCookies([
+      { name: "bc_member_jwt", value: server.tokens[role], url: server.base },
+    ]);
+  }
+  const page = await context.newPage();
+  // Listen before loading: the live connection can open while the page is still settling
+  const live =
+    !path.startsWith("/admin")
+      ? page.waitForResponse((res) => res.url().endsWith("/api/live") && res.ok())
+      : null;
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await live;
+  return page;
+}
+
+/** Proves that content arrived without a page reload. */
+async function markDocument(page: Page) {
+  await page.evaluate(() => {
+    (window as unknown as { __same: boolean }).__same = true;
+  });
+  return () => page.evaluate(() => Boolean((window as unknown as { __same?: boolean }).__same));
+}
+
+test.beforeAll(async () => {
+  server = await startTestServer(3107, "buildclub_e2e_test");
+  const sections = Object.fromEntries(
+    ["events", "projects", "team", "gallery", "journal", "announcements", "activities", "mentors"].map(
+      (key) => [key, true]
+    )
+  );
+  await server.cms("admin", { resource: "settings", action: "update", payload: { sections } });
+  await server.cms("admin", { resource: "events", action: "create", payload: sampleEvent("bench") });
+  await server.cms("admin", {
+    resource: "journal",
+    action: "create",
+    payload: sampleJournal("motor-driver"),
+  });
+  await server.cms("admin", {
+    resource: "team",
+    action: "create",
+    payload: sampleTeamMember("Asha Rao"),
+  });
+});
+
+test.afterAll(async () => {
+  await server?.stop();
+});
+
+test("team changes made in the CMS reach open pages without a reload", async ({ browser }) => {
+  const visitor = await openAs(browser, "visitor", "/team");
+  const phone = await openAs(browser, "visitor", "/team", 390);
+  const visitorKept = await markDocument(visitor);
+  const phoneKept = await markDocument(phone);
+
+  const admin = await openAs(browser, "admin", "/admin/team");
+  await admin.getByRole("button", { name: "New team member" }).click();
+  const editor = admin.getByRole("dialog");
+  await editor.getByLabel("Full Name").fill("Meera Nair");
+  await editor.getByLabel("Role Title").fill("Firmware Lead");
+  await editor.getByLabel("Skills (comma-separated)").fill("Rust, KiCad");
+
+  // A draft must stay private
+  await editor.getByRole("button", { name: "Save draft" }).click();
+  await expect(admin.getByText("Saved the team member as a draft.")).toBeVisible();
+  await visitor.waitForTimeout(3_000);
+  await expect(visitor.getByText("Meera Nair")).toHaveCount(0);
+
+  const row = admin.locator("h2", { hasText: "Meera Nair" }).locator("xpath=ancestor::div[3]");
+  await row.getByRole("button", { name: "Publish" }).click();
+  await expect(visitor.getByRole("heading", { name: "Meera Nair" }).first()).toBeAttached();
+  await expect(phone.getByRole("heading", { name: "Meera Nair" }).first()).toBeAttached();
+
+  await row.getByRole("button", { name: "Edit" }).click();
+  await admin.getByRole("dialog").getByLabel("Role Title").fill("Systems Lead");
+  await admin.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+  await expect(visitor.getByText("Systems Lead").first()).toBeAttached();
+
+  await row.getByRole("button", { name: "Archive" }).click();
+  await expect(visitor.getByText("Meera Nair")).toHaveCount(0);
+  await expect(phone.getByText("Meera Nair")).toHaveCount(0);
+  expect(await visitorKept()).toBe(true);
+  expect(await phoneKept()).toBe(true);
+});
+
+test("live refresh keeps typed text, and a page that was offline catches up", async ({ browser }) => {
+  const visitor = await openAs(browser, "student", "/contact");
+  const field = visitor.locator("main textarea").first();
+  await field.fill("half-written");
+  const kept = await markDocument(visitor);
+
+  const setAddress = (address: string) =>
+    server.cms("admin", { resource: "settings", action: "update", payload: { address } });
+
+  await setAddress("Lab 12, North Block");
+  await expect(visitor.getByText("Lab 12, North Block").first()).toBeAttached();
+  await expect(field).toHaveValue("half-written");
+
+  // A dropped connection reconnects and compares revisions
+  await visitor.context().setOffline(true);
+  await setAddress("Lab 14, South Block");
+  await visitor.waitForTimeout(1_000);
+  await visitor.context().setOffline(false);
+  await expect(visitor.getByText("Lab 14, South Block").first()).toBeAttached({ timeout: 20_000 });
+  await expect(field).toHaveValue("half-written");
+  expect(await kept()).toBe(true);
+});
+
+test("editor reports failures, protects unsaved work and closes with Escape", async ({ browser }) => {
+  const admin = await openAs(browser, "editor", "/admin/journal");
+  await expect(admin.getByRole("link", { name: "Members & Resumes" })).toHaveCount(0);
+  await expect(admin.getByRole("link", { name: "Settings" })).toHaveCount(0);
+
+  await admin.getByRole("button", { name: "Edit" }).first().click();
+  const editor = admin.getByRole("dialog");
+  await editor.getByLabel("Title").fill("Renamed entry");
+
+  await admin.route("**/api/admin/resource", (route) => route.abort());
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(editor.getByText("Could not reach the server")).toBeVisible();
+  await expect(editor.getByLabel("Title")).toHaveValue("Renamed entry");
+  await admin.unroute("**/api/admin/resource");
+
+  await admin.keyboard.press("Escape");
+  await expect(editor.getByText("Discard your unsaved changes?")).toBeVisible();
+  await editor.getByRole("button", { name: "Keep editing" }).click();
+
+  await admin.context().clearCookies();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(editor.getByText("Your session has expired")).toBeVisible();
+  await editor.getByRole("button", { name: "Cancel" }).click();
+  await editor.getByRole("button", { name: "Discard" }).click();
+  await expect(admin.getByRole("dialog")).toHaveCount(0);
+});

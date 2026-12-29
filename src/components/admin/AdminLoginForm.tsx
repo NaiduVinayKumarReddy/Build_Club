@@ -29,7 +29,7 @@ export function AdminLoginForm({
       {!configured ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-status-error bg-surface-secondary p-4 text-sm text-status-error"
+          className="flex items-start gap-2.5 rounded border border-status-error bg-surface-secondary p-4 text-sm text-status-error"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>

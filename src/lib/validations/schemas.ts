@@ -1,5 +1,35 @@
 import { z } from "zod";
 
+const HTTP_URL = /^https?:\/\/[^\s]+$/i;
+
+/** Optional external link. Only http(s) is accepted, so `javascript:` URLs never reach an href. */
+const optionalHttpUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => !v || HTTP_URL.test(v), { message: "Links must start with https:// or http://." })
+  .nullable()
+  .optional();
+
+/** Site-relative path or http(s) URL. */
+const mediaPath = z
+  .string()
+  .trim()
+  .min(1, "Choose an image.")
+  .max(1000)
+  .refine((v) => HTTP_URL.test(v) || /^\/(?![\\/])/.test(v), {
+    message: "Images must be an uploaded file, a site path or an https:// link.",
+  });
+
+const optionalDateTime = z
+  .string()
+  .trim()
+  .refine((v) => !v || !Number.isNaN(Date.parse(v)), { message: "Enter a valid date and time." })
+  .transform((v) => (v ? new Date(v).toISOString() : null))
+  .nullable()
+  .optional()
+  .default(null);
+
 export const eventCustomFieldSchema = z.object({
   id: z
     .string()
@@ -78,6 +108,7 @@ export const membershipApplicationSchema = z.object({
     .string()
     .trim()
     .url("Enter a valid URL starting with https:// or http://")
+    .refine((v) => HTTP_URL.test(v), "Enter a valid URL starting with https:// or http://")
     .optional()
     .or(z.literal("")),
 });
@@ -127,12 +158,13 @@ export const adminEventSchema = z.object({
   status: z.enum(["upcoming", "ongoing", "past"]),
   registration_status: z.enum(["open", "closing_soon", "full", "closed"]),
   event_date_label: z.string().trim().min(2).max(100),
-  starts_at: z.string().trim().nullable().optional().default(null),
-  ends_at: z.string().trim().nullable().optional().default(null),
+  starts_at: optionalDateTime,
+  ends_at: optionalDateTime,
+  registration_url: optionalHttpUrl,
   venue: z.string().trim().min(2).max(120),
   eligibility: z.string().trim().min(2).max(140),
   capacity: z.coerce.number().int().min(1).max(2000),
-  cover_image: z.string().trim().min(1),
+  cover_image: mediaPath,
   schedule: z
     .array(
       z.object({
@@ -147,6 +179,7 @@ export const adminEventSchema = z.object({
   custom_fields: z.array(eventCustomFieldSchema).max(25).optional().default([]),
   featured: z.boolean().default(false),
   is_published: z.boolean().default(true),
+  is_archived: z.boolean().default(false),
 });
 
 export const adminProjectSchema = z.object({
@@ -158,12 +191,14 @@ export const adminProjectSchema = z.object({
   status: z.enum(["Prototype", "Active Build", "Shipped", "Research"]),
   contributors: z.array(z.string().trim().min(1)).default([]),
   technologies: z.array(z.string().trim().min(1)).default([]),
-  cover_image: z.string().trim().min(1),
-  demo_url: z.string().trim().url().optional().or(z.literal("")).nullable(),
-  repo_url: z.string().trim().url().optional().or(z.literal("")).nullable(),
+  cover_image: mediaPath,
+  gallery_images: z.array(mediaPath).max(12).optional().default([]),
+  demo_url: optionalHttpUrl,
+  repo_url: optionalHttpUrl,
   build_notes: z.string().trim().max(2000).default(""),
   featured: z.boolean().default(false),
   is_published: z.boolean().default(true),
+  is_archived: z.boolean().default(false),
 });
 
 export const adminTeamSchema = z.object({
@@ -174,11 +209,15 @@ export const adminTeamSchema = z.object({
   branch: z.string().trim().max(60).default(""),
   year_label: z.string().trim().max(40).default(""),
   bio: z.string().trim().max(600).default(""),
-  avatar_url: z.string().trim().max(1000).optional().nullable(),
-  github_url: z.string().trim().max(500).optional().nullable(),
-  linkedin_url: z.string().trim().max(500).optional().nullable(),
+  avatar_url: mediaPath.nullable().optional(),
+  github_url: optionalHttpUrl,
+  linkedin_url: optionalHttpUrl,
+  instagram_url: optionalHttpUrl,
+  website_url: optionalHttpUrl,
+  skills: z.array(z.string().trim().min(1).max(40)).max(12).optional().default([]),
   display_order: z.coerce.number().int().min(0).max(999).default(0),
   is_published: z.boolean().default(true),
+  is_archived: z.boolean().default(false),
 });
 
 export const adminGallerySchema = z.object({
@@ -186,12 +225,13 @@ export const adminGallerySchema = z.object({
   caption: z.string().trim().min(4).max(300),
   category: z.enum(["Workshops", "Hardware Builds", "Hackathons", "Studio Life"]),
   media_type: z.enum(["image", "video"]).default("image"),
-  media_url: z.string().trim().min(1).max(1000),
-  thumbnail_url: z.string().trim().max(1000).optional().nullable(),
+  media_url: mediaPath,
+  thumbnail_url: mediaPath.nullable().optional(),
   captured_label: z.string().trim().max(80).default(""),
   aspect_ratio: z.enum(["landscape", "portrait", "square"]).default("landscape"),
   featured: z.boolean().default(false),
   is_published: z.boolean().default(true),
+  is_archived: z.boolean().default(false),
 });
 
 export const adminAnnouncementSchema = z.object({
@@ -203,6 +243,21 @@ export const adminAnnouncementSchema = z.object({
   priority: z.enum(["high", "normal", "low"]).default("normal"),
   published_label: z.string().trim().min(2).max(80),
   is_published: z.boolean().default(true),
+  is_archived: z.boolean().default(false),
+});
+
+export const adminJournalSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  slug: z.string().trim().min(3).max(140).regex(/^[a-z0-9-]+$/),
+  excerpt: z.string().trim().min(10).max(360),
+  content: z.string().trim().min(40, "Write at least a short paragraph.").max(40000),
+  category: z.enum(["Engineering", "Hardware", "Studio Notes", "Community"]),
+  author_name: z.string().trim().min(2).max(120),
+  author_role: z.string().trim().max(120).default(""),
+  cover_image: mediaPath,
+  featured: z.boolean().default(false),
+  is_published: z.boolean().default(false),
+  is_archived: z.boolean().default(false),
 });
 
 export const adminComponentSchema = z.object({
@@ -225,6 +280,7 @@ export const adminComponentSchema = z.object({
     "gallery",
     "activities",
     "announcements",
+    "journal",
     "join",
     "contact",
   ]),
@@ -287,7 +343,18 @@ export const adminSettingsUpdateSchema = z.object({
   tagline: z.string().trim().min(2).max(240).optional(),
   institution_name: z.string().trim().min(2).max(180).optional(),
   institution_location: z.string().trim().min(2).max(180).optional(),
-  contact_email: z.string().trim().max(140).optional(),
+  contact_email: z.string().trim().max(140).email("Enter a valid contact email.").or(z.literal("")).optional(),
+  hero_tagline: z.string().trim().max(120).optional(),
+  hero_intro: z.string().trim().max(320).optional(),
+  footer_blurb: z.string().trim().max(280).optional(),
+  address: z.string().trim().max(220).optional(),
+  faculty_name: z.string().trim().max(120).optional(),
+  faculty_role: z.string().trim().max(120).optional(),
+  faculty_email: z.string().trim().max(140).email("Enter a valid faculty email.").or(z.literal("")).optional(),
+  github_url: optionalHttpUrl,
+  instagram_url: optionalHttpUrl,
+  linkedin_url: optionalHttpUrl,
+  discord_url: optionalHttpUrl,
   membership_open: z.boolean().optional(),
   membership_cohort_label: z.string().trim().min(2).max(140).optional(),
   sections: z
@@ -303,6 +370,7 @@ export const adminSettingsUpdateSchema = z.object({
       mentors: z.boolean().optional(),
       gallery: z.boolean().optional(),
       announcements: z.boolean().optional(),
+      journal: z.boolean().optional(),
       join_banner: z.boolean().optional(),
     })
     .optional(),

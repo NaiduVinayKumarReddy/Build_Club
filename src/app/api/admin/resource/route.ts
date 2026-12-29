@@ -1,17 +1,20 @@
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
+import { can, filterSnapshotForRole } from "@/lib/auth/permissions";
 import {
   mutateAdminResource,
   type ResourceName,
 } from "@/lib/data/admin-mutations";
 import { getAdminSnapshot } from "@/lib/data/repository";
+import { isCrossOriginRequest } from "@/lib/utilities/request-guard";
 import {
   adminAnnouncementSchema,
   adminApplicationUpdateSchema,
   adminComponentSchema,
   adminEventSchema,
   adminGallerySchema,
+  adminJournalSchema,
   adminMemberUpdateSchema,
   adminMessageUpdateSchema,
   adminProjectSchema,
@@ -29,6 +32,7 @@ const ALLOWED_RESOURCES: ResourceName[] = [
   "team",
   "gallery",
   "announcements",
+  "journal",
   "applications",
   "messages",
   "adminRoles",
@@ -50,6 +54,7 @@ const CREATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
   projects: adminProjectSchema as unknown as SafeParseSchema,
   team: adminTeamSchema as unknown as SafeParseSchema,
   gallery: adminGallerySchema as unknown as SafeParseSchema,
+  journal: adminJournalSchema as unknown as SafeParseSchema,
   announcements: adminAnnouncementSchema as unknown as SafeParseSchema,
   components: adminComponentSchema as unknown as SafeParseSchema,
   adminRoles: adminRoleCreateSchema as unknown as SafeParseSchema,
@@ -60,6 +65,7 @@ const UPDATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
   projects: adminProjectSchema.partial() as unknown as SafeParseSchema,
   team: adminTeamSchema.partial() as unknown as SafeParseSchema,
   gallery: adminGallerySchema.partial() as unknown as SafeParseSchema,
+  journal: adminJournalSchema.partial() as unknown as SafeParseSchema,
   announcements: adminAnnouncementSchema.partial() as unknown as SafeParseSchema,
   components: adminComponentSchema.partial() as unknown as SafeParseSchema,
   members: adminMemberUpdateSchema as unknown as SafeParseSchema,
@@ -80,6 +86,7 @@ function revalidatePublicSite() {
     "/team",
     "/gallery",
     "/announcements",
+    "/journal",
     "/join",
     "/contact",
   ]) {
@@ -101,10 +108,17 @@ export async function GET() {
   }
 
   const snapshot = await getAdminSnapshot();
-  return NextResponse.json({ session: auth.session, snapshot });
+  return NextResponse.json(
+    { session: auth.session, snapshot: filterSnapshotForRole(snapshot, auth.session.role) },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(req: NextRequest) {
+  if (isCrossOriginRequest(req.headers)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
+
   const auth = await getAdminAuthStatus();
   if (auth.status === "unauthenticated") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -118,6 +132,7 @@ export async function POST(req: NextRequest) {
     action?: "create" | "update" | "delete";
     id?: string;
     payload?: Record<string, unknown>;
+    expectedUpdatedAt?: string;
   };
 
   try {
@@ -126,7 +141,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const { resource, action, id, payload } = body;
+  const { resource, action, id, payload, expectedUpdatedAt } = body;
+  if (
+    (id !== undefined && typeof id !== "string") ||
+    (expectedUpdatedAt !== undefined && typeof expectedUpdatedAt !== "string")
+  ) {
+    return NextResponse.json({ error: "Invalid record reference." }, { status: 400 });
+  }
   if (!resource || !ALLOWED_RESOURCES.includes(resource)) {
     return NextResponse.json({ error: "Invalid resource." }, { status: 400 });
   }
@@ -138,6 +159,13 @@ export async function POST(req: NextRequest) {
   if (resource === "adminRoles" && auth.session.role !== "super_admin") {
     return NextResponse.json(
       { error: "Only super_admin can modify administrator access." },
+      { status: 403 }
+    );
+  }
+
+  if (!can(auth.session.role, resource, action)) {
+    return NextResponse.json(
+      { error: `Your ${auth.session.role} role cannot ${action} ${resource}.` },
       { status: 403 }
     );
   }
@@ -178,7 +206,20 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      validatedPayload = check.data;
+      // Zod fills defaults even on partial schemas. Keep only the fields that were sent, or
+      // toggling one switch would reset the schedule, dates and published state.
+      validatedPayload = Object.fromEntries(
+        Object.entries(check.data ?? {}).filter(([key]) => key in payload)
+      );
+    }
+  }
+
+  if (resource === "events" && validatedPayload?.starts_at && validatedPayload.ends_at) {
+    if (String(validatedPayload.ends_at) < String(validatedPayload.starts_at)) {
+      return NextResponse.json(
+        { error: "The event cannot end before it starts." },
+        { status: 400 }
+      );
     }
   }
 
@@ -187,13 +228,18 @@ export async function POST(req: NextRequest) {
     action,
     id,
     payload: validatedPayload,
+    expectedUpdatedAt,
     actorEmail: auth.session.email,
+    actorRole: auth.session.role,
   });
 
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.code === "CONFLICT" ? 409 : 400 }
+    );
   }
 
   revalidatePublicSite();
-  return NextResponse.json({ ok: true, data: result.data });
+  return NextResponse.json({ ok: true, data: result.data, liveSync: result.liveSync });
 }

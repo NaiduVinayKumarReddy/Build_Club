@@ -1,19 +1,36 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, MapPin, Users } from "lucide-react";
+import { DraftPreviewBanner } from "@/components/site/DraftPreviewBanner";
+import { canPreviewDrafts } from "@/lib/auth/draft-preview";
+import { ArrowLeft, ArrowUpRight, Calendar, MapPin, Users } from "lucide-react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { Badge } from "@/components/ui/Badge";
 import { EventRegistrationForm } from "@/components/forms/EventRegistrationForm";
 import { getMemberSession } from "@/lib/auth/member-jwt";
 import {
+  getEventBySlug,
   getMemberEventRegistration,
-  getPublishedEventBySlug,
 } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const event = await getEventBySlug((await params).slug);
+  if (!event) return { title: "Event", robots: { index: false } };
+  return {
+    title: event.title,
+    description: event.summary,
+    openGraph: { title: event.title, description: event.summary, images: [event.cover_image] },
+  };
+}
 
 export default async function EventDetailPage({
   params,
@@ -21,16 +38,18 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [event, member] = await Promise.all([
-    getPublishedEventBySlug(slug),
-    getMemberSession(),
-  ]);
+  const [published, member] = await Promise.all([getEventBySlug(slug), getMemberSession()]);
+  const event =
+    published ?? ((await canPreviewDrafts("events")) ? await getEventBySlug(slug, true) : null);
   if (!event) notFound();
 
   const existingRegistration = member
     ? await getMemberEventRegistration(event.id, member.email)
     : null;
 
+  const isPast = event.status === "past";
+  const schedule = event.schedule ?? [];
+  const requirements = event.requirements ?? [];
   const seatPercent = Math.min(
     100,
     Math.round((event.registered_count / Math.max(1, event.capacity)) * 100)
@@ -39,10 +58,11 @@ export default async function EventDetailPage({
   return (
     <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
       <SiteHeader />
+      {!event.is_published && <DraftPreviewBanner />}
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <section className="atelier-grid border-b border-border bg-surface-secondary py-10 lg:py-14">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1360px] flex-col gap-6 px-[clamp(16px,4vw,48px)]">
             <Link
               href="/events"
               className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
@@ -75,7 +95,7 @@ export default async function EventDetailPage({
 
                 <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-3">
                   <div className="flex items-start gap-2">
-                    <Calendar className="mt-0.5 h-4 w-4 text-accent" aria-hidden="true" />
+                    <Calendar className="mt-0.5 h-4 w-4 text-accent-text" aria-hidden="true" />
                     <div>
                       <span className="block font-mono text-[10px] uppercase text-text-muted">
                         DATE
@@ -95,7 +115,7 @@ export default async function EventDetailPage({
                     </div>
                   </div>
                   <div className="flex items-start gap-2">
-                    <Users className="mt-0.5 h-4 w-4 text-accent" aria-hidden="true" />
+                    <Users className="mt-0.5 h-4 w-4 text-accent-text" aria-hidden="true" />
                     <div>
                       <span className="block font-mono text-[10px] uppercase text-text-muted">
                         CAPACITY
@@ -126,29 +146,29 @@ export default async function EventDetailPage({
         </section>
 
         <section className="py-12 lg:py-16">
-          <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
             <div className="flex flex-col gap-8 lg:col-span-7">
               <div>
                 <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
                   About This Event
                 </span>
-                <p className="mt-3 text-base leading-relaxed text-titanium">
+                <p className="mt-3 text-base leading-relaxed whitespace-pre-line text-titanium">
                   {event.description}
                 </p>
               </div>
 
-              {event.schedule.length > 0 && (
+              {schedule.length > 0 && (
                 <div>
                   <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
                     Event Schedule
                   </span>
                   <div className="mt-3 flex flex-col gap-3">
-                    {event.schedule.map((slot) => (
+                    {schedule.map((slot) => (
                       <div
                         key={slot.time + slot.title}
                         className="flex flex-col gap-1 rounded border border-border bg-surface p-4 sm:flex-row sm:items-center sm:gap-6"
                       >
-                        <span className="shrink-0 font-mono text-xs font-semibold text-accent tabular-nums sm:w-36">
+                        <span className="shrink-0 font-mono text-xs font-semibold text-accent-text tabular-nums sm:w-36">
                           {slot.time}
                         </span>
                         <div>
@@ -163,7 +183,7 @@ export default async function EventDetailPage({
                 </div>
               )}
 
-              {event.requirements.length > 0 && (
+              {requirements.length > 0 && (
                 <div>
                   <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
                     What to Bring &amp; Who Can Join
@@ -172,7 +192,7 @@ export default async function EventDetailPage({
                     Eligibility: {event.eligibility}
                   </p>
                   <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-titanium">
-                    {event.requirements.map((req) => (
+                    {requirements.map((req) => (
                       <li key={req}>{req}</li>
                     ))}
                   </ul>
@@ -184,7 +204,7 @@ export default async function EventDetailPage({
               <div className="sticky top-24 flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
                 <div>
                   <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    REGISTER NOW
+                    {isPast ? "THIS EVENT HAS ENDED" : "REGISTER NOW"}
                   </span>
                   <h2 className="mt-1 font-display text-2xl font-bold text-soft-white">
                     Event Registration
@@ -200,13 +220,25 @@ export default async function EventDetailPage({
                   </p>
                 </div>
 
-                <EventRegistrationForm
-                  eventId={event.id}
-                  eventTitle={event.title}
-                  registrationStatus={event.registration_status}
-                  customFields={event.custom_fields ?? []}
-                  existingRegistration={existingRegistration}
-                />
+                {event.registration_url && !isPast ? (
+                  <a
+                    href={event.registration_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-on-accent hover:bg-accent-hover"
+                  >
+                    <span>Open registration page</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <EventRegistrationForm
+                    eventId={event.id}
+                    eventTitle={event.title}
+                    registrationStatus={isPast ? "closed" : event.registration_status}
+                    customFields={event.custom_fields ?? []}
+                    existingRegistration={existingRegistration}
+                  />
+                )}
               </div>
             </aside>
           </div>

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
+import sharp from "sharp";
 import { MongoClient, type Db } from "mongodb";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -802,7 +803,13 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
 
     const cmsFormAdmin = new FormData();
     cmsFormAdmin.append("folder", "gallery");
-    cmsFormAdmin.append("file", new Blob([pngBytes], { type: "image/png" }), "gallery.png");
+    // Uploads are decoded and re-encoded, so this one must be a complete image
+    const realPng = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "#884422" },
+    })
+      .png()
+      .toBuffer();
+    cmsFormAdmin.append("file", new Blob([new Uint8Array(realPng)], { type: "image/png" }), "gallery.png");
     const uploadRes = await fetch(`${TEST_BASE}/api/admin/upload`, {
       method: "POST",
       headers: { Cookie: adminCookie },
@@ -814,7 +821,7 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
 
     const mediaServeRes = await fetch(`${TEST_BASE}${uploadJson.url}`);
     expect(mediaServeRes.status).toBe(200);
-    expect(mediaServeRes.headers.get("content-type")).toBe("image/png");
+    expect(mediaServeRes.headers.get("content-type")).toBe("image/webp");
 
     const createGalleryRes = await fetch(`${TEST_BASE}/api/admin/resource`, {
       method: "POST",

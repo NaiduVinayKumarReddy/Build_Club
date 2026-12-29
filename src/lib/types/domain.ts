@@ -56,8 +56,11 @@ export interface ClubEvent {
   schedule: Array<{ time: string; title: string; detail: string }>;
   requirements: string[];
   custom_fields?: EventCustomField[];
+  /** When set, sign-ups happen on this external page instead of the built-in form. */
+  registration_url?: string | null;
   featured: boolean;
   is_published: boolean;
+  is_archived?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -98,6 +101,7 @@ export interface ClubProject {
   build_notes: string;
   featured: boolean;
   is_published: boolean;
+  is_archived?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -114,8 +118,12 @@ export interface TeamMember {
   avatar_url: string | null;
   github_url: string | null;
   linkedin_url: string | null;
+  instagram_url?: string | null;
+  website_url?: string | null;
+  skills?: string[];
   display_order: number;
   is_published: boolean;
+  is_archived?: boolean;
   created_at: string;
 }
 
@@ -131,6 +139,7 @@ export interface GalleryItem {
   aspect_ratio: "landscape" | "portrait" | "square";
   featured: boolean;
   is_published: boolean;
+  is_archived?: boolean;
   created_at: string;
 }
 
@@ -147,7 +156,8 @@ export interface BlogPost {
   cover_image: string;
   featured: boolean;
   is_published: boolean;
-  published_at: string;
+  is_archived?: boolean;
+  published_at: string | null;
   created_at: string;
 }
 
@@ -161,6 +171,7 @@ export interface Announcement {
   priority: "high" | "normal" | "low";
   published_label: string;
   is_published: boolean;
+  is_archived?: boolean;
   published_at: string;
   created_at: string;
 }
@@ -217,6 +228,7 @@ export interface SiteSectionVisibility {
   mentors: boolean;
   gallery: boolean;
   announcements: boolean;
+  journal: boolean;
   join_banner: boolean;
 }
 
@@ -230,6 +242,27 @@ export interface ClubSettings {
   membership_cohort_label: string;
   demo_mode_banner: boolean;
   sections?: Partial<SiteSectionVisibility>;
+  hero_tagline?: string;
+  hero_intro?: string;
+  footer_blurb?: string;
+  address?: string;
+  faculty_name?: string;
+  faculty_role?: string;
+  faculty_email?: string;
+  github_url?: string;
+  instagram_url?: string;
+  linkedin_url?: string;
+  discord_url?: string;
+}
+
+/** Public, CMS-managed values needed by the header, footer and contact page. */
+export interface SiteChrome {
+  sections: SiteSectionVisibility;
+  contactEmail: string;
+  address: string;
+  footerBlurb: string;
+  faculty: { name: string; role: string; email: string };
+  socialLinks: Array<{ label: string; href: string }>;
 }
 
 export type CmsComponentType =
@@ -250,6 +283,7 @@ export type CmsTargetPage =
   | "gallery"
   | "activities"
   | "announcements"
+  | "journal"
   | "join"
   | "contact";
 

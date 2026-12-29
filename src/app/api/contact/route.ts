@@ -16,12 +16,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "local";
-
-  const limit = checkRateLimit(`contact:${member.email}:${ip}`, 8, 60_000);
+  // Keyed by account only: clients can put anything in x-forwarded-for
+  const limit = checkRateLimit(`contact:${member.email}`, 8, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: `Too many messages sent. Please wait ${limit.retryAfterSeconds}s.` },

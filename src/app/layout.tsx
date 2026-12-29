@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import {
   Bricolage_Grotesque,
   Instrument_Serif,
@@ -13,6 +14,10 @@ import { DeferredCinematicSystems } from "@/components/cinematic/DeferredEffects
 import { FilmOverlay } from "@/components/cinematic/FilmOverlay";
 import { PageTransition } from "@/components/cinematic/PageTransition";
 import { Preloader } from "@/components/cinematic/Preloader";
+import { LiveContentSync } from "@/components/live/LiveContentSync";
+import { SiteChromeProvider } from "@/components/site/SiteChromeProvider";
+import { getContentRevision } from "@/lib/data/content-revision";
+import { getSiteChrome } from "@/lib/data/repository";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -93,11 +98,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
+  // Read the revision first: content read after it can only be newer, so no change is missed
+  const revision = await getContentRevision();
+  const chrome = await getSiteChrome();
+
   return (
     <html
       lang="en"
@@ -112,10 +122,13 @@ export default function RootLayout({
           <ThemeProvider>
             <CinematicProvider>
               <Preloader />
+              <LiveContentSync revision={revision} />
               <DeferredCinematicSystems />
               <FilmOverlay />
               <div id="bc-page-shell" className="relative z-10">
-                <PageTransition>{children}</PageTransition>
+                <SiteChromeProvider value={chrome}>
+                  <PageTransition>{children}</PageTransition>
+                </SiteChromeProvider>
               </div>
             </CinematicProvider>
           </ThemeProvider>

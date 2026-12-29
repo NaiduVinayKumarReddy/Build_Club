@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import React from "react";
 
 export const metadata: Metadata = {
+  title: "Admin",
   robots: {
     index: false,
     follow: false,

@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
+import { cache } from "react";
 import { deriveRollNumberFromEmail } from "@/lib/auth/member-jwt";
 import { getCmsComponentsCollection, getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
 import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
+import { CLUB_CONTACT_CONFIG } from "@/lib/data/site-config";
+import { withCurrentLifecycle, sortEventsForDisplay } from "@/lib/utilities/event-time";
 import type {
   AdminUserRecord,
   Announcement,
+  BlogPost,
   ClubEvent,
   ClubProject,
   ClubSettings,
@@ -15,6 +19,7 @@ import type {
   GalleryItem,
   MemberProfileRecord,
   MembershipApplication,
+  SiteChrome,
   SiteSectionVisibility,
   TeamMember,
 } from "@/lib/types/domain";
@@ -35,6 +40,7 @@ export const DEFAULT_SECTION_VISIBILITY: SiteSectionVisibility = {
   mentors: CLUB_SECTIONS_READY.mentors,
   gallery: CLUB_SECTIONS_READY.gallery,
   announcements: CLUB_SECTIONS_READY.announcements,
+  journal: CLUB_SECTIONS_READY.journal,
   join_banner: true,
 };
 
@@ -67,7 +73,8 @@ function stripMongoId<T>(doc: T & { _id?: unknown }): T {
 
 // ---------- PUBLIC READS (MongoDB only; fail safe if unconfigured) ----------
 
-export async function getClubSettings(): Promise<ClubSettings> {
+/** Cached per request: the root layout and the page both need it. */
+export const getClubSettings = cache(async (): Promise<ClubSettings> => {
   if (!isMongoConfigured()) return DEFAULT_SETTINGS;
   try {
     const db = await getMongoDb();
@@ -91,10 +98,48 @@ export async function getClubSettings(): Promise<ClubSettings> {
         ...DEFAULT_SECTION_VISIBILITY,
         ...(doc.sections ?? {}),
       },
+      hero_tagline: doc.hero_tagline || "",
+      hero_intro: doc.hero_intro || "",
+      footer_blurb: doc.footer_blurb || "",
+      address: doc.address || "",
+      faculty_name: doc.faculty_name || "",
+      faculty_role: doc.faculty_role || "",
+      faculty_email: doc.faculty_email || "",
+      github_url: doc.github_url || "",
+      instagram_url: doc.instagram_url || "",
+      linkedin_url: doc.linkedin_url || "",
+      discord_url: doc.discord_url || "",
     };
   } catch {
     return DEFAULT_SETTINGS;
   }
+});
+
+const DEFAULT_ADDRESS = "Vishnupur, Bhimavaram, West Godavari, Andhra Pradesh 534202";
+const DEFAULT_FOOTER_BLURB =
+  "An independent student engineering community turning curiosity into working hardware, software, robotics, and creative technology.";
+
+/** CMS values win; deployment variables remain the fallback for sites configured before. */
+export async function getSiteChrome(): Promise<SiteChrome> {
+  const s = await getClubSettings();
+  const envSocial = new Map(CLUB_CONTACT_CONFIG.socialLinks.map((l) => [l.label, l.href]));
+  return {
+    sections: resolveSectionVisibility(s),
+    contactEmail: s.contact_email || CLUB_CONTACT_CONFIG.email,
+    address: s.address || DEFAULT_ADDRESS,
+    footerBlurb: s.footer_blurb || DEFAULT_FOOTER_BLURB,
+    faculty: {
+      name: s.faculty_name || CLUB_CONTACT_CONFIG.facultyContact.name,
+      role: s.faculty_role || CLUB_CONTACT_CONFIG.facultyContact.role,
+      email: s.faculty_email || CLUB_CONTACT_CONFIG.facultyContact.email,
+    },
+    socialLinks: [
+      { label: "GitHub", href: s.github_url || envSocial.get("GitHub") || "" },
+      { label: "Instagram", href: s.instagram_url || envSocial.get("Instagram") || "" },
+      { label: "LinkedIn", href: s.linkedin_url || envSocial.get("LinkedIn") || "" },
+      { label: "Discord", href: s.discord_url || envSocial.get("Discord") || "" },
+    ].filter((l) => l.href),
+  };
 }
 
 export async function getVisibleCmsComponents(
@@ -120,22 +165,24 @@ export async function getPublishedEvents(): Promise<ClubEvent[]> {
     const docs = await db
       .collection<ClubEvent>("events")
       .find({ is_published: true })
-      .sort({ featured: -1, created_at: -1 })
       .toArray();
-    return docs.map((d) => stripMongoId(d));
+    return sortEventsForDisplay(docs.map((d) => withCurrentLifecycle(stripMongoId(d))));
   } catch {
     return [];
   }
 }
 
-export async function getPublishedEventBySlug(slug: string): Promise<ClubEvent | null> {
+export async function getEventBySlug(
+  slug: string,
+  includeDrafts = false
+): Promise<ClubEvent | null> {
   if (!isMongoConfigured()) return null;
   try {
     const db = await getMongoDb();
     const doc = await db
       .collection<ClubEvent>("events")
-      .findOne({ slug, is_published: true });
-    return doc ? stripMongoId(doc) : null;
+      .findOne(includeDrafts ? { slug } : { slug, is_published: true });
+    return doc ? withCurrentLifecycle(stripMongoId(doc)) : null;
   } catch {
     return null;
   }
@@ -187,13 +234,16 @@ export async function getPublishedProjects(): Promise<ClubProject[]> {
   }
 }
 
-export async function getPublishedProjectBySlug(slug: string): Promise<ClubProject | null> {
+export async function getProjectBySlug(
+  slug: string,
+  includeDrafts = false
+): Promise<ClubProject | null> {
   if (!isMongoConfigured()) return null;
   try {
     const db = await getMongoDb();
     const doc = await db
       .collection<ClubProject>("projects")
-      .findOne({ slug, is_published: true });
+      .findOne(includeDrafts ? { slug } : { slug, is_published: true });
     return doc ? stripMongoId(doc) : null;
   } catch {
     return null;
@@ -245,6 +295,37 @@ export async function getPublishedAnnouncements(): Promise<Announcement[]> {
   }
 }
 
+export async function getPublishedJournal(): Promise<BlogPost[]> {
+  if (!isMongoConfigured()) return [];
+  try {
+    const db = await getMongoDb();
+    const docs = await db
+      .collection<BlogPost>("journal_posts")
+      .find({ is_published: true })
+      .sort({ featured: -1, published_at: -1 })
+      .toArray();
+    return docs.map((d) => stripMongoId(d));
+  } catch {
+    return [];
+  }
+}
+
+export async function getJournalPostBySlug(
+  slug: string,
+  includeDrafts = false
+): Promise<BlogPost | null> {
+  if (!isMongoConfigured()) return null;
+  try {
+    const db = await getMongoDb();
+    const doc = await db
+      .collection<BlogPost>("journal_posts")
+      .findOne(includeDrafts ? { slug } : { slug, is_published: true });
+    return doc ? stripMongoId(doc) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- PUBLIC SUBMISSIONS (MongoDB, Fail Closed, Replace-on-Resubmit) ----------
 
 export async function createEventRegistration(input: {
@@ -275,7 +356,11 @@ export async function createEventRegistration(input: {
     if (!ev) {
       return { ok: false, error: "Event not found.", code: "NOT_FOUND" };
     }
-    if (ev.registration_status === "full" || ev.registration_status === "closed") {
+    if (
+      ev.registration_status === "full" ||
+      ev.registration_status === "closed" ||
+      withCurrentLifecycle(ev).status === "past"
+    ) {
       return { ok: false, error: "Registration for this event is closed.", code: "CLOSED" };
     }
 
@@ -346,6 +431,8 @@ export async function createEventRegistration(input: {
     const now = new Date().toISOString();
 
     if (existing) {
+      // Editing details must not cost a student the seat an organiser already confirmed
+      const status = existing.status === "confirmed" ? "confirmed" : nextStatus;
       const updated = await regs.findOneAndUpdate(
         { id: existing.id },
         {
@@ -359,7 +446,7 @@ export async function createEventRegistration(input: {
             team_name: input.team_name || null,
             notes: input.notes || null,
             custom_responses: cleanedResponses,
-            status: nextStatus,
+            status,
             updated_at: now,
           },
         },
@@ -535,6 +622,7 @@ export async function getAdminSnapshot() {
     adminRoles,
     components,
     rawUsers,
+    journal,
   ] = await Promise.all([
     db.collection<ClubSettings & { id?: number }>("club_settings").findOne({ id: 1 }),
     db.collection<ClubEvent>("events").find({}).sort({ created_at: -1 }).toArray(),
@@ -560,6 +648,7 @@ export async function getAdminSnapshot() {
       .sort({ target_page: 1, display_order: 1, created_at: -1 })
       .toArray(),
     db.collection("users").find({}).sort({ lastLoginAt: -1 }).toArray(),
+    db.collection<BlogPost>("journal_posts").find({}).sort({ created_at: -1 }).toArray(),
   ]);
 
   const eventTitleMap = new Map(events.map((e) => [e.id, e.title]));
@@ -622,6 +711,7 @@ export async function getAdminSnapshot() {
     applications: applications.map((d) => stripMongoId(d)),
     messages: messages.map((d) => stripMongoId(d)),
     adminRoles: adminRoles.map((d) => stripMongoId(d)),
+    journal: journal.map((d) => stripMongoId(d)),
     components: components.map((d) => stripMongoId(d)),
     members,
   };

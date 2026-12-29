@@ -27,7 +27,7 @@ function EventCountdown({ startsAt }: { startsAt: string | null }) {
     const update = () => {
       const diff = target - Date.now();
       if (diff <= 0) {
-        setLabel("Happening / Past");
+        setLabel("Started");
         return;
       }
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -122,7 +122,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                 className={cn(
                   "min-h-[36px] rounded px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
                   categoryFilter === cat
-                    ? "border border-accent bg-accent/15 text-accent"
+                    ? "border border-accent bg-accent/15 text-accent-text"
                     : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
                 )}
               >
@@ -153,22 +153,28 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
         <div className="glass-metal flex flex-col items-center gap-3 rounded-lg p-12 text-center">
           <CalendarX2 className="h-9 w-9 text-text-muted" aria-hidden="true" />
           <h2 className="font-display text-xl font-bold text-soft-white">
-            No matching events found
+            {events.length === 0 ? "No events on the calendar yet" : "No matching events found"}
           </h2>
           <p className="text-sm text-titanium">
-            Reset your filters or search query to view all BUILD CLUB events.
+            {events.length === 0
+              ? "New workshops and build days appear here as soon as they are announced."
+              : "Reset your filters or search query to view all BUILD CLUB events."}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {filtered.map((ev) => {
+          {filtered.map((ev, index) => {
             const isPast = ev.status === "past";
             const seatRatio = Math.min(
               100,
               Math.round((ev.registered_count / Math.max(1, ev.capacity)) * 100)
             );
-            const statusVariant =
-              ev.registration_status === "open"
+            const canRegister =
+              !isPast &&
+              (ev.registration_status === "open" || ev.registration_status === "closing_soon");
+            const statusVariant = isPast
+              ? "neutral"
+              : ev.registration_status === "open"
                 ? "success"
                 : ev.registration_status === "closing_soon"
                 ? "warning"
@@ -193,6 +199,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                       src={ev.cover_image}
                       alt={ev.title}
                       fill
+                      priority={index === 0}
                       sizes="(max-width: 768px) 100vw, 50vw"
                       className={cn(
                         "object-cover transition-transform duration-700 group-hover:scale-[1.05]",
@@ -203,11 +210,15 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                     <div className="absolute top-3.5 right-3.5 left-3.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
                         <Badge variant={statusVariant}>
-                          {ev.registration_status === "open"
+                          {isPast
+                            ? "EVENT ENDED"
+                            : ev.registration_status === "open"
                             ? "REGISTRATION OPEN"
                             : ev.registration_status === "closing_soon"
                             ? "CLOSING SOON"
-                            : "FULL / ARCHIVED"}
+                            : ev.registration_status === "full"
+                            ? "FULL"
+                            : "REGISTRATION CLOSED"}
                         </Badge>
                       </div>
                       {!isPast && <EventCountdown startsAt={ev.starts_at} />}
@@ -230,7 +241,7 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
 
                     <div className="glass-metal-subtle mt-1 rounded p-3">
                       <div className="flex items-center justify-between font-mono text-xs">
-                        <span className="text-titanium">Available Seats</span>
+                        <span className="text-titanium">Seats filled</span>
                         <span className="text-accent-secondary tabular-nums">
                           {ev.registered_count} / {ev.capacity} registered
                         </span>
@@ -265,12 +276,11 @@ export function EventsClient({ events }: { events: ClubEvent[] }) {
                       VENUE {"//"} {ev.venue}
                     </span>
                     <Link
-                      href={`/events/${ev.slug}${ev.registration_status === "open" || ev.registration_status === "closing_soon" ? "#register" : ""}`}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-accent hover:text-accent-hover"
+                      href={`/events/${ev.slug}${canRegister ? "#register" : ""}`}
+                      className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-accent-text hover:text-accent-hover"
                     >
                       <span>
-                        {ev.registration_status === "open" ||
-                        ev.registration_status === "closing_soon"
+                        {canRegister
                           ? "REGISTER NOW"
                           : "VIEW DETAILS"}
                       </span>

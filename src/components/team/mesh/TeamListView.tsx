@@ -52,9 +52,9 @@ export function TeamListView({
   const renderSortIcon = (key: SortKey) => {
     if (sortKey !== key) return null;
     return asc ? (
-      <ArrowUp className="h-3 w-3 text-accent" aria-hidden="true" />
+      <ArrowUp className="h-3 w-3 text-accent-text" aria-hidden="true" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-accent" aria-hidden="true" />
+      <ArrowDown className="h-3 w-3 text-accent-text" aria-hidden="true" />
     );
   };
 

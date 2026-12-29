@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { AdminDialog } from "@/components/admin/AdminDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { inputBaseClass } from "@/components/ui/FormField";
@@ -42,6 +43,7 @@ const SECTION_LABELS: Array<{
   { key: "mentors", label: "Faculty Mentors", desc: "Faculty coordinator block" },
   { key: "gallery", label: "Gallery", desc: "Workshop photos on / and /gallery" },
   { key: "announcements", label: "Announcements", desc: "Club bulletins on / and /announcements" },
+  { key: "journal", label: "Journal", desc: "Build logs on / and /journal" },
   { key: "activities", label: "Activities", desc: "Hands-on tracks on /activities" },
   { key: "join_banner", label: "Join CTA Band", desc: "Bottom Join/Apply callout band" },
 ];
@@ -65,6 +67,7 @@ const TARGET_PAGES: CmsTargetPage[] = [
   "gallery",
   "activities",
   "announcements",
+  "journal",
   "join",
   "contact",
 ];
@@ -89,10 +92,12 @@ const EMPTY_BLOCK: Omit<CmsComponentBlock, "id" | "created_at" | "updated_at"> =
 export function AdminComponentsManager({
   data,
   busy,
+  canEditSettings,
   onMutate,
 }: {
   data: DemoDatabase;
   busy: boolean;
+  canEditSettings: boolean;
   onMutate: (params: {
     resource: ResourceName;
     action: "create" | "update" | "delete";
@@ -164,7 +169,7 @@ export function AdminComponentsManager({
   return (
     <div className="flex flex-col gap-8">
       {/* 0. Quick Intake Switch: Become a Member (/join) */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-strong bg-surface p-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-strong bg-surface p-5">
         <div>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -185,7 +190,7 @@ export function AdminComponentsManager({
           type="button"
           variant={data.settings.membership_open ? "danger" : "primary"}
           size="sm"
-          disabled={busy}
+          disabled={busy || !canEditSettings}
           onClick={() =>
             void onMutate({
               resource: "settings",
@@ -202,7 +207,7 @@ export function AdminComponentsManager({
       </section>
 
       {/* 1. Built-in Website Sections Show/Hide */}
-      <section className="rounded-2xl border border-border bg-surface p-6">
+      <section className="rounded-lg border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -224,7 +229,7 @@ export function AdminComponentsManager({
             return (
               <div
                 key={sec.key}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-secondary p-4"
+                className="flex items-center justify-between gap-3 rounded border border-border bg-surface-secondary p-4"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -239,7 +244,7 @@ export function AdminComponentsManager({
                 </div>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !canEditSettings}
                   onClick={() => void toggleSection(sec.key)}
                   aria-label={`${visible ? "Hide" : "Show"} ${sec.label}`}
                   className={cn(
@@ -268,7 +273,7 @@ export function AdminComponentsManager({
       </section>
 
       {/* 2. Custom Reusable Components Builder */}
-      <section className="rounded-2xl border border-border bg-surface p-6">
+      <section className="rounded-lg border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -311,7 +316,7 @@ export function AdminComponentsManager({
                 type="button"
                 onClick={() => setPageFilter(p)}
                 className={cn(
-                  "rounded-full px-3 py-1 text-xs font-semibold capitalize cursor-pointer",
+                  "rounded px-3 py-1 text-xs font-semibold capitalize cursor-pointer",
                   pageFilter === p
                     ? "bg-accent text-on-accent"
                     : "border border-border bg-surface-secondary text-text-secondary hover:text-text-primary"
@@ -332,13 +337,13 @@ export function AdminComponentsManager({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search components..."
-              className="w-full rounded-full border border-border bg-surface-secondary py-1.5 pr-3 pl-9 text-xs text-text-primary focus:border-accent-secondary focus:outline-none"
+              className="w-full rounded border border-border bg-surface-secondary py-1.5 pr-3 pl-9 text-xs text-text-primary focus:border-accent-secondary focus:outline-none"
             />
           </div>
         </div>
 
         {filteredComponents.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-border-strong bg-surface-secondary p-10 text-center">
+          <div className="mt-6 rounded border border-dashed border-border-strong bg-surface-secondary p-10 text-center">
             <Layers className="mx-auto h-7 w-7 text-text-muted" aria-hidden="true" />
             <p className="mt-2 font-display text-base font-bold text-text-primary">
               No custom components yet
@@ -352,7 +357,7 @@ export function AdminComponentsManager({
             {filteredComponents.map((comp) => (
               <div
                 key={comp.id}
-                className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface-secondary p-4 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 rounded border border-border bg-surface-secondary p-4 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -453,14 +458,10 @@ export function AdminComponentsManager({
 
       {/* Component Create / Edit Modal — Fixed Header + Smooth Scroll Body + Fixed Footer */}
       {editing && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-3 backdrop-blur-sm sm:p-6"
-        >
+        <AdminDialog label="Component editor" onClose={() => setEditing(null)}>
           <form
             onSubmit={handleSaveBlock}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-2xl"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-5 py-4 sm:px-6">
               <div>
@@ -708,7 +709,7 @@ export function AdminComponentsManager({
             {(editing.draft.component_type === "feature_grid" ||
               editing.draft.component_type === "faq_list" ||
               editing.draft.component_type === "stats_strip") && (
-              <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary p-3.5">
+              <div className="flex flex-col gap-2 rounded border border-border bg-surface-secondary p-3.5">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-bold uppercase text-accent-secondary">
                     Cards / List / Metric Items ({editing.draft.items.length})
@@ -814,16 +815,12 @@ export function AdminComponentsManager({
               </div>
             </div>
           </form>
-        </div>
+        </AdminDialog>
       )}
 
       {confirmDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
-        >
-          <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
+        <AdminDialog label="Delete component" onClose={() => setConfirmDelete(null)}>
+          <div className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-border bg-surface p-6">
             <h3 className="font-display text-lg font-bold text-text-primary">
               Delete Component
             </h3>
@@ -859,7 +856,7 @@ export function AdminComponentsManager({
               </Button>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

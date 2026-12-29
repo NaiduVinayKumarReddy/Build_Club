@@ -313,7 +313,7 @@ export function HammerStrikeHero({
               <span>BUILD BEYOND</span>
             </LineMaskReveal>
             <LineMaskReveal delay={0.12}>
-              <span className="copper-edge-text text-accent">THE BLUEPRINT.</span>
+              <span className="copper-edge-text text-accent-text">THE BLUEPRINT.</span>
             </LineMaskReveal>
           </h1>
 

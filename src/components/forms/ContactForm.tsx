@@ -106,7 +106,7 @@ export function ContactForm() {
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>MESSAGE SENT</span>
             </div>
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Sparkles className="h-4 w-4 text-accent-text" aria-hidden="true" />
           </div>
           <p className="mt-2 text-text-primary">
             Message delivered to BUILD CLUB student organizers.

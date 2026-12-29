@@ -1,10 +1,39 @@
 import { randomUUID } from "node:crypto";
 import { Binary } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
+import sharp from "sharp";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
+import { can } from "@/lib/auth/permissions";
+import { isCrossOriginRequest } from "@/lib/utilities/request-guard";
 import { getCmsMediaCollection, isMongoConfigured } from "@/lib/db/mongodb";
 
 const MAX_CMS_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_IMAGE_EDGE = 2200;
+const MAX_INPUT_PIXELS = 50_000_000; // refuses decompression bombs
+
+/**
+ * Decodes the file (proving it is a real image), then stores a resized WebP. Re-encoding also
+ * drops EXIF data such as the GPS position phones embed in photos. GIFs keep their animation.
+ */
+async function optimizeImage(
+  buffer: Buffer,
+  mime: string
+): Promise<{ data: Buffer; mime: string } | null> {
+  try {
+    const meta = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
+    if (!meta.width || !meta.height) return null;
+    if (mime === "image/gif") return { data: buffer, mime };
+
+    const data = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS })
+      .rotate()
+      .resize({ width: MAX_IMAGE_EDGE, height: MAX_IMAGE_EDGE, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+    return { data, mime: "image/webp" };
+  } catch {
+    return null;
+  }
+}
 
 function detectImageMime(
   buf: Buffer
@@ -48,6 +77,9 @@ function sanitizeFileName(raw: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  if (isCrossOriginRequest(req.headers)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   if (!isMongoConfigured()) {
     return NextResponse.json({ error: "Database not configured." }, { status: 503 });
   }
@@ -60,6 +92,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const admin = auth.session;
+  if (!can(admin.role, "gallery", "create")) {
+    return NextResponse.json(
+      { error: `Your ${admin.role} role cannot upload images.` },
+      { status: 403 }
+    );
+  }
 
   let formData: FormData;
   try {
@@ -70,7 +108,7 @@ export async function POST(req: NextRequest) {
 
   const file = formData.get("file");
   const rawFolder = String(formData.get("folder") ?? "general");
-  const folder = ["gallery", "team", "events", "projects", "components", "general"].includes(
+  const folder = ["gallery", "team", "events", "projects", "journal", "components", "general"].includes(
     rawFolder
   )
     ? rawFolder
@@ -96,6 +134,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const optimized = await optimizeImage(buffer, mime);
+  if (!optimized) {
+    return NextResponse.json(
+      { error: "This image is damaged or too large to process. Try exporting it again." },
+      { status: 400 }
+    );
+  }
+
   const id = `media-${randomUUID()}`;
   const fileName = sanitizeFileName(file.name);
   const mediaCol = await getCmsMediaCollection();
@@ -105,9 +151,9 @@ export async function POST(req: NextRequest) {
     folder,
     uploadedBy: admin.email,
     fileName,
-    mimeType: mime,
-    sizeBytes: buffer.length,
-    data: new Binary(buffer),
+    mimeType: optimized.mime,
+    sizeBytes: optimized.data.length,
+    data: new Binary(optimized.data),
     createdAt: new Date().toISOString(),
   });
 
@@ -116,7 +162,7 @@ export async function POST(req: NextRequest) {
     id,
     url: `/api/media/${id}`,
     fileName,
-    mimeType: mime,
-    sizeBytes: buffer.length,
+    mimeType: optimized.mime,
+    sizeBytes: optimized.data.length,
   });
 }

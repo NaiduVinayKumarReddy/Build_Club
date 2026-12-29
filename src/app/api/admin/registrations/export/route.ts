@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
+import { can } from "@/lib/auth/permissions";
 import { getAdminSnapshot } from "@/lib/data/repository";
 import { formatCsvCell } from "@/lib/utilities/csv";
 
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
   if (auth.status === "unauthenticated") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (auth.status === "forbidden") {
+  if (auth.status === "forbidden" || !can(auth.session.role, "registrations", "read")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

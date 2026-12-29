@@ -1,81 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { Binary } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
-import sharp from "sharp";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
 import { can } from "@/lib/auth/permissions";
 import { isCrossOriginRequest } from "@/lib/utilities/request-guard";
+import { detectImageMime, optimizeImage, sanitizeFileName } from "@/lib/data/image-file";
 import { deleteUnusedMedia, listMedia } from "@/lib/data/media-library";
 import { getCmsMediaCollection, isMongoConfigured } from "@/lib/db/mongodb";
 
 const MAX_CMS_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_IMAGE_EDGE = 2200;
-const MAX_INPUT_PIXELS = 50_000_000; // refuses decompression bombs
-
-/**
- * Decodes the file (proving it is a real image), then stores a resized WebP. Re-encoding also
- * drops EXIF data such as the GPS position phones embed in photos. GIFs keep their animation.
- */
-async function optimizeImage(
-  buffer: Buffer,
-  mime: string
-): Promise<{ data: Buffer; mime: string } | null> {
-  try {
-    const meta = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
-    if (!meta.width || !meta.height) return null;
-    if (mime === "image/gif") return { data: buffer, mime };
-
-    const data = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS })
-      .rotate()
-      .resize({ width: MAX_IMAGE_EDGE, height: MAX_IMAGE_EDGE, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
-    return { data, mime: "image/webp" };
-  } catch {
-    return null;
-  }
-}
-
-function detectImageMime(
-  buf: Buffer
-): "image/png" | "image/jpeg" | "image/webp" | "image/gif" | null {
-  if (buf.length < 12) return null;
-  // PNG
-  if (
-    buf[0] === 0x89 &&
-    buf[1] === 0x50 &&
-    buf[2] === 0x4e &&
-    buf[3] === 0x47 &&
-    buf[4] === 0x0d &&
-    buf[5] === 0x0a &&
-    buf[6] === 0x1a &&
-    buf[7] === 0x0a
-  ) {
-    return "image/png";
-  }
-  // JPEG
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
-    return "image/jpeg";
-  }
-  // WEBP
-  if (
-    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
-    buf.subarray(8, 12).toString("ascii") === "WEBP"
-  ) {
-    return "image/webp";
-  }
-  // GIF
-  const head6 = buf.subarray(0, 6).toString("ascii");
-  if (head6 === "GIF87a" || head6 === "GIF89a") {
-    return "image/gif";
-  }
-  return null;
-}
-
-function sanitizeFileName(raw: string): string {
-  const cleaned = raw.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
-  return cleaned.slice(0, 120) || "image";
-}
 
 /** Error response when the caller may not manage images, otherwise null. */
 async function refuse(action: "read" | "delete"): Promise<NextResponse | null> {

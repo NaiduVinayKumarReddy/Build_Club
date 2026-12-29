@@ -24,6 +24,7 @@ export function AdminImageInput({
   presets,
   helperText = "PNG, JPG, WEBP or GIF. Large photos are resized for you.",
   large = false,
+  contain = false,
   error: fieldError,
   onBusyChange,
 }: {
@@ -37,6 +38,8 @@ export function AdminImageInput({
   helperText?: string;
   /** Shows the photo the way a cover is cropped. */
   large?: boolean;
+  /** Shows the whole image instead of cropping it, for codes and logos. */
+  contain?: boolean;
   error?: string;
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -106,7 +109,7 @@ export function AdminImageInput({
         <div
           className={cn(
             "relative flex shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-surface-secondary",
-            large ? "aspect-[16/9] w-full" : "h-20 w-20"
+            large ? "aspect-[16/9] w-full" : contain ? "h-32 w-32 bg-white" : "h-20 w-20"
           )}
         >
           {showImage ? (
@@ -114,7 +117,7 @@ export function AdminImageInput({
             <img
               src={trimmed}
               alt={`${label} preview`}
-              className="h-full w-full object-cover"
+              className={cn("h-full w-full", contain ? "object-contain" : "object-cover")}
               onError={() => setBroken(true)}
             />
           ) : (

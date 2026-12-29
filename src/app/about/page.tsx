@@ -58,7 +58,7 @@ const DISCIPLINES = [
 ];
 
 const container =
-  "mx-auto max-w-[1200px] px-gutter-md py-section-sm md:px-gutter-lg md:py-section-md";
+  "page-container section-y";
 
 export default async function AboutPage() {
   const cmsComponents = await getVisibleCmsComponents("about");

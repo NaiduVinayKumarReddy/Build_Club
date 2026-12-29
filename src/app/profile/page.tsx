@@ -7,6 +7,8 @@ import { ProfileClient } from "@/components/profile/ProfileClient";
 import { getMemberSession } from "@/lib/auth/member-jwt";
 import { getClubSettings } from "@/lib/data/repository";
 import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
+import type { EventRegistration } from "@/lib/types/domain";
+import { overallStatus } from "@/lib/utilities/registration-status";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +35,9 @@ export default async function ProfilePage() {
     event_id: string;
     event_title: string;
     event_slug: string | null;
-    status: string;
+    status: ReturnType<typeof overallStatus>;
+    code: string | null;
+    team: string | null;
     created_at: string;
   }> = [];
   let application: {
@@ -79,7 +83,9 @@ export default async function ProfilePage() {
           event_id: String(r.event_id),
           event_title: String(r.event_title || ev?.title || r.event_id),
           event_slug: ev?.slug ?? null,
-          status: String(r.status || "pending"),
+          status: overallStatus(r as unknown as EventRegistration),
+          code: typeof r.code === "string" ? r.code : null,
+          team: r.team_members ? String(r.team_name) : null,
           created_at: String(r.updated_at ?? r.created_at),
         };
       });
@@ -110,7 +116,7 @@ export default async function ProfilePage() {
         />
 
         <section className="bg-surface">
-          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
+          <div className="page-container section-y">
             <ProfileClient
               initialProfile={member}
               registrations={registrations}

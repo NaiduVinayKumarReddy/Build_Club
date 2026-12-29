@@ -84,7 +84,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
             {filtered.map((project, index) => (
               <article
                 key={project.id}
-                className="flex flex-col overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
+                className="reveal flex flex-col overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
               >
                 <div className="aspect-[4/3] border-b border-soft-border">
                   <CinematicImage

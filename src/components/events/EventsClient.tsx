@@ -58,7 +58,7 @@ function EventCard({
   return (
     <article
       className={cn(
-        "group flex flex-col overflow-hidden rounded-md border border-soft-border bg-clean-off-white transition-colors duration-state-change ease-state-change hover:border-border-strong",
+        "reveal group flex flex-col overflow-hidden rounded-md border border-soft-border bg-clean-off-white transition-colors duration-state-change ease-state-change hover:border-border-strong",
         wide && "md:col-span-2 md:flex-row"
       )}
     >
@@ -123,7 +123,7 @@ function EventCard({
 /** Past events read as a logbook: one line per event, newest first. */
 function PastEventRow({ event }: { event: EventCardData }) {
   return (
-    <li className="group relative grid grid-cols-[96px_1fr] items-start gap-gutter-md border-t border-soft-border py-gutter-md last:border-b sm:grid-cols-[200px_1fr] sm:gap-gutter-lg sm:py-gutter-lg">
+    <li className="reveal group relative grid grid-cols-[96px_1fr] items-start gap-gutter-md border-t border-soft-border py-gutter-md last:border-b sm:grid-cols-[200px_1fr] sm:gap-gutter-lg sm:py-gutter-lg">
       <div className="aspect-[4/3] overflow-hidden rounded border border-soft-border">
         <CinematicImage
           src={event.cover_image}
@@ -333,7 +333,7 @@ export function EventsClient({
             )}
           </div>
         ) : (
-          <div className="py-section-sm md:py-section-md">
+          <div className="section-y">
             <div className="mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-md border border-soft-border bg-clean-off-white p-gutter-xl text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-sm border border-soft-border bg-mist-mint text-on-mist-mint">
                 <Icon name="calendar_today" size={24} />

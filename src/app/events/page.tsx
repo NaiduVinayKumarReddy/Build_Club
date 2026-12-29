@@ -54,7 +54,7 @@ export default async function EventsPage({
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
         <section className="bg-surface">
-          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
+          <div className="page-container section-y">
             {sections.events ? (
               <EventsClient events={events.map(toEventCard)} initialView={initialView satisfies EventView} />
             ) : (

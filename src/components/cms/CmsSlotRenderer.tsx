@@ -44,7 +44,7 @@ export function CmsSlotRenderer({
           data-cms-component={block.id}
           className="border-y border-border bg-surface-secondary/40 py-[clamp(24px,3.2vw,42px)]"
         >
-          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg">
+          <div className="page-container">
             {block.component_type === "banner" && (
               <div className="flex flex-col justify-between gap-4 rounded-md border border-accent/40 bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
                 <div className="max-w-2xl">

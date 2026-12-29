@@ -1,15 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCmsMediaCollection, isMongoConfigured } from "@/lib/db/mongodb";
-
-function toBuffer(raw: unknown): Buffer {
-  if (Buffer.isBuffer(raw)) return raw;
-  if (raw && typeof raw === "object" && "buffer" in raw) {
-    const bin = raw as { buffer: Uint8Array; position?: number };
-    const sliceLen = typeof bin.position === "number" ? bin.position : bin.buffer.byteLength;
-    return Buffer.from(bin.buffer.buffer, bin.buffer.byteOffset, sliceLen);
-  }
-  return Buffer.alloc(0);
-}
+import { toBuffer } from "@/lib/data/image-file";
 
 export async function GET(
   _req: NextRequest,

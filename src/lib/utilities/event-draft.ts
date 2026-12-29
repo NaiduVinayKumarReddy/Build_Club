@@ -1,6 +1,7 @@
 import type { ClubEvent } from "@/lib/types/domain";
 import { slugify } from "@/lib/utilities/cn";
 import { formatEventRange } from "@/lib/utilities/event-time";
+import { eventRuleErrors } from "@/lib/validations/event-rules";
 import { fieldErrorsFrom } from "@/lib/validations/messages";
 import { adminEventDraftSchema, adminEventSchema } from "@/lib/validations/schemas";
 
@@ -35,6 +36,15 @@ export function emptyEventDraft(): EventDraft {
     registration_opens_at: null,
     registration_closes_at: null,
     registration_instructions: "",
+    team_enabled: false,
+    team_min_size: 2,
+    team_max_size: 5,
+    team_member_fields: ["full_name", "roll_number", "year_of_study", "branch"],
+    payment_enabled: false,
+    payment_amount: null,
+    payment_qr: "",
+    payment_instructions: "",
+    payment_confirms: true,
     custom_fields: [],
     schedule: [],
     requirements: [],
@@ -88,6 +98,10 @@ export function duplicateEventDraft(event: ClubEvent): EventDraft {
     registration_opens_at: null,
     registration_closes_at: null,
     registration_url: "",
+    // A copied fee or QR code could collect money for the wrong event
+    payment_enabled: false,
+    payment_amount: null,
+    payment_qr: "",
     meeting_url: "",
     publish_at: null,
     gallery: [],
@@ -138,13 +152,7 @@ export function checkEventDraft(draft: EventDraft, publishing: boolean): Record<
   const payload = toEventPayload(draft);
   const schema = publishing ? adminEventSchema : adminEventDraftSchema;
   const errors = fieldErrorsFrom(schema.safeParse(payload).error?.issues ?? []);
-  const time = (iso: string | null) => (iso ? Date.parse(iso) : NaN);
-  if (time(draft.ends_at) < time(draft.starts_at)) {
-    errors.ends_at = "The event cannot end before it starts.";
-  }
-  if (time(draft.registration_closes_at) <= time(draft.registration_opens_at)) {
-    errors.registration_closes_at = "Registration must close after it opens.";
-  }
+  Object.assign(errors, eventRuleErrors({ ...payload, is_published: publishing }));
   if (errors.event_date_label && !draft.starts_at) {
     errors.starts_at = "Add a start time, or write the date as text below.";
     delete errors.event_date_label;

@@ -65,10 +65,11 @@ export const REGISTRATION_LABELS: Record<RegistrationState, string> = {
 /** "12 of 40 seats filled", or null when a seat count would say nothing. */
 export function seatsLabel(event: ClubEvent): string | null {
   if (event.registration_enabled === false || event.registration_url) return null;
+  const teams = event.team_enabled;
   if (event.capacity === null || event.capacity === undefined) {
-    return event.registered_count > 0 ? `${event.registered_count} confirmed` : null;
+    return event.registered_count > 0 ? `${event.registered_count} ${teams ? "teams " : ""}confirmed` : null;
   }
-  return `${event.registered_count} of ${event.capacity} seats filled`;
+  return `${event.registered_count} of ${event.capacity} ${teams ? "teams confirmed" : "seats filled"}`;
 }
 
 export function eventPlace(event: ClubEvent): string {

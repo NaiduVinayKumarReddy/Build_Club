@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
 import { can } from "@/lib/auth/permissions";
 import { getAdminSnapshot } from "@/lib/data/repository";
+import type { EventRegistration } from "@/lib/types/domain";
 import { formatCsvCell } from "@/lib/utilities/csv";
 
 export async function GET(req: NextRequest) {
@@ -42,6 +43,45 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // Team columns only appear when the export contains teams
+  const hasTeams = rows.some((r) => r.team_members);
+  const memberCount = Math.max(0, ...rows.map((r) => r.team_members?.length ?? 0));
+  const slots = Array.from({ length: memberCount }, (_, i) => i);
+  const teamHeader = hasTeams
+    ? [
+        "Reference",
+        "Members",
+        "Fee",
+        "Transaction Reference",
+        "Payment Status",
+        "Rejection Reason",
+        "Payment Reviewed By",
+        "Payment Reviewed At",
+        "Internal Notes",
+        ...slots.flatMap((i) =>
+          ["Name", "Roll Number", "Year", "Branch"].map((label) => `Member ${i + 1} ${label}`)
+        ),
+      ]
+    : [];
+  const teamCells = (r: EventRegistration) =>
+    hasTeams
+      ? [
+          r.code,
+          r.team_members && String(r.team_members.length),
+          r.payment && String(r.payment.amount),
+          r.payment?.reference,
+          r.payment?.status,
+          r.payment?.rejection_reason,
+          r.payment?.reviewed_by,
+          r.payment?.reviewed_at,
+          r.internal_notes,
+          ...slots.flatMap((i) => {
+            const m = r.team_members?.[i];
+            return [m?.full_name, m?.roll_number, m?.year_of_study, m?.branch];
+          }),
+        ].map((value) => formatCsvCell(value))
+      : [];
+
   const header = [
     "Registration ID",
     "Event",
@@ -53,6 +93,7 @@ export async function GET(req: NextRequest) {
     "Notes",
     "Status",
     "Created At",
+    ...teamHeader,
     ...customKeys.map((k) => formatCsvCell(customLabels.get(k) || k)),
   ].join(",");
 
@@ -69,6 +110,7 @@ export async function GET(req: NextRequest) {
         formatCsvCell(r.notes || ""),
         formatCsvCell(r.status),
         formatCsvCell(r.created_at),
+        ...teamCells(r),
         ...customKeys.map((k) => {
           const val = r.custom_responses?.[k];
           return formatCsvCell(val === undefined || val === null ? "" : String(val));

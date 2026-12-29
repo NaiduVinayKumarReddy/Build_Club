@@ -76,6 +76,33 @@ export interface EventResult {
   detail: string;
 }
 
+export type TeamMemberField = "full_name" | "roll_number" | "year_of_study" | "branch";
+
+export type EventTeamMember = Record<TeamMemberField, string>;
+
+export type PaymentStatus = "pending" | "verified" | "rejected";
+
+export interface RegistrationPayment {
+  /** Fee at the time of submission, in rupees. */
+  amount: number;
+  reference: string;
+  /** Reference without spaces and dashes, for spotting a reused payment. */
+  reference_key: string;
+  proof_id: string;
+  proof_name: string;
+  status: PaymentStatus;
+  submitted_at: string;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  rejection_reason?: string | null;
+  history?: Array<{
+    at: string;
+    by: string;
+    action: "submitted" | PaymentStatus;
+    reason?: string;
+  }>;
+}
+
 export interface ClubEvent {
   id: string;
   slug: string;
@@ -109,6 +136,20 @@ export interface ClubEvent {
   registration_opens_at?: string | null;
   registration_closes_at?: string | null;
   registration_instructions?: string;
+  /** One student registers a whole team. */
+  team_enabled?: boolean;
+  team_min_size?: number;
+  team_max_size?: number;
+  /** Details that must be filled in for every member. */
+  team_member_fields?: TeamMemberField[];
+  /** The team pays by QR code and submits proof with the registration. */
+  payment_enabled?: boolean;
+  /** Fee per team, in rupees. */
+  payment_amount?: number | null;
+  payment_qr?: string;
+  payment_instructions?: string;
+  /** Verifying the payment also confirms the registration. */
+  payment_confirms?: boolean;
   cover_alt?: string;
   gallery?: EventPhoto[];
   speakers?: EventSpeaker[];
@@ -149,6 +190,14 @@ export interface EventRegistration {
   team_name: string | null;
   notes: string | null;
   custom_responses?: Record<string, string | boolean>;
+  /** Short reference people can read out, such as NEXORA-4F7K2M. */
+  code?: string;
+  /** The first member is the team leader, who submitted the registration. */
+  team_members?: EventTeamMember[];
+  payment?: RegistrationPayment;
+  /** Staff only. */
+  internal_notes?: string | null;
+  submission_key?: string;
   status: RegistrationApprovalStatus;
   created_at: string;
   updated_at?: string;

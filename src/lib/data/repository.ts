@@ -164,7 +164,7 @@ export async function getVisibleCmsComponents(
 }
 
 /** Published, and past its scheduled time when it has one. */
-const isPublicEvent = () => ({
+export const isPublicEvent = () => ({
   is_published: true,
   $or: [
     { publish_at: null },
@@ -358,6 +358,37 @@ export async function getJournalPostBySlug(
 
 // ---------- PUBLIC SUBMISSIONS (MongoDB, Fail Closed, Replace-on-Resubmit) ----------
 
+/** Checks the answers to an event's own questions. Unknown questions are dropped. */
+export function cleanCustomResponses(event: ClubEvent, input: unknown) {
+  const incoming = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const values: Record<string, string | boolean> = {};
+  const errors: Record<string, string> = {};
+  for (const field of event.custom_fields ?? []) {
+    const raw = incoming[field.id];
+    if (field.type === "checkbox") {
+      const checked = raw === true || raw === "true";
+      if (field.required && !checked) {
+        errors[field.id] = `Please confirm required field: ${field.label}.`;
+      }
+      values[field.id] = checked;
+      continue;
+    }
+    const text = typeof raw === "string" ? raw.trim().slice(0, 1000) : "";
+    if (field.required && !text) errors[field.id] = `${field.label} is required.`;
+    else if (text && field.type === "select" && field.options?.length) {
+      if (!field.options.includes(text)) {
+        errors[field.id] = `Invalid option selected for ${field.label}.`;
+      }
+    } else if (text && field.type === "number" && Number.isNaN(Number(text))) {
+      errors[field.id] = `${field.label} must be a valid number.`;
+    } else if (text && field.type === "url" && !/^https?:\/\/\S+$/i.test(text)) {
+      errors[field.id] = `${field.label} must start with https:// or http://.`;
+    }
+    values[field.id] = text;
+  }
+  return { values, errors };
+}
+
 export async function createEventRegistration(input: {
   event_id: string;
   user_id?: string | null;
@@ -397,58 +428,13 @@ export async function createEventRegistration(input: {
       return { ok: false, error, code: "CLOSED" };
     }
 
-    // Validate custom fields defined by the event in CMS
-    const cleanedResponses: Record<string, string | boolean> = {};
-    const customFields = Array.isArray(ev.custom_fields) ? ev.custom_fields : [];
-    const incoming = input.custom_responses ?? {};
-    for (const field of customFields) {
-      const rawVal = incoming[field.id];
-      if (field.type === "checkbox") {
-        const checked = Boolean(rawVal === true || rawVal === "true");
-        if (field.required && !checked) {
-          return {
-            ok: false,
-            error: `Please confirm required field: ${field.label}.`,
-            code: "UNKNOWN",
-          };
-        }
-        cleanedResponses[field.id] = checked;
-        continue;
-      }
-
-      const strVal = typeof rawVal === "string" ? rawVal.trim() : "";
-      if (field.required && !strVal) {
-        return {
-          ok: false,
-          error: `${field.label} is required.`,
-          code: "UNKNOWN",
-        };
-      }
-      if (strVal) {
-        if (field.type === "select" && field.options?.length && !field.options.includes(strVal)) {
-          return {
-            ok: false,
-            error: `Invalid option selected for ${field.label}.`,
-            code: "UNKNOWN",
-          };
-        }
-        if (field.type === "number" && Number.isNaN(Number(strVal))) {
-          return {
-            ok: false,
-            error: `${field.label} must be a valid number.`,
-            code: "UNKNOWN",
-          };
-        }
-        if (field.type === "url" && !/^https?:\/\/\S+$/i.test(strVal)) {
-          return {
-            ok: false,
-            error: `${field.label} must start with https:// or http://.`,
-            code: "UNKNOWN",
-          };
-        }
-      }
-      cleanedResponses[field.id] = strVal;
+    if (ev.team_enabled) {
+      return { ok: false, error: "Register for this event as a team.", code: "CLOSED" };
     }
+    const custom = cleanCustomResponses(ev, input.custom_responses);
+    const [customError] = Object.values(custom.errors);
+    if (customError) return { ok: false, error: customError, code: "UNKNOWN" };
+    const cleanedResponses = custom.values;
 
     const regs = db.collection<EventRegistration>("event_registrations");
     const existing = await regs.findOne({

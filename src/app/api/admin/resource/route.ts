@@ -8,6 +8,8 @@ import {
 } from "@/lib/data/admin-mutations";
 import { getAdminSnapshot } from "@/lib/data/repository";
 import { isCrossOriginRequest } from "@/lib/utilities/request-guard";
+import type { ClubEvent } from "@/lib/types/domain";
+import { eventRuleErrors } from "@/lib/validations/event-rules";
 import { fieldErrorsFrom } from "@/lib/validations/messages";
 import {
   adminAnnouncementSchema,
@@ -219,19 +221,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (resource === "events" && action === "create") {
-    const { starts_at, ends_at, registration_opens_at, registration_closes_at } =
-      validatedPayload as Record<string, string | null>;
-    const fieldErrors: Record<string, string> = {};
-    if (starts_at && ends_at && ends_at < starts_at) {
-      fieldErrors.ends_at = "The event cannot end before it starts.";
-    }
-    if (
-      registration_opens_at &&
-      registration_closes_at &&
-      registration_closes_at <= registration_opens_at
-    ) {
-      fieldErrors.registration_closes_at = "Registration must close after it opens.";
-    }
+    const fieldErrors = eventRuleErrors(validatedPayload as Partial<ClubEvent>);
     const [error] = Object.values(fieldErrors);
     if (error) return NextResponse.json({ error, fieldErrors }, { status: 400 });
   }

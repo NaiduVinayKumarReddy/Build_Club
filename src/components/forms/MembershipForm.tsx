@@ -92,7 +92,7 @@ function Group({
         !first && "border-t border-soft-border pt-gutter-md",
       )}
     >
-      <legend className="mb-gutter-xs font-mono text-mono-sm uppercase text-outline">
+      <legend className={cn("font-mono text-mono-sm uppercase text-outline", first ? "mb-gutter-md" : "mb-gutter-xs pr-gutter-sm")}>
         {legend}
       </legend>
       {children}

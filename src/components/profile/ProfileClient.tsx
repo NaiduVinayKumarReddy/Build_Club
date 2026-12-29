@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import type { MemberSessionUser } from "@/lib/auth/member-jwt";
+import type { overallStatus } from "@/lib/utilities/registration-status";
 import { formatDateShort } from "@/lib/utilities/cn";
 
 interface ProfileRegistrationSummary {
@@ -27,7 +28,10 @@ interface ProfileRegistrationSummary {
   event_id: string;
   event_title: string;
   event_slug: string | null;
-  status: string;
+  status: ReturnType<typeof overallStatus>;
+  /** Reference and name of a team registration. */
+  code: string | null;
+  team: string | null;
   created_at: string;
 }
 
@@ -509,7 +513,7 @@ export function ProfileClient({
                         <div className="min-w-0">
                           {reg.event_slug ? (
                             <Link
-                              href={`/events/${reg.event_slug}`}
+                              href={`/events/${reg.event_slug}${reg.team ? "/register" : ""}`}
                               className="block truncate text-sm font-semibold text-text-primary hover:text-accent-text hover:underline"
                             >
                               {reg.event_title}
@@ -520,20 +524,12 @@ export function ProfileClient({
                             </p>
                           )}
                           <p className="font-mono text-[10px] text-text-muted">
+                            {reg.team && `${reg.team} · ${reg.code} · `}
                             Updated {formatDateShort(reg.created_at)}
                           </p>
                         </div>
-                        <Badge
-                          variant={
-                            reg.status === "confirmed"
-                              ? "success"
-                              : reg.status === "cancelled"
-                              ? "error"
-                              : "warning"
-                          }
-                          mono
-                        >
-                          {reg.status === "pending" ? "pending review" : reg.status}
+                        <Badge variant={reg.status.variant} mono>
+                          {reg.status.label}
                         </Badge>
                       </div>
                     ))}

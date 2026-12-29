@@ -86,6 +86,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${manrope.variable} ${dmSans.variable} ${plexMono.variable}`}
     >
       <body className="min-h-screen bg-surface font-body text-on-surface antialiased">

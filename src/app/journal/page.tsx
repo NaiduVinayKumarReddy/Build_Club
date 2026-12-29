@@ -38,7 +38,7 @@ export default async function JournalPage() {
         />
         <CmsSlotRenderer components={cmsComponents} slot="top" />
         <section className="bg-surface">
-          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
+          <div className="page-container section-y">
             {posts.length > 0 ? (
               <JournalIndex posts={posts} />
             ) : (

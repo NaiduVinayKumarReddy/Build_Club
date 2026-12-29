@@ -52,7 +52,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                 key={item.id}
                 type="button"
                 onClick={() => setOpenId(item.id)}
-                className="group flex flex-col gap-gutter-sm rounded-md text-left"
+                className="reveal group flex flex-col gap-gutter-sm rounded-md text-left"
               >
                 <span className="relative block w-full overflow-hidden rounded-md border border-soft-border bg-clean-off-white">
                   <span className="block aspect-[4/3]">

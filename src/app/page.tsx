@@ -96,7 +96,7 @@ const WORKSHOP_PHOTOS = [
   },
 ];
 
-const container = "mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg";
+const container = "page-container";
 const textLink =
   "inline-flex items-center gap-gutter-xs border-b border-primary pb-gutter-xs font-label text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary";
 
@@ -232,7 +232,7 @@ export default async function HomePage() {
             <div
               className={cn(
                 container,
-                "flex flex-col gap-gutter-xl py-section-sm md:py-section-md",
+                "flex flex-col gap-gutter-xl section-y",
               )}
             >
               {sections.marquee && (
@@ -319,7 +319,7 @@ export default async function HomePage() {
 
         {sections.workshop_showcase && (
           <section className="border-b border-soft-border bg-surface">
-            <div className={cn(container, "py-section-sm md:py-section-md")}>
+            <div className={cn(container, "section-y")}>
               <div className="grid grid-cols-1 gap-gutter-xl lg:grid-cols-12">
                 <div className="flex flex-col gap-gutter-md lg:col-span-7">
                   <SectionHeading
@@ -332,7 +332,7 @@ export default async function HomePage() {
                     {photos.map((item) => (
                       <figure
                         key={item.id}
-                        className="self-start overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
+                        className="reveal self-start overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
                       >
                         <div className="aspect-[4/3]">
                           <CinematicImage
@@ -409,7 +409,7 @@ export default async function HomePage() {
             <div
               className={cn(
                 container,
-                "flex flex-col gap-gutter-md py-section-sm md:py-section-md",
+                "flex flex-col gap-gutter-md section-y",
               )}
             >
               <SectionHeading
@@ -423,7 +423,7 @@ export default async function HomePage() {
                   <Link
                     key={project.id}
                     href={`/projects/${project.slug}`}
-                    className="group flex flex-col gap-gutter-sm"
+                    className="reveal group flex flex-col gap-gutter-sm"
                   >
                     <div className="aspect-[4/3] overflow-hidden rounded-md border border-soft-border">
                       <CinematicImage
@@ -455,7 +455,7 @@ export default async function HomePage() {
             <div
               className={cn(
                 container,
-                "flex flex-col gap-gutter-md py-section-sm md:py-section-md",
+                "flex flex-col gap-gutter-md section-y",
               )}
             >
               <SectionHeading
@@ -486,7 +486,7 @@ export default async function HomePage() {
             <div
               className={cn(
                 container,
-                "flex flex-col gap-gutter-md py-section-sm md:py-section-md",
+                "flex flex-col gap-gutter-md section-y",
               )}
             >
               <SectionHeading
@@ -507,7 +507,7 @@ export default async function HomePage() {
             <div
               className={cn(
                 container,
-                "flex flex-col justify-between gap-gutter-lg py-section-sm md:flex-row md:items-center md:py-section-md",
+                "flex flex-col justify-between gap-gutter-lg section-y md:flex-row md:items-center",
               )}
             >
               <div className="flex flex-col gap-gutter-xs">

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRANCHES, YEARS } from "@/lib/validations/team-registration";
 
 const HTTP_URL = /^https?:\/\/[^\s]+$/i;
 
@@ -104,10 +105,10 @@ export const membershipApplicationSchema = z.object({
     "Still Exploring",
   ]),
   branch: z
-    .enum(["CSE", "ECE", "EEE", "MECH", "CIVIL", "IT", "AI-DS"], "Please select your branch.")
+    .enum(BRANCHES, "Please select your branch.")
     .optional(),
   year_of_study: z
-    .enum(["1st Year", "2nd Year", "3rd Year", "4th Year"], "Please select your year of study.")
+    .enum(YEARS, "Please select your year of study.")
     .optional(),
   skills_or_tools: z
     .string()
@@ -188,6 +189,25 @@ export const adminEventSchema = z.object({
   registration_opens_at: optionalDateTime,
   registration_closes_at: optionalDateTime,
   registration_instructions: z.string().trim().max(1000).optional().default(""),
+  team_enabled: z.boolean().optional().default(false),
+  team_min_size: z.coerce.number().int().min(1).max(20).optional().default(2),
+  team_max_size: z.coerce.number().int().min(1).max(20).optional().default(5),
+  team_member_fields: z
+    .array(z.enum(["full_name", "roll_number", "year_of_study", "branch"]))
+    .max(4)
+    .optional()
+    .default(["full_name", "roll_number", "year_of_study", "branch"]),
+  payment_enabled: z.boolean().optional().default(false),
+  payment_amount: z.coerce
+    .number()
+    .min(1, "The fee must be at least ₹1.")
+    .max(100_000, "The fee can be at most ₹1,00,000.")
+    .nullable()
+    .optional()
+    .default(null),
+  payment_qr: mediaPath.or(z.literal("")).optional().default(""),
+  payment_instructions: z.string().trim().max(1000).optional().default(""),
+  payment_confirms: z.boolean().optional().default(true),
   gallery: z
     .array(
       z.object({
@@ -499,9 +519,17 @@ export const adminMemberUpdateSchema = z
   })
   .strict();
 
-export const adminRegistrationUpdateSchema = z.object({
-  status: z.enum(["pending", "confirmed", "waitlisted", "cancelled"]),
-});
+export const adminRegistrationUpdateSchema = z
+  .object({
+    status: z.enum(["pending", "confirmed", "waitlisted", "cancelled"]).optional(),
+    internal_notes: z.string().trim().max(2000).nullable().optional(),
+    payment_decision: z.enum(["pending", "verified", "rejected"]).optional(),
+    rejection_reason: z.string().trim().max(500).optional(),
+  })
+  .refine((v) => v.payment_decision !== "rejected" || (v.rejection_reason ?? "").length >= 5, {
+    path: ["rejection_reason"],
+    message: "Tell the team why the payment was rejected, so they can correct it.",
+  });
 
 export const adminApplicationUpdateSchema = z.object({
   status: z.enum(["pending", "shortlisted", "accepted", "declined"]).optional(),

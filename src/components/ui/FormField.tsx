@@ -31,13 +31,20 @@ export function FieldWrapper({
         )}
         {optional && <span className="font-body text-body-sm text-outline"> (Optional)</span>}
       </label>
-      {children}
+      {React.isValidElement<React.AriaAttributes>(children)
+        ? React.cloneElement(children, {
+            "aria-invalid": error ? true : children.props["aria-invalid"],
+            "aria-describedby": error || hint ? `${htmlFor}-note` : undefined,
+          })
+        : children}
       {error ? (
-        <p role="alert" className="font-body text-body-sm text-error">
+        <p id={`${htmlFor}-note`} role="alert" className="font-body text-body-sm text-error">
           {error}
         </p>
       ) : hint ? (
-        <p className="font-body text-body-sm text-outline">{hint}</p>
+        <p id={`${htmlFor}-note`} className="font-body text-body-sm text-outline">
+          {hint}
+        </p>
       ) : null}
     </div>
   );

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AlertCircle, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { CustomQuestionFields } from "@/components/forms/CustomQuestionFields";
 import { LoginRequiredGate } from "@/components/forms/LoginRequiredGate";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -308,101 +309,14 @@ export function EventRegistrationForm({
             </FieldWrapper>
           </div>
 
-          {customFields.map((field) => {
-            const val = customResponses[field.id];
-            const inputId = `reg-custom-${field.id}`;
-            const err = fieldErrors[`custom_${field.id}`];
-
-            if (field.type === "checkbox") {
-              return (
-                <div key={field.id} className="flex flex-col gap-1">
-                  <label
-                    htmlFor={inputId}
-                    className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary"
-                  >
-                    <input
-                      id={inputId}
-                      type="checkbox"
-                      checked={val === true}
-                      onChange={(e) =>
-                        setCustomResponses((prev) => ({
-                          ...prev,
-                          [field.id]: e.target.checked,
-                        }))
-                      }
-                      className="mt-0.5 h-4 w-4 rounded border-border accent-accent"
-                    />
-                    <span>
-                      {field.label}
-                      {field.required && <span className="text-accent-text"> *</span>}
-                    </span>
-                  </label>
-                  {err && <span className="text-xs font-medium text-status-error">{err}</span>}
-                </div>
-              );
-            }
-
-            return (
-              <FieldWrapper
-                key={field.id}
-                label={field.label}
-                htmlFor={inputId}
-                required={field.required}
-                error={err}
-              >
-                {field.type === "textarea" ? (
-                  <textarea
-                    id={inputId}
-                    rows={3}
-                    value={typeof val === "string" ? val : ""}
-                    onChange={(e) =>
-                      setCustomResponses((prev) => ({
-                        ...prev,
-                        [field.id]: e.target.value,
-                      }))
-                    }
-                    placeholder={field.placeholder || ""}
-                    className={inputBaseClass}
-                  />
-                ) : field.type === "select" ? (
-                  <select
-                    id={inputId}
-                    value={typeof val === "string" ? val : ""}
-                    onChange={(e) =>
-                      setCustomResponses((prev) => ({
-                        ...prev,
-                        [field.id]: e.target.value,
-                      }))
-                    }
-                    className={inputBaseClass}
-                  >
-                    <option value="">Select an option</option>
-                    {(field.options ?? []).map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    id={inputId}
-                    type={
-                      field.type === "number" ? "number" : field.type === "url" ? "url" : "text"
-                    }
-                    value={typeof val === "string" ? val : ""}
-                    onChange={(e) =>
-                      setCustomResponses((prev) => ({
-                        ...prev,
-                        [field.id]: e.target.value,
-                      }))
-                    }
-                    placeholder={field.placeholder || ""}
-                    className={inputBaseClass}
-                  />
-                )}
-              </FieldWrapper>
-            );
-          })}
+          <CustomQuestionFields
+            fields={customFields}
+            values={customResponses}
+            errors={Object.fromEntries(
+              customFields.map((field) => [field.id, fieldErrors[`custom_${field.id}`]])
+            )}
+            onChange={(id, value) => setCustomResponses((prev) => ({ ...prev, [id]: value }))}
+          />
 
           <FieldWrapper
             label="What do you plan to bring or explore? (Optional)"

@@ -47,7 +47,7 @@ export default async function AnnouncementsPage() {
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
         <section className="bg-surface">
-          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
+          <div className="page-container section-y">
             {sections.announcements ? (
               <AnnouncementsClient items={announcements} />
             ) : (

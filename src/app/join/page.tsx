@@ -57,7 +57,7 @@ export default async function JoinPage() {
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
         <section className="bg-surface">
-          <div className="mx-auto max-w-[1200px] px-gutter-md py-section-md md:px-gutter-lg">
+          <div className="page-container section-y">
             <div className="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
               <aside className="flex flex-col gap-gutter-lg lg:col-span-4">
                 <div className="flex flex-col gap-gutter-md rounded-md border border-soft-border bg-clean-off-white p-gutter-lg">

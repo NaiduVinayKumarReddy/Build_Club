@@ -118,6 +118,17 @@ async function ensureIndexes(db: Db, dbName: string): Promise<void> {
       db
         .collection("event_registrations")
         .createIndex({ event_id: 1, email: 1 }, { unique: true }),
+      // One payment can pay for one registration only. Covers just the records that have a payment
+      db.collection("event_registrations").createIndex(
+        { "payment.reference_key": 1 },
+        {
+          unique: true,
+          partialFilterExpression: { "payment.reference_key": { $type: "string" } },
+        }
+      ),
+      db.collection("payment_proofs").createIndex({ id: 1 }, { unique: true }),
+      db.collection("payment_proofs").createIndex({ event_id: 1, registration_id: 1 }),
+      db.collection("payment_proofs").createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),
     ])
       .then(() => undefined)
       .catch(() => {

@@ -79,7 +79,7 @@ export default async function JournalPostPage({ params }: Props) {
       <SiteHeader />
       {!post.is_published && <DraftPreviewBanner />}
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-        <article className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-[clamp(28px,4vw,56px)]">
+        <article className="page-container section-y">
           <Link
             href="/journal"
             className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-accent-secondary hover:text-accent-text"

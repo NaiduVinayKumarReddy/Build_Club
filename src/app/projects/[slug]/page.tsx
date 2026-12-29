@@ -53,8 +53,8 @@ export default async function ProjectDetailPage({
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {/* Cinema Title Header */}
-        <section className="border-b border-soft-border bg-mist-mint py-section-sm md:py-section-md">
-          <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col gap-6 px-gutter-md md:px-gutter-lg">
+        <section className="border-b border-soft-border bg-mist-mint section-y">
+          <div className="page-container relative z-10 flex flex-col gap-6">
             <Link
               href="/projects"
               className="inline-flex w-fit items-center gap-1.5 font-label text-label-lg text-accent-secondary hover:underline"
@@ -82,7 +82,7 @@ export default async function ProjectDetailPage({
 
         {/* Hero Frame & Production Credits */}
         <section className="py-12 lg:py-16">
-          <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-gutter-md md:px-gutter-lg lg:grid-cols-12">
+          <div className="page-container grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="flex flex-col gap-8 lg:col-span-8">
               <div
                 data-sensor="scan"

@@ -43,7 +43,7 @@ export default async function TeamPage() {
           <CmsSlotRenderer components={cmsComponents} slot="top" />
 
           <section className="bg-surface">
-            <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
+            <div className="page-container section-y">
               <ComingSoonPanel
                 title="Team members & mentors will be shared soon."
                 description="We are updating the list of student leads, mentors, and team members. Want to join us?"
@@ -80,7 +80,7 @@ export default async function TeamPage() {
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
         <section className="bg-surface">
-          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
+          <div className="page-container section-y">
             {members.length === 0 ? (
               <ComingSoonPanel
                 title="No team members published yet."

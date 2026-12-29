@@ -10,6 +10,7 @@ import type { ResourceName } from "@/lib/data/admin-mutations";
 import type { DemoDatabase } from "@/lib/data/demo-store";
 import { formatDateShort } from "@/lib/utilities/cn";
 import { sortEventsForDisplay, withCurrentLifecycle } from "@/lib/utilities/event-time";
+import { overallStatus } from "@/lib/utilities/registration-status";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -205,13 +206,15 @@ export function AdminOverview({
                 {data.registrations.slice(0, 5).map((r) => (
                   <li key={r.id} className={row}>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{r.full_name}</p>
+                      <p className="truncate text-sm font-semibold">
+                        {r.team_members ? r.team_name : r.full_name}
+                      </p>
                       <p className="truncate text-sm text-text-muted">
                         {r.event_title || r.event_id}
                       </p>
                     </div>
-                    <Badge variant={r.status === "confirmed" ? "success" : "neutral"}>
-                      {r.status}
+                    <Badge variant={overallStatus(r).variant}>
+                      {overallStatus(r).label}
                     </Badge>
                   </li>
                 ))}

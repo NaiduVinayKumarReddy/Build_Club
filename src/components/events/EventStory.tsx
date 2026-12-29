@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { EventGallery } from "@/components/events/EventGallery";
 import { Badge } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
 import type { ClubEvent } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
 import {
@@ -13,8 +14,10 @@ import {
   seatsLabel,
   type EventCardData,
 } from "@/lib/utilities/event-time";
+import { formatRupees } from "@/lib/utilities/registration-status";
+import { teamRules } from "@/lib/validations/team-registration";
 
-const container = "mx-auto w-full max-w-[1200px] px-gutter-md md:px-gutter-lg";
+const container = "page-container";
 const inlineLink =
   "inline-flex items-center gap-gutter-xs font-label text-label-lg text-secondary underline-offset-4 hover:underline";
 
@@ -58,10 +61,22 @@ function Facts({ event, stacked = false }: { event: ClubEvent; stacked?: boolean
     ],
   ];
   if (!isPast && event.eligibility) facts.push(["Who can join", event.eligibility]);
+  const team = teamRules(event);
+  if (!isPast && team) {
+    facts.push([
+      "Team size",
+      team.min === team.max
+        ? `Exactly ${team.min} members`
+        : `Minimum: ${team.min} members | Maximum: ${team.max} members`,
+    ]);
+  }
+  if (!isPast && event.payment_enabled && event.payment_amount) {
+    facts.push(["Registration fee", `${formatRupees(event.payment_amount)} per team`]);
+  }
   const seats = seatsLabel(event);
-  if (!isPast && seats) facts.push(["Seats", seats]);
+  if (!isPast && seats) facts.push([team ? "Teams" : "Seats", seats]);
   if (isPast && event.registered_count > 0) {
-    facts.push(["Registered", `${event.registered_count} students`]);
+    facts.push(["Registered", `${event.registered_count} ${team ? "teams" : "students"}`]);
   }
   if (stacked && organizers.length > 0) {
     facts.push([
@@ -103,11 +118,14 @@ function Facts({ event, stacked = false }: { event: ClubEvent; stacked?: boolean
 export function EventStory({
   event,
   registration,
+  action,
   related = [],
   preview = false,
 }: {
   event: ClubEvent;
   registration?: React.ReactNode;
+  /** Main button, kept within reach on small screens where the registration panel is further down. */
+  action?: { href: string; label: string };
   related?: EventCardData[];
   preview?: boolean;
 }) {
@@ -124,7 +142,7 @@ export function EventStory({
   const state = getRegistrationState(event);
 
   const gallery = photos.length > 0 && (
-    <section className="border-y border-soft-border bg-surface-container-low py-section-sm md:py-section-md">
+    <section className="border-y border-soft-border bg-surface-container-low section-y">
       <div className={cn(container, "flex flex-col gap-gutter-lg")}>
         <h2 className="font-headline text-headline-md text-on-surface">
           {isPast ? "Photos from the event" : "Photos"}
@@ -382,7 +400,7 @@ export function EventStory({
           </div>
         </>
       ) : (
-        <header className="border-b border-soft-border bg-mist-mint py-section-sm md:py-section-md">
+        <header className="border-b border-soft-border bg-mist-mint section-y">
           <div className={cn(container, "flex flex-col gap-gutter-lg")}>
             {backLink}
             <div className="grid grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12">
@@ -401,6 +419,11 @@ export function EventStory({
                   {event.summary}
                 </p>
                 <Facts event={event} />
+                {action && (
+                  <ButtonLink href={action.href} className="w-full sm:w-fit lg:hidden">
+                    {action.label}
+                  </ButtonLink>
+                )}
               </div>
               <div className="aspect-[4/3] overflow-hidden rounded-md border border-soft-border lg:col-span-5">
                 {cover}
@@ -413,7 +436,7 @@ export function EventStory({
       <div
         className={cn(
           container,
-          "grid grid-cols-1 gap-x-section-md gap-y-section-sm py-section-sm md:py-section-md lg:grid-cols-12"
+          "grid grid-cols-1 gap-x-section-md gap-y-section-sm section-y lg:grid-cols-12"
         )}
       >
         <div
@@ -458,13 +481,13 @@ export function EventStory({
       {gallery}
 
       {isPast && hasDetails && (
-        <div className={cn(container, "py-section-sm md:py-section-md")}>
+        <div className={cn(container, "section-y")}>
           <div className="flex max-w-3xl flex-col gap-section-sm">{details}</div>
         </div>
       )}
 
       {related.length > 0 && (
-        <section className="border-t border-soft-border py-section-sm md:py-section-md">
+        <section className="border-t border-soft-border section-y">
           <div className={cn(container, "flex flex-col gap-gutter-lg")}>
             <h2 className="font-headline text-headline-md text-on-surface">
               {isPast ? "More from Build Club" : "Other events"}

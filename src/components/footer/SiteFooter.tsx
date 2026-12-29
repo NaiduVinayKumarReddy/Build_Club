@@ -39,9 +39,9 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
 
   return (
     <footer id="site-footer" className={cn("bg-mist-mint text-on-mist-mint", divider && "border-t border-soft-border")}>
-      <div className="mx-auto max-w-[1200px] px-gutter-md py-section-sm md:px-gutter-lg">
-        <div className="grid grid-cols-1 gap-gutter-xl md:grid-cols-12">
-          <div className="flex flex-col gap-gutter-md md:col-span-5">
+      <div className="page-container py-section-sm">
+        <div className="grid grid-cols-2 gap-gutter-xl md:grid-cols-12">
+          <div className="flex flex-col col-span-2 gap-gutter-md md:col-span-5">
             <div className="flex items-center gap-gutter-sm">
               <Image
                 src="/brand/emblem.webp"
@@ -81,7 +81,7 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
             </div>
           ))}
 
-          <div className="flex flex-col gap-gutter-sm md:col-span-3">
+          <div className="flex flex-col col-span-2 gap-gutter-sm md:col-span-3">
             <span className="font-mono text-mono-sm uppercase text-on-surface-variant">
               Workshop Location
             </span>

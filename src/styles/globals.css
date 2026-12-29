@@ -233,6 +233,34 @@
   }
 }
 
+@keyframes backdrop-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+.backdrop-enter {
+  animation: backdrop-enter 150ms ease-out;
+}
+
+/* Page layout: one content width, one side margin and one vertical rhythm for every page */
+@utility page-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter-md);
+  @media (width >= 48rem) {
+    padding-inline: var(--spacing-gutter-lg);
+  }
+}
+
+@utility section-y {
+  padding-block: var(--spacing-section-sm);
+  @media (width >= 48rem) {
+    padding-block: var(--spacing-section-md);
+  }
+}
+
 /* Outside the layers so padding utilities cannot push text under the arrow */
 select:not([multiple]) {
   padding-right: 40px;
@@ -242,7 +270,36 @@ select:not([multiple]) {
   font-variant-numeric: tabular-nums;
 }
 
-/* Motion: surfaces ease in once when somebody opens them. Nothing moves on its own. */
+/* Motion: surfaces ease in once when they open or scroll into view. Nothing moves on its own.
+   Text never fades from invisible, so it stays readable and pages do not feel slower. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Photos and cards settle into place while they enter the screen. Browsers without
+     scroll-driven animations simply show them in place. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    transform: translateY(20px);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
+}
 @keyframes surface-enter {
   from {
     opacity: 0;
@@ -260,6 +317,18 @@ select:not([multiple]) {
 .surface-dialog[open],
 .admin-dialog[open] > div > * {
   animation: surface-enter var(--transition-duration-surface-enter) var(--ease-surface-enter);
+}
+
+main#main-content {
+  animation: page-enter var(--transition-duration-surface-enter) var(--ease-surface-enter);
+}
+
+.step-enter {
+  animation: surface-enter var(--transition-duration-surface-enter) var(--ease-surface-enter);
+}
+
+details[open] > :not(summary) {
+  animation: menu-enter 150ms ease-out;
 }
 
 .menu-enter {

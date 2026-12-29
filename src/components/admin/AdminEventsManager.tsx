@@ -211,7 +211,14 @@ export function AdminEventsManager({
   events: ClubEvent[];
   registrations: EventRegistration[];
   busy: boolean;
-  permissions: { create: boolean; update: boolean; delete: boolean; registrations: boolean };
+  permissions: {
+    create: boolean;
+    update: boolean;
+    delete: boolean;
+    registrations: boolean;
+    /** May decide the fee and where the money goes. */
+    payment: boolean;
+  };
   /** Opens an empty editor straight away (link from the dashboard). */
   startNew: boolean;
   onMutate: EventMutation;
@@ -491,6 +498,7 @@ export function AdminEventsManager({
         <AdminEventEditor
           initial={editor.initial}
           event={editor.event}
+          canEditPayment={permissions.payment}
           takenSlugs={new Set(events.filter((e) => e.id !== editor.event?.id).map((e) => e.slug))}
           onClose={() => setEditor(null)}
           onSave={async ({ id, payload, expectedUpdatedAt, successMessage }) => {

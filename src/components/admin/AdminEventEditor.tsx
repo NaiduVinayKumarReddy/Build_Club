@@ -38,6 +38,7 @@ import {
   toIstInput,
   withCurrentLifecycle,
 } from "@/lib/utilities/event-time";
+import { TEAM_MEMBER_FIELDS } from "@/lib/validations/team-registration";
 
 export interface SaveResult {
   ok: boolean;
@@ -62,7 +63,7 @@ const SECTIONS = [
   {
     id: "registration",
     label: "Registration",
-    fields: ["registration", "capacity", "eligibility", "custom_fields"],
+    fields: ["registration", "capacity", "eligibility", "custom_fields", "team", "payment"],
   },
   {
     id: "extras",
@@ -131,6 +132,134 @@ function SectionIntro({ title, children }: { title: string; children: React.Reac
   );
 }
 
+interface SettingsProps {
+  draft: EventDraft;
+  errors: Record<string, string>;
+  onChange: (changes: Partial<EventDraft>) => void;
+}
+
+function TeamSettings({ draft, errors, onChange }: SettingsProps) {
+  const size = (key: "team_min_size" | "team_max_size", label: string) => (
+    <Field
+      label={label}
+      type="number"
+      required
+      value={draft[key] ? String(draft[key]) : ""}
+      error={errors[key]}
+      onChange={(value) => onChange({ [key]: Number(value) })}
+    />
+  );
+  return (
+    <div className="flex flex-col gap-4 border-t border-border pt-6">
+      <Toggle
+        label="Students register as a team"
+        hint="The team leader signs in and enters every member. This replaces the one-person form."
+        checked={draft.team_enabled}
+        onChange={(team_enabled) =>
+          onChange(team_enabled ? { team_enabled } : { team_enabled, payment_enabled: false })
+        }
+      />
+      {draft.team_enabled && (
+        <>
+          <div className="grid grid-cols-2 gap-4 sm:max-w-sm">
+            {size("team_min_size", "Smallest team")}
+            {size("team_max_size", "Largest team")}
+          </div>
+          <fieldset>
+            <legend className="text-sm font-semibold text-text-primary">
+              Required for every member
+            </legend>
+            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {TEAM_MEMBER_FIELDS.map(({ id, label }) => (
+                <label key={id} className="flex min-h-[28px] items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 shrink-0 accent-accent"
+                    checked={id === "full_name" || draft.team_member_fields.includes(id)}
+                    disabled={id === "full_name"}
+                    onChange={(e) =>
+                      onChange({
+                        team_member_fields: TEAM_MEMBER_FIELDS.map((f) => f.id).filter((f) =>
+                          f === id ? e.target.checked : draft.team_member_fields.includes(f)
+                        ),
+                      })
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </>
+      )}
+    </div>
+  );
+}
+
+function PaymentSettings({
+  draft,
+  errors,
+  canEdit,
+  onChange,
+  onUploading,
+}: SettingsProps & { canEdit: boolean; onUploading: (busy: boolean) => void }) {
+  return (
+    <fieldset disabled={!canEdit} className="flex flex-col gap-4 border-t border-border pt-6">
+      <legend className="sr-only">Payment</legend>
+      {!canEdit && (
+        <p className="text-sm text-text-secondary">
+          Only an administrator can change the payment settings.
+        </p>
+      )}
+      <Toggle
+        label="Collect a registration fee"
+        hint="Teams pay with your QR code, then send the transaction reference and a screenshot. The club checks each payment."
+        checked={draft.payment_enabled}
+        onChange={(payment_enabled) => onChange({ payment_enabled })}
+      />
+      {draft.payment_enabled && (
+        <>
+          <Field
+            className="sm:max-w-[180px]"
+            label="Fee per team (₹)"
+            type="number"
+            required
+            value={draft.payment_amount ? String(draft.payment_amount) : ""}
+            error={errors.payment_amount}
+            onChange={(value) => onChange({ payment_amount: value ? Number(value) : null })}
+          />
+          <AdminImageInput
+            label="Payment QR code"
+            value={draft.payment_qr}
+            required
+            contain
+            folder="events"
+            error={errors.payment_qr}
+            helperText="Upload the code from the club’s payment app, then scan it from the registration page to check it pays the right account."
+            onChange={(payment_qr) => onChange({ payment_qr })}
+            onBusyChange={onUploading}
+          />
+          <Field
+            label="Payment instructions (optional)"
+            rows={3}
+            maxLength={1000}
+            hint="Shown next to the QR code, for example the name students should see in their app."
+            value={draft.payment_instructions}
+            error={errors.payment_instructions}
+            onChange={(payment_instructions) => onChange({ payment_instructions })}
+          />
+          <Toggle
+            label="Confirm the team when its payment is verified"
+            hint="Turn off to confirm each team yourself after checking the payment."
+            checked={draft.payment_confirms}
+            onChange={(payment_confirms) => onChange({ payment_confirms })}
+          />
+        </>
+      )}
+    </fieldset>
+  );
+}
+
 function draftAsEvent(draft: EventDraft, saved: ClubEvent | null): ClubEvent {
   const payload = toEventPayload(draft);
   const now = new Date().toISOString();
@@ -150,6 +279,7 @@ function draftAsEvent(draft: EventDraft, saved: ClubEvent | null): ClubEvent {
 export function AdminEventEditor({
   initial,
   event: initialEvent,
+  canEditPayment,
   takenSlugs,
   onSave,
   onClose,
@@ -157,6 +287,7 @@ export function AdminEventEditor({
   initial: EventDraft;
   /** The stored event, or null for a new one. */
   event: ClubEvent | null;
+  canEditPayment: boolean;
   takenSlugs: ReadonlySet<string>;
   onSave: (args: {
     id?: string;
@@ -877,15 +1008,21 @@ export function AdminEventEditor({
                         />
                       </div>
                       <Toggle
-                        label="Limit the number of seats"
-                        hint="Once all seats are confirmed, new registrations go on a waiting list."
+                        label={
+                          draft.team_enabled ? "Limit the number of teams" : "Limit the number of seats"
+                        }
+                        hint={
+                          draft.team_enabled
+                            ? "Registration stops once this many teams have submitted or are confirmed."
+                            : "Once all seats are confirmed, new registrations go on a waiting list."
+                        }
                         checked={draft.capacity !== null}
                         onChange={(limited) => patch({ capacity: limited ? 60 : null })}
                       />
                       {draft.capacity !== null && (
                         <Field
                           className="sm:max-w-[180px]"
-                          label="Seats"
+                          label={draft.team_enabled ? "Teams" : "Seats"}
                           type="number"
                           required
                           value={draft.capacity ? String(draft.capacity) : ""}
@@ -913,12 +1050,25 @@ export function AdminEventEditor({
                         {...text("registration_url")}
                       />
                       {!draft.registration_url && (
+                        <TeamSettings draft={draft} errors={errors} onChange={patch} />
+                      )}
+                      {!draft.registration_url && draft.team_enabled && (
+                        <PaymentSettings
+                          draft={draft}
+                          errors={errors}
+                          canEdit={canEditPayment}
+                          onChange={patch}
+                          onUploading={trackUpload}
+                        />
+                      )}
+                      {!draft.registration_url && (
                         <div className="flex flex-col gap-3 border-t border-border pt-6">
                           <div>
                             <h4 className="font-display text-lg font-semibold">Extra questions</h4>
                             <p className="text-sm text-text-secondary">
-                              Name, email, roll number, phone, team and notes are always on the
-                              form.
+                              {draft.team_enabled
+                                ? "Asked once per team, next to the team name."
+                                : "Name, email, roll number, phone, team and notes are always on the form."}
                             </p>
                           </div>
                           <AdminQuestionsEditor

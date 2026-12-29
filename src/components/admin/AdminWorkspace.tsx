@@ -26,12 +26,14 @@ import type { SaveResult } from "@/components/admin/AdminEventEditor";
 import { AdminEventsManager } from "@/components/admin/AdminEventsManager";
 import { AdminImageInput } from "@/components/admin/AdminImageInput";
 import { AdminOverview } from "@/components/admin/AdminOverview";
+import { AdminTeamReview } from "@/components/admin/AdminTeamReview";
 import { AdminMembersManager } from "@/components/admin/AdminMembersManager";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import { can, type AdminAction } from "@/lib/auth/permissions";
 import type { DemoDatabase } from "@/lib/data/demo-store";
 import type { ResourceName } from "@/lib/data/admin-mutations";
-import type { MemberProfileRecord } from "@/lib/types/domain";
+import type { MemberProfileRecord, PaymentStatus } from "@/lib/types/domain";
+import { PAYMENT_STATUS, REGISTRATION_STATUS } from "@/lib/utilities/registration-status";
 import { cn, formatDateShort, slugify } from "@/lib/utilities/cn";
 
 export type AdminSection =
@@ -143,6 +145,9 @@ export function AdminWorkspace({
   } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Team registration being reviewed
+  const [reviewId, setReviewId] = useState<string | null>(null);
+
   // Detail viewer modal (registrations / applications / messages)
   const [detailModal, setDetailModal] = useState<{
     title: string;
@@ -202,6 +207,10 @@ export function AdminWorkspace({
         return fail("Your session has expired. Sign in again in another tab, then save once more.");
       }
       if (!res.ok) {
+        // Show what the other person changed before asking for a new decision
+        if (res.status === 409 && params.resource === "registrations") {
+          await refreshSnapshot().catch(() => undefined);
+        }
         return fail(json.error || "The change could not be saved.", json.fieldErrors);
       }
 
@@ -479,6 +488,7 @@ export function AdminWorkspace({
             update: allowed("events", "update"),
             delete: allowed("events", "delete"),
             registrations: allowed("registrations", "read"),
+            payment: session.role !== "editor",
           }}
           onMutate={saveRecord}
         />
@@ -585,6 +595,7 @@ export function AdminWorkspace({
     status: string;
     statusVariant: "success" | "warning" | "error" | "secondary" | "neutral";
     thumbUrl?: string | null;
+    payment?: PaymentStatus;
     raw: Record<string, unknown>;
   };
 
@@ -596,29 +607,60 @@ export function AdminWorkspace({
   if (section === "registrations") {
     resourceName = "registrations";
     canCreate = false;
-    filterOptions = ["all", "confirmed", "pending", "waitlisted", "cancelled"];
+    filterOptions = [
+      "all",
+      "confirmed",
+      "pending",
+      "waitlisted",
+      "cancelled",
+      ...(data.registrations.some((r) => r.payment)
+        ? ["payment pending", "payment verified", "payment rejected"]
+        : []),
+    ];
     rows = data.registrations
       .filter((r) => !eventId || r.event_id === eventId)
-      .filter((r) => (filter === "all" ? true : r.status === filter))
+      .filter((r) =>
+        filter === "all"
+          ? true
+          : filter.startsWith("payment ")
+            ? r.payment?.status === filter.slice(8)
+            : r.status === filter
+      )
       .filter(
         (r) =>
           !q ||
-          r.full_name.toLowerCase().includes(q) ||
-          r.roll_number.toLowerCase().includes(q) ||
-          r.email.toLowerCase().includes(q)
+          [
+            r.full_name,
+            r.roll_number,
+            r.email,
+            r.team_name,
+            r.code,
+            r.payment?.reference,
+            ...(r.team_members ?? []).flatMap((m) => [m.full_name, m.roll_number]),
+          ].some((text) => text?.toLowerCase().includes(q))
       )
       .map((r) => ({
         id: r.id,
-        primary: r.roll_number ? `${r.full_name} (${r.roll_number})` : r.full_name,
-        secondary: r.branch ? `${r.email} · ${r.branch}` : r.email,
+        primary: r.team_members
+          ? `${r.team_name} (${r.team_members.length} members)`
+          : r.roll_number
+            ? `${r.full_name} (${r.roll_number})`
+            : r.full_name,
+        secondary: r.team_members
+          ? [
+              r.code,
+              `Submitted ${formatDateShort(r.created_at)}`,
+              r.payment && `Ref. ${r.payment.reference}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : r.branch
+            ? `${r.email} · ${r.branch}`
+            : r.email,
         meta: r.event_title || r.event_id,
-        status: r.status,
-        statusVariant:
-          r.status === "confirmed"
-            ? "success"
-            : r.status === "cancelled"
-            ? "error"
-            : "warning",
+        status: r.team_members ? REGISTRATION_STATUS[r.status].label : r.status,
+        statusVariant: REGISTRATION_STATUS[r.status].variant,
+        payment: r.payment?.status,
         raw: r as unknown as Record<string, unknown>,
       }));
   } else if (section === "projects") {
@@ -775,6 +817,7 @@ export function AdminWorkspace({
     data.members.map((m) => [m.email.toLowerCase(), m])
   );
   const eventById = new Map(data.events.map((ev) => [ev.id, ev]));
+  const reviewed = data.registrations.find((r) => r.id === reviewId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -961,6 +1004,11 @@ export function AdminWorkspace({
                     <Badge variant={row.statusVariant} mono>
                       {row.status}
                     </Badge>
+                    {row.payment && (
+                      <Badge variant={PAYMENT_STATUS[row.payment].variant} mono>
+                        Payment {PAYMENT_STATUS[row.payment].label}
+                      </Badge>
+                    )}
                     <span className="font-mono text-[11px] text-text-muted">{row.meta}</span>
                   </div>
                   <h2 className="mt-1.5 truncate font-display text-base font-semibold text-text-primary">
@@ -972,7 +1020,17 @@ export function AdminWorkspace({
 
               {/* Row Actions */}
               <div className="flex flex-wrap items-center gap-2">
-                {section === "registrations" && (
+                {section === "registrations" && Boolean(row.raw.team_members) && (
+                  <Button
+                    type="button"
+                    variant={row.payment === "pending" ? "primary" : "secondary"}
+                    size="sm"
+                    onClick={() => setReviewId(row.id)}
+                  >
+                    Review<span className="sr-only"> {row.primary}</span>
+                  </Button>
+                )}
+                {section === "registrations" && !row.raw.team_members && (
                   <>
                     {(row.raw.status === "pending" || row.raw.status === "waitlisted") && (
                       <Button
@@ -1348,6 +1406,26 @@ export function AdminWorkspace({
             });
             if (ok) setConfirmDelete(null);
           }}
+        />
+      )}
+
+      {reviewed && (
+        <AdminTeamReview
+          registration={reviewed}
+          event={eventById.get(reviewed.event_id)}
+          busy={busy}
+          canUpdate={allowed("registrations", "update")}
+          onUpdate={(payload, successMessage) =>
+            saveRecord({
+              resource: "registrations",
+              action: "update",
+              id: reviewed.id,
+              payload,
+              expectedUpdatedAt: reviewed.updated_at,
+              successMessage,
+            })
+          }
+          onClose={() => setReviewId(null)}
         />
       )}
 

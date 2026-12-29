@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: false,
   reporter: [
     ["list"],
+    // Shows failed tests on the GitHub run page itself
+    ...(process.env.CI ? ([["github"]] as const) : []),
     ["html", { outputFolder: "reports/production-readiness/playwright-html", open: "never" }],
     ["json", { outputFile: "reports/production-readiness/playwright-results.json" }],
   ],

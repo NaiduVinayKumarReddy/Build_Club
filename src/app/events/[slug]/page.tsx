@@ -1,5 +1,6 @@
 import React, { cache } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { EventStory } from "@/components/events/EventStory";
@@ -24,6 +25,7 @@ import {
   getRegistrationState,
   toEventCard,
 } from "@/lib/utilities/event-time";
+import { overallStatus } from "@/lib/utilities/registration-status";
 import { siteUrl } from "@/lib/utilities/site-url";
 
 export const dynamic = "force-dynamic";
@@ -92,6 +94,49 @@ function JoinOnline({ event }: { event: ClubEvent }) {
   );
 }
 
+/** Teams register on a page of their own: the steps need more room than this panel has. */
+function TeamPanelAction({
+  event,
+  existing,
+  open,
+}: {
+  event: ClubEvent;
+  existing: EventRegistration | null;
+  open: boolean;
+}) {
+  const href = `/events/${event.slug}/register`;
+  if (existing) {
+    const status = overallStatus(existing);
+    return (
+      <>
+        <p className="flex flex-wrap items-center gap-gutter-sm font-body text-body-md text-on-surface">
+          {existing.team_name} <Badge variant={status.variant}>{status.label}</Badge>
+        </p>
+        <ButtonLink href={href} variant="secondary">
+          View your registration
+        </ButtonLink>
+      </>
+    );
+  }
+  return open ? (
+    <>
+      <p className="font-body text-body-md text-on-surface-variant">
+        One member, the team leader, registers the whole team.
+        {event.payment_enabled && " Have your payment app ready."}
+      </p>
+      <ButtonLink href={href}>Register your team</ButtonLink>
+    </>
+  ) : (
+    <p className="font-body text-body-md text-on-surface-variant">
+      Registration is closed. Already registered?{" "}
+      <Link href={href} className="text-secondary underline underline-offset-4">
+        See your status
+      </Link>
+      .
+    </p>
+  );
+}
+
 function RegistrationPanel({
   event,
   existing,
@@ -120,6 +165,7 @@ function RegistrationPanel({
   const opensAt = state === "not_open" ? event.registration_opens_at : null;
   const closesAt = canRegisterNow(state) ? event.registration_closes_at : null;
   const capacity = event.capacity ?? 0;
+  const isTeamEvent = Boolean(event.team_enabled) && !event.registration_url;
 
   return (
     <>
@@ -133,7 +179,7 @@ function RegistrationPanel({
             />
           </div>
           <p className="mt-gutter-xs font-body text-body-sm text-on-surface-variant tabular-nums">
-            {event.registered_count} of {capacity} seats filled
+            {event.registered_count} of {capacity} {isTeamEvent ? "teams confirmed" : "seats filled"}
           </p>
         </div>
       )}
@@ -162,6 +208,8 @@ function RegistrationPanel({
           Open registration page
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </ButtonLink>
+      ) : isTeamEvent ? (
+        <TeamPanelAction event={event} existing={existing} open={canRegisterNow(state)} />
       ) : (
         <EventRegistrationForm
           eventId={event.id}
@@ -193,6 +241,13 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
     getPublishedEvents(),
   ]);
   const isPast = event.status === "past";
+  const canRegister =
+    !event.registration_url && !existing && canRegisterNow(getRegistrationState(event));
+  const action = canRegister
+    ? event.team_enabled
+      ? { href: `/events/${event.slug}/register`, label: "Register your team" }
+      : { href: "#register", label: "Register" }
+    : undefined;
   const others = all.filter((e) => e.id !== event.id);
   const related = [
     ...others.filter((e) => e.category === event.category),
@@ -210,11 +265,12 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
         <EventStory
           event={event}
           related={related}
+          action={action}
           registration={
             isPast ? (
               existing && (
                 <p className="flex flex-wrap items-center gap-gutter-sm font-body text-body-sm text-on-surface-variant">
-                  Your registration <Badge>{existing.status}</Badge>
+                  Your registration <Badge>{overallStatus(existing).label}</Badge>
                 </p>
               )
             ) : (

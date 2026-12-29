@@ -12,7 +12,7 @@ export function PageBanner({
 }) {
   return (
     <section className="border-b border-soft-border bg-mist-mint">
-      <div className="mx-auto max-w-[1200px] px-gutter-md py-section-sm md:px-gutter-lg md:py-section-md">
+      <div className="page-container section-y">
         <div className="flex max-w-3xl flex-col gap-gutter-sm">
           <span className="font-mono text-mono-sm uppercase text-on-surface-variant">{eyebrow}</span>
           <h1 className="text-balance font-display text-display-md-mobile text-on-mist-mint md:text-display-lg">

@@ -195,6 +195,8 @@ export interface EventRegistration {
   /** The first member is the team leader, who submitted the registration. */
   team_members?: EventTeamMember[];
   payment?: RegistrationPayment;
+  /** Issued once the team is approved. The token is the secret part of the pass address. */
+  pass?: { team_id: string; token: string; issued_at: string };
   /** Staff only. */
   internal_notes?: string | null;
   submission_key?: string;

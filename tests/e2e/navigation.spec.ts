@@ -163,7 +163,20 @@ test("motion is smooth by default, off for reduced motion, and history still wor
   const calm = await openAs(browser, "visitor", "/about", 1280);
   expect(await calm.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
   const page = await openAs(browser, "visitor", "/about", 1280, true);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("smooth");
+  // The wheel glides: one turn is still moving a moment later, then comes to rest
+  await expect(page.locator("html.lenis")).toBeAttached();
+  await page.mouse.move(400, 400);
+  await page.mouse.wheel(0, 600);
+  const glide = await page.evaluate(async () => {
+    const seen: number[] = [];
+    for (let i = 0; i < 60; i += 1) {
+      await new Promise((done) => requestAnimationFrame(done));
+      seen.push(Math.round(scrollY));
+    }
+    return seen;
+  });
+  expect(new Set(glide).size, `positions ${glide}`).toBeGreaterThan(8);
+  expect(glide.every((y, i) => i === 0 || y >= glide[i - 1])).toBe(true);
   await page.evaluate(() => scrollTo({ top: 600, behavior: "instant" }));
   await page.locator("header").getByRole("link", { name: "Contact" }).click();
   await expect(page).toHaveURL(/contact/);

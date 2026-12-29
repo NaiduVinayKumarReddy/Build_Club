@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { AdminDialog } from "@/components/admin/AdminDialog";
 import type { SaveResult } from "@/components/admin/AdminEventEditor";
+import { TeamPassCard } from "@/components/events/TeamPassCard";
 import { Field } from "@/components/admin/EditorFields";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonClass } from "@/components/ui/Button";
@@ -151,6 +152,10 @@ export function AdminTeamReview({
               ))}
             </ol>
           </section>
+
+          {reg.status === "confirmed" && reg.pass && (
+            <TeamPassCard pass={reg.pass} teamName={reg.team_name ?? ""} />
+          )}
 
           {payment && (
             <section aria-label="Payment" className="border-t border-border-strong pt-5">

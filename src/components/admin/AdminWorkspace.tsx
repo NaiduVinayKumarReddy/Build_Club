@@ -647,6 +647,7 @@ export function AdminWorkspace({
             r.email,
             r.team_name,
             r.code,
+            r.pass?.team_id,
             r.payment?.reference,
             ...(r.team_members ?? []).flatMap((m) => [m.full_name, m.roll_number]),
           ].some((text) => text?.toLowerCase().includes(q))
@@ -660,7 +661,7 @@ export function AdminWorkspace({
             : r.full_name,
         secondary: r.team_members
           ? [
-              r.code,
+              r.status === "confirmed" && r.pass ? r.pass.team_id : r.code,
               `Submitted ${formatDateShort(r.created_at)}`,
               r.payment && `Ref. ${r.payment.reference}`,
             ]

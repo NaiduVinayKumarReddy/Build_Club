@@ -1,3 +1,4 @@
+import jsQR from "jsqr";
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
@@ -288,6 +289,25 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   expect(csv).toContain("Student Number 5");
   await page.reload();
   await expect(page.getByText("Your payment is verified and your team has its place.")).toBeVisible();
+
+  // ---- The approved team gets a number and a QR code, and anybody who scans it sees the team
+  const card = page.getByTestId("team-pass-card");
+  await expect(card.getByText("NEXORA-T001")).toBeVisible();
+  await checkScreens(page, "approved");
+  const shot = await sharp(await card.getByRole("img", { name: /QR code of team/ }).screenshot({ scale: "css" }))
+    .resize({ width: 800 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const scanned = jsQR(new Uint8ClampedArray(shot.data), shot.info.width, shot.info.height);
+  const phone = await openAs(browser, "visitor", new URL(scanned!.data).pathname, 390);
+  await expect(phone.getByRole("heading", { level: 1, name: "Torque Titans" })).toBeVisible();
+  for (const text of ["NEXORA-T001", "Approved team", "Student Number 5", "Leader"]) {
+    await expect(phone.getByText(text, { exact: true })).toBeVisible();
+  }
+  await checkScreens(phone, "pass");
+  const [saved] = await Promise.all([page.waitForEvent("download"), card.getByRole("link", { name: "Download QR code" }).click()]);
+  expect(saved.suggestedFilename()).toBe("NEXORA-T001.png");
+  await staff.getByRole("button", { name: /^Review/ }).click();
+  await expect(reviewer.getByText("NEXORA-T001")).toBeVisible();
+  await reviewer.getByRole("button", { name: "Close registration" }).click();
 
   // ---- Closing and reopening
   const setStatus = (registration_status: string) =>

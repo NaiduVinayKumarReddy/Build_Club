@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/utilities/site-url";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
 import { can } from "@/lib/auth/permissions";
@@ -58,6 +59,8 @@ export async function GET(req: NextRequest) {
         "Payment Reviewed By",
         "Payment Reviewed At",
         "Internal Notes",
+        "Team ID",
+        "Team Pass",
         ...slots.flatMap((i) =>
           ["Name", "Roll Number", "Year", "Branch"].map((label) => `Member ${i + 1} ${label}`)
         ),
@@ -75,6 +78,8 @@ export async function GET(req: NextRequest) {
           r.payment?.reviewed_by,
           r.payment?.reviewed_at,
           r.internal_notes,
+          r.pass?.team_id,
+          r.status === "confirmed" && r.pass ? `${siteUrl()}/team-pass/${r.pass.token}` : null,
           ...slots.flatMap((i) => {
             const m = r.team_members?.[i];
             return [m?.full_name, m?.roll_number, m?.year_of_study, m?.branch];

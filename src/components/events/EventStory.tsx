@@ -363,7 +363,7 @@ export function EventStory({
       alt={event.cover_alt || ""}
       fill
       priority
-      sizes={isPast ? "(max-width: 1200px) 100vw, 1152px" : "(max-width: 1024px) 100vw, 480px"}
+      sizes={isPast ? "100vw" : "(max-width: 1024px) 100vw, 40vw"}
       className="object-cover"
     />
   ) : (
@@ -500,7 +500,7 @@ export function EventStory({
                       src={item.cover_image}
                       alt=""
                       fill
-                      sizes="(max-width: 640px) 100vw, 370px"
+                      sizes="(max-width: 640px) 100vw, 33vw"
                       className="object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.02]"
                     />
                   </span>

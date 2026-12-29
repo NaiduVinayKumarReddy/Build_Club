@@ -73,7 +73,7 @@ function EventCard({
           alt=""
           fill
           priority={priority}
-          sizes="(max-width: 768px) 100vw, 580px"
+          sizes="(max-width: 768px) 100vw, 48vw"
           className="object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.02]"
         />
       </div>

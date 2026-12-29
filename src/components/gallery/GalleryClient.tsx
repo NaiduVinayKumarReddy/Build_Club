@@ -87,7 +87,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {filtered.map((item, position) => (
               <button
                 key={item.id}
@@ -102,7 +102,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                       alt=""
                       fill
                       priority={position < 3}
-                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 370px"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className="object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.02]"
                     />
                   </span>

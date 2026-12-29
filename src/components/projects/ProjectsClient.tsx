@@ -92,7 +92,7 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
                     alt=""
                     fill
                     priority={index === 0}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 370px"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover"
                   />
                 </div>

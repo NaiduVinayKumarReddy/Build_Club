@@ -1,3 +1,4 @@
+import jsQR from "jsqr";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { announceNexora, createNexoraDraft } from "../../scripts/create-nexora-draft.mjs";
@@ -258,6 +259,58 @@ describe("NEXORA registration", () => {
     expect(history.every((h: Json) => h.at && h.by)).toBe(true);
   });
 
+  it("gives an approved team one number and one QR code that show the team, and nothing private", async () => {
+    const pass = (await regs().findOne({ id: regId }))!.pass;
+    // Approved, taken back and approved again above: still the first number
+    expect(pass.team_id).toBe("NEXORA-T001");
+    expect(pass.token).toMatch(/^[A-Za-z0-9_-]{24}$/);
+    const page = `${server.base}/team-pass/${pass.token}`;
+    const code = `${server.base}/api/team-pass/${pass.token}/qr`;
+
+    const res = await fetch(page);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const html = await res.text();
+    for (const text of ["NEXORA-T001", "Torque Titans", "Student 4", "26PA5A1203", "noindex"]) expect(html).toContain(text);
+    for (const secret of ["qa-student@vishnu.edu.in", "999988887777", "Called the leader", proof, regId]) expect(html).not.toContain(secret);
+
+    const picture = await sharp(Buffer.from(await (await fetch(code)).arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const scanned = jsQR(new Uint8ClampedArray(picture.data), picture.info.width, picture.info.height);
+    expect(new URL(scanned!.data).pathname).toBe(`/team-pass/${pass.token}`);
+
+    for (const wrong of ["x", "A".repeat(24), "NEXORA-T001"]) {
+      expect((await fetch(`${server.base}/team-pass/${wrong}`)).status, wrong).toBe(404);
+      expect((await fetch(`${server.base}/api/team-pass/${wrong}/qr`)).status, wrong).toBe(404);
+    }
+
+    // Taking the approval back switches the pass off, approving again switches it on
+    await review("admin", regId, { payment_decision: "rejected", rejection_reason: "Payment was reversed." });
+    const off = await (await fetch(page)).text();
+    expect(off).toContain("This pass is not active");
+    for (const text of ["Torque Titans", "Student 4", "26PA5A1203"]) expect(off).not.toContain(text);
+    expect((await fetch(code)).status).toBe(404);
+    await review("admin", regId, { payment_decision: "verified" });
+    expect((await regs().findOne({ id: regId }))!.pass).toEqual(pass);
+    expect((await fetch(code)).status).toBe(200);
+  });
+
+  it("numbers teams that are approved at the same moment without repeating a number", async () => {
+    const ids = [1, 2, 3, 4, 5].map((n) => `reg-parallel-${n}`);
+    await regs().insertMany(
+      ids.map((id) => ({
+        id, event_id: eventId, email: `${id}@vishnu.edu.in`, full_name: "Student", team_name: id,
+        team_members: members(4), status: "pending", created_at: new Date().toISOString(),
+      }))
+    );
+    // Each one is even approved twice
+    const replies = await Promise.all([...ids, ...ids].map((id) => review("moderator", id, { status: "confirmed" })));
+    expect(replies.every((r) => r.status === 200)).toBe(true);
+    const stored = await regs().find({ id: { $in: ids } }).toArray();
+    expect(new Set(stored.map((r) => r.pass.team_id)).size).toBe(5);
+    expect(new Set(stored.map((r) => r.pass.token)).size).toBe(5);
+    await regs().deleteMany({ id: { $in: ids } });
+  });
+
   it("exports teams, members and payment to CSV for reviewers only", async () => {
     const csv = (role: TestRole) =>
       fetch(`${server.base}/api/admin/registrations/export?eventId=${eventId}`, { headers: cookie(role) });
@@ -265,8 +318,8 @@ describe("NEXORA registration", () => {
     expect((await csv("editor")).status).toBe(403);
     const text = await (await csv("moderator")).text();
     const [header, row] = text.split("\n");
-    for (const name of ["Transaction Reference", "Payment Status", "Member 1 Name", "Member 4 Branch"]) expect(header).toContain(name);
-    for (const value of ["Torque Titans", "UTR 999988887777", "verified", "26PA5A1203"]) expect(row).toContain(value);
+    for (const name of ["Transaction Reference", "Payment Status", "Member 1 Name", "Member 4 Branch", "Team ID"]) expect(header).toContain(name);
+    for (const value of ["Torque Titans", "UTR 999988887777", "verified", "26PA5A1203", "NEXORA-T001", "/team-pass/"]) expect(row).toContain(value);
   });
 
   it("closes, reopens and keeps late payers on the waiting list", async () => {

@@ -9,6 +9,7 @@ import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import type { EventCustomField, EventRegistration, EventTeamMember } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
+import { TeamPassCard } from "@/components/events/TeamPassCard";
 import { formatRupees, overallStatus } from "@/lib/utilities/registration-status";
 import { fieldErrorsFrom } from "@/lib/validations/messages";
 import {
@@ -329,6 +330,9 @@ function RegistrationStatus({
           </>
         )}
       </div>
+      {reg.status === "confirmed" && reg.pass && (
+        <TeamPassCard pass={reg.pass} teamName={reg.team_name ?? ""} />
+      )}
       <Facts
         rows={[
           ["Registration reference", <strong key="code">{reg.code ?? reg.id}</strong>],

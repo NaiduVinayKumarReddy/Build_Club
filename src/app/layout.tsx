@@ -4,6 +4,7 @@ import { DM_Sans, IBM_Plex_Mono, Manrope } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { LiveContentSync } from "@/components/live/LiveContentSync";
+import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { SiteChromeProvider } from "@/components/site/SiteChromeProvider";
 import { getContentRevision } from "@/lib/data/content-revision";
 import { getSiteChrome } from "@/lib/data/repository";
@@ -92,6 +93,7 @@ export default async function RootLayout({
       <body className="min-h-screen bg-surface font-body text-on-surface antialiased">
         <AuthProvider>
           <LiveContentSync revision={revision} />
+          <SmoothScroll />
           <SiteChromeProvider value={chrome}>{children}</SiteChromeProvider>
         </AuthProvider>
       </body>

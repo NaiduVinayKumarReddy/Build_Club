@@ -84,7 +84,7 @@ export default async function ProfilePage() {
           event_title: String(r.event_title || ev?.title || r.event_id),
           event_slug: ev?.slug ?? null,
           status: overallStatus(r as unknown as EventRegistration),
-          code: typeof r.code === "string" ? r.code : null,
+          code: (r.status === "confirmed" && r.pass?.team_id) || r.code || null,
           team: r.team_members ? String(r.team_name) : null,
           created_at: String(r.updated_at ?? r.created_at),
         };

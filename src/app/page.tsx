@@ -8,6 +8,7 @@ import { JournalIndex } from "@/components/journal/JournalIndex";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { DraftingMarks } from "@/components/motion/DraftingMarks";
 import { EDITORIAL_PHOTOS } from "@/lib/data/editorial-photos";
 import {
   getClubSettings,
@@ -112,7 +113,7 @@ function SectionHeading({
   linkLabel: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-gutter-md border-b border-soft-border pb-gutter-sm">
+    <div className="draw-rule flex items-baseline justify-between gap-gutter-md border-b border-soft-border pb-gutter-sm">
       <div className="flex flex-col gap-gutter-xs">
         <span className="font-mono text-mono-sm uppercase text-outline">{eyebrow}</span>
         <h2 className="font-headline text-headline-md text-on-surface">{title}</h2>
@@ -167,7 +168,7 @@ export default async function HomePage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {sections.hero && (
-          <section className="border-b border-soft-border bg-mist-mint">
+          <section className="blueprint-grid relative isolate overflow-hidden border-b border-soft-border bg-mist-mint">
             <div className={cn(container, "py-section-sm md:py-section-lg")}>
               <div className="grid grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12">
                 <div className="flex flex-col items-start gap-gutter-lg lg:col-span-7">
@@ -175,7 +176,12 @@ export default async function HomePage() {
                     Vishnu Institute of Technology · Student Building Community
                   </span>
                   <h1 className="text-balance font-display text-display-lg-mobile text-on-mist-mint md:text-display-lg">
-                    BUILD BEYOND THE BLUEPRINT.
+                    <span className="hero-line">
+                      <span>BUILD BEYOND </span>
+                    </span>
+                    <span className="hero-line">
+                      <span>THE BLUEPRINT.</span>
+                    </span>
                   </h1>
                   <div className="flex max-w-prose flex-col gap-gutter-sm">
                     <p className="font-headline text-headline-sm text-on-mist-mint">
@@ -188,7 +194,7 @@ export default async function HomePage() {
                   <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
                     <ButtonLink href="#what-we-build">
                       Enter the Workshop
-                      <Icon name="arrow_downward" size={18} />
+                      <Icon name="arrow_downward" size={18} className="nudge-y" />
                     </ButtonLink>
                     <ButtonLink href="/join" variant="secondary">
                       Become a Member
@@ -196,15 +202,16 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-5">
-                  <figure className="overflow-hidden rounded-md border border-soft-border bg-surface">
+                <div className="relative lg:col-span-5">
+                  <DraftingMarks />
+                  <figure className="hero-photo relative overflow-hidden rounded-md border border-soft-border bg-surface">
                     <Image
                       src={EDITORIAL_PHOTOS.workbench.media_url}
                       alt="Student engineering workbench with custom robotics chassis, circuit boards, and multimeter in natural daylight"
                       width={1200}
                       height={896}
                       priority
-                      sizes="(max-width: 1024px) 100vw, 460px"
+                      sizes="(max-width: 1024px) 100vw, 40vw"
                       className="aspect-[4/3] w-full object-cover"
                     />
                     <figcaption className="flex items-center justify-between gap-gutter-sm border-t border-soft-border bg-clean-off-white px-gutter-md py-gutter-sm">
@@ -245,12 +252,13 @@ export default async function HomePage() {
                       Try ideas, test them, fix what breaks, and start again.
                     </span>
                   </div>
-                  <ol className="grid grid-cols-2 border-l border-t border-soft-border sm:grid-cols-3 lg:grid-cols-6">
+                  <ol className="build-loop grid grid-cols-2 border-l border-t border-soft-border sm:grid-cols-3 lg:grid-cols-6">
                     {BUILD_LOOP.map((step, index) => (
                       <li
                         key={step.title}
+                        style={{ "--step": index } as React.CSSProperties}
                         className={cn(
-                          "flex flex-col gap-gutter-xs border-b border-r border-soft-border p-gutter-md",
+                          "relative flex flex-col gap-gutter-xs border-b border-r border-soft-border p-gutter-md",
                           step.tone,
                         )}
                       >
@@ -291,7 +299,7 @@ export default async function HomePage() {
                     <div className="pt-gutter-xs">
                       <Link href="/about#how-we-build" className={textLink}>
                         Read our 7-step build process
-                        <Icon name="arrow_forward" size={18} />
+                        <Icon name="arrow_forward" size={18} className="nudge-x" />
                       </Link>
                     </div>
                   </div>
@@ -300,10 +308,10 @@ export default async function HomePage() {
                     {TRACKS.map(([title, detail]) => (
                       <div
                         key={title}
-                        className="flex flex-col justify-between gap-gutter-sm border-b border-soft-border py-gutter-md sm:flex-row sm:items-center"
+                        className="reveal track-row flex flex-col justify-between gap-gutter-sm border-b border-soft-border py-gutter-md sm:flex-row sm:items-center"
                       >
                         <h3 className="font-headline text-headline-sm text-on-surface">{title}</h3>
-                        <p className="max-w-sm font-body text-body-md text-on-surface-variant sm:text-right">
+                        <p className="max-w-xl text-pretty font-body text-body-md text-on-surface-variant sm:text-right">
                           {detail}
                         </p>
                       </div>
@@ -339,7 +347,7 @@ export default async function HomePage() {
                             src={item.src}
                             alt={item.alt}
                             fill
-                            sizes="(max-width: 640px) 100vw, 210px"
+                            sizes="(max-width: 640px) 100vw, 20vw"
                             className="object-cover"
                           />
                         </div>
@@ -394,7 +402,7 @@ export default async function HomePage() {
                           ? "View details and register"
                           : "View details"
                         : "Check events archive"}
-                      <Icon name="arrow_forward" size={16} />
+                      <Icon name="arrow_forward" size={16} className="nudge-x" />
                     </Link>
                   </div>
                 </div>
@@ -430,7 +438,7 @@ export default async function HomePage() {
                         src={project.cover_image}
                         alt=""
                         fill
-                        sizes="(max-width: 768px) 100vw, 370px"
+                        sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover"
                       />
                     </div>
@@ -520,7 +528,7 @@ export default async function HomePage() {
               </div>
               <ButtonLink href="/join" size="lg" className="shrink-0">
                 Join Us
-                <Icon name="arrow_forward" size={18} />
+                <Icon name="arrow_forward" size={18} className="nudge-x" />
               </ButtonLink>
             </div>
           </section>

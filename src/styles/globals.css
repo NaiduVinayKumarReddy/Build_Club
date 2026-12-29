@@ -85,8 +85,9 @@
   --font-label: var(--font-dm-sans), ui-sans-serif, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  --text-display-lg: 52px;
-  --text-display-lg--line-height: 58px;
+  /* Large headings grow with the wider page, from 52px up to 72px */
+  --text-display-lg: clamp(52px, 3.7vw, 72px);
+  --text-display-lg--line-height: 1.1;
   --text-display-lg--letter-spacing: -1px;
   --text-display-lg--font-weight: 700;
   --text-display-lg-mobile: 32px;
@@ -148,6 +149,7 @@
 
   --ease-state-change: ease-out;
   --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
   --transition-duration-state-change: 150ms;
   --transition-duration-surface-enter: 220ms;
 
@@ -246,11 +248,17 @@
 /* Page layout: one content width, one side margin and one vertical rhythm for every page */
 @utility page-container {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1760px;
   margin-inline: auto;
   padding-inline: var(--spacing-gutter-md);
   @media (width >= 48rem) {
     padding-inline: var(--spacing-gutter-lg);
+  }
+  @media (width >= 80rem) {
+    padding-inline: var(--spacing-section-sm);
+  }
+  @media (width >= 96rem) {
+    padding-inline: var(--spacing-section-md);
   }
 }
 
@@ -258,6 +266,9 @@
   padding-block: var(--spacing-section-sm);
   @media (width >= 48rem) {
     padding-block: var(--spacing-section-md);
+  }
+  @media (width >= 96rem) {
+    padding-block: 80px;
   }
 }
 
@@ -277,20 +288,92 @@ select:not([multiple]) {
     scroll-behavior: smooth;
   }
 
+  /* The wheel glides instead (see SmoothScroll) */
+  html.lenis {
+    scroll-behavior: auto;
+  }
+
   /* Photos and cards settle into place while they enter the screen. Browsers without
      scroll-driven animations simply show them in place. */
   @supports (animation-timeline: view()) {
     .reveal {
+      view-timeline: --reveal;
       animation: reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 60%;
+      animation-range: entry 0% entry 70%;
+    }
+
+    /* The photo eases back inside its frame, a little behind the card */
+    .reveal img {
+      animation: photo-settle linear both;
+      animation-timeline: --reveal;
+      animation-range: entry 0% cover 45%;
+    }
+
+    /* A line draws itself under a section heading */
+    .draw-rule::after {
+      animation: draw-x linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 45%;
+    }
+
+    /* The build loop fills up step by step, in the order the steps are done */
+    .build-loop {
+      view-timeline: --loop;
+    }
+    .build-loop > li::before {
+      animation: draw-x linear both;
+      animation-timeline: --loop;
+      animation-range: cover calc(18% + var(--step) * 6%) cover calc(26% + var(--step) * 6%);
+    }
+
+    .scroll-progress {
+      animation: draw-x linear both;
+      animation-timeline: scroll(root);
     }
   }
 }
 
 @keyframes reveal {
   from {
-    transform: translateY(20px);
+    transform: translateY(36px);
+  }
+}
+
+@keyframes photo-settle {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes line-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes draw-corner {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes grid-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes menu-item {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
   }
 }
 
@@ -327,6 +410,100 @@ main#main-content {
   animation: surface-enter var(--transition-duration-surface-enter) var(--ease-surface-enter);
 }
 
+/* Hero: the headline rises line by line while the drawing around it is made */
+.hero-line {
+  display: block;
+  overflow: clip;
+}
+.hero-line > span {
+  display: block;
+  animation: line-rise 700ms var(--ease-glide) backwards;
+}
+.hero-line + .hero-line > span {
+  animation-delay: 90ms;
+}
+.hero-photo img {
+  animation: photo-settle 1200ms var(--ease-glide) backwards;
+}
+.drafting-mark {
+  animation: draw-corner 700ms 350ms var(--ease-glide) backwards;
+}
+
+/* Faint drafting paper, fading out towards the text */
+.blueprint-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, rgb(26 78 77 / 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(26 78 77 / 0.09) 1px, transparent 1px);
+  background-size: 48px 48px;
+  /* Kept clear of the text: below it on a phone, beside it on a wide screen */
+  mask-image: linear-gradient(to top, #000, transparent 45%);
+  @media (width >= 64rem) {
+    mask-image: linear-gradient(to left, #000, transparent 55%);
+  }
+  animation: grid-draw 1200ms var(--ease-glide) backwards;
+}
+
+.build-loop > li::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 3px;
+  transform-origin: left;
+  background-color: var(--color-workshop-amber);
+}
+
+.draw-rule {
+  position: relative;
+}
+.draw-rule::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  transform-origin: left;
+  background-color: var(--ink);
+}
+
+.scroll-progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  transform-origin: left;
+  background-color: var(--color-workshop-amber);
+}
+/* Without scroll-driven animations or with reduced motion there is no progress to show */
+@supports not (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: none;
+  }
+}
+
+.pass-enter {
+  animation: surface-enter 500ms var(--ease-glide);
+}
+
+/* Small answers to the pointer. Only where there is one, so nothing sticks after a tap */
+.nudge-x,
+.nudge-y,
+.track-row h3 {
+  transition: transform 260ms var(--ease-glide);
+}
+@media (hover: hover) {
+  a:hover > .nudge-x {
+    transform: translateX(4px);
+  }
+  a:hover > .nudge-y {
+    transform: translateY(3px);
+  }
+  .track-row:hover h3 {
+    transform: translateX(8px);
+  }
+}
+
 details[open] > :not(summary) {
   animation: menu-enter 150ms ease-out;
 }
@@ -334,12 +511,40 @@ details[open] > :not(summary) {
 .menu-enter {
   animation: menu-enter 150ms ease-out;
 }
+.menu-enter > div > * {
+  animation: menu-item 280ms var(--ease-glide) backwards;
+}
+.menu-enter > div > :nth-child(2) {
+  animation-delay: 30ms;
+}
+.menu-enter > div > :nth-child(3) {
+  animation-delay: 60ms;
+}
+.menu-enter > div > :nth-child(4) {
+  animation-delay: 90ms;
+}
+.menu-enter > div > :nth-child(5) {
+  animation-delay: 120ms;
+}
+.menu-enter > div > :nth-child(6) {
+  animation-delay: 150ms;
+}
+.menu-enter > div > :nth-child(7) {
+  animation-delay: 180ms;
+}
+.menu-enter > div > :nth-child(n + 8) {
+  animation-delay: 210ms;
+}
 
 @media (prefers-reduced-motion: reduce) {
+  .scroll-progress {
+    display: none;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

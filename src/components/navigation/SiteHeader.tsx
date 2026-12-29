@@ -208,6 +208,8 @@ export function SiteHeader() {
           </div>
         </div>
 
+        <span aria-hidden="true" className="scroll-progress" />
+
         {menuOpen && (
           <div className={hideMenu}>
             <div

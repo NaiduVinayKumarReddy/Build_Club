@@ -1,3 +1,4 @@
+import { ensureTeamPass } from "@/lib/data/team-passes";
 import { randomUUID } from "node:crypto";
 import { ObjectId, type Db, type UpdateFilter } from "mongodb";
 import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
@@ -356,7 +357,12 @@ async function applyMutation(params: MutationParams): Promise<MutationResult> {
           .collection<ClubEvent>("events")
           .updateOne({ id: existingReg.event_id }, { $set: { registered_count: confirmedCount } });
 
-        const doc: Record<string, unknown> = { ...updated };
+        // Should this fail, the team still gets its pass when it opens its registration
+        const approved = await ensureTeamPass(db, updated).catch((err) => {
+          console.error("[registration] Team pass could not be issued:", err);
+          return updated;
+        });
+        const doc: Record<string, unknown> = { ...approved };
         delete doc._id;
         return { ok: true, data: doc };
       }

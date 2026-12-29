@@ -93,7 +93,7 @@ export default async function AboutPage() {
                     width={1376}
                     height={768}
                     priority
-                    sizes="(max-width: 1024px) 100vw, 560px"
+                    sizes="(max-width: 1024px) 100vw, 48vw"
                     className="aspect-[16/9] w-full object-cover"
                   />
                   <figcaption className="flex items-center justify-between border-t border-soft-border bg-clean-off-white px-gutter-md py-gutter-sm">

@@ -14,6 +14,7 @@ import {
   getRenamedEventSlug,
 } from "@/lib/data/repository";
 import { teamPlacesTaken, toMemberRegistration } from "@/lib/data/team-registrations";
+import { ensureTeamPass } from "@/lib/data/team-passes";
 import { getMongoDb } from "@/lib/db/mongodb";
 import type { ClubEvent } from "@/lib/types/domain";
 import { canRegisterNow, formatIst, getRegistrationState } from "@/lib/utilities/event-time";
@@ -57,10 +58,11 @@ export default async function TeamRegistrationPage({ params }: Props) {
   const rules = teamRules(event);
   if (!rules || event.registration_url) redirect(`/events/${event.slug}#register`);
 
-  const [existing, closedReason] = await Promise.all([
+  const [found, closedReason] = await Promise.all([
     member ? getMemberEventRegistration(event.id, member.email) : null,
     whyClosed(event),
   ]);
+  const existing = found && (await ensureTeamPass(await getMongoDb(), found));
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-on-surface">

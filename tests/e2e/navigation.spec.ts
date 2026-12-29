@@ -52,6 +52,8 @@ for (const [label, sections] of [
       if (role !== "visitor") await expect(page.locator("header").getByText("Logout")).toHaveCount(1);
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
+        // What counts is the bar once the new size has settled
+        await expect(async () => {
         const bar = await page.evaluate(() => {
           const header = document.querySelector("header")!;
           const row = header.firstElementChild!;
@@ -69,6 +71,7 @@ for (const [label, sections] of [
             short: boxes.filter((b) => b.height < 40).map((b) => b.text),
             outside: boxes.filter((b) => b.right > innerWidth || b.left < 0).map((b) => b.text),
             gaps: [...new Set(links.slice(1).map((b, i) => Math.round(b.left - links[i].right)))],
+            parts: [...row.children].map((el) => Math.round(el.getBoundingClientRect().width)),
             navOffset: links.length ? (links[0].left + links.at(-1)!.right) / 2 - document.documentElement.clientWidth / 2 : 0,
           };
         });
@@ -80,7 +83,8 @@ for (const [label, sections] of [
         expect(bar.short, `${where}: small targets`).toEqual([]);
         expect(bar.outside, `${where}: cut off`).toEqual([]);
         expect(bar.gaps.length, `${where}: uneven gaps ${bar.gaps}`).toBeLessThanOrEqual(1);
-        if (label === "usual" && role === "visitor") expect(Math.abs(bar.navOffset), `${where}: centred`).toBeLessThan(2);
+        if (label === "usual" && role === "visitor") expect(Math.abs(bar.navOffset), `${where}: centred, parts ${bar.parts}`).toBeLessThan(2);
+        }).toPass({ timeout: 5_000 });
       }
       await page.context().close();
     }

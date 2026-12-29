@@ -19,7 +19,7 @@ import { teamRules } from "@/lib/validations/team-registration";
 
 const container = "page-container";
 const inlineLink =
-  "inline-flex items-center gap-gutter-xs font-label text-label-lg text-secondary underline-offset-4 hover:underline";
+  "inline-flex items-center gap-gutter-xs font-label text-label-lg text-secondary transition-colors duration-state-change hover:text-primary";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -319,7 +319,7 @@ export function EventStory({
                     href={item.link_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-on-surface underline-offset-4 hover:underline"
+                    className="font-semibold text-on-surface transition-colors duration-state-change hover:text-secondary"
                   >
                     {item.name}
                   </a>

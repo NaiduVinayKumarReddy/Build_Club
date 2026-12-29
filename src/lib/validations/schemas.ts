@@ -393,20 +393,6 @@ export const adminAnnouncementSchema = z.object({
   is_archived: z.boolean().default(false),
 });
 
-export const adminJournalSchema = z.object({
-  title: z.string().trim().min(3).max(160),
-  slug: z.string().trim().min(3).max(140).regex(/^[a-z0-9-]+$/),
-  excerpt: z.string().trim().min(10).max(360),
-  content: z.string().trim().min(40, "Write at least a short paragraph.").max(40000),
-  category: z.enum(["Engineering", "Hardware", "Studio Notes", "Community"]),
-  author_name: z.string().trim().min(2).max(120),
-  author_role: z.string().trim().max(120).default(""),
-  cover_image: mediaPath,
-  featured: z.boolean().default(false),
-  is_published: z.boolean().default(false),
-  is_archived: z.boolean().default(false),
-});
-
 export const adminComponentSchema = z.object({
   name: z.string().trim().min(2, "Component name is required.").max(100),
   component_type: z.enum([
@@ -427,7 +413,6 @@ export const adminComponentSchema = z.object({
     "gallery",
     "activities",
     "announcements",
-    "journal",
     "join",
     "contact",
   ]),
@@ -517,7 +502,6 @@ export const adminSettingsUpdateSchema = z.object({
       mentors: z.boolean().optional(),
       gallery: z.boolean().optional(),
       announcements: z.boolean().optional(),
-      journal: z.boolean().optional(),
       join_banner: z.boolean().optional(),
     })
     .optional(),

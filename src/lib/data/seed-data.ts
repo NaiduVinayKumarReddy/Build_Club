@@ -1,7 +1,6 @@
 import type {
   AdminUserRecord,
   Announcement,
-  BlogPost,
   ClubEvent,
   ClubProject,
   ClubSettings,
@@ -557,81 +556,6 @@ export const SEED_GALLERY: GalleryItem[] = [
     featured: false,
     is_published: true,
     created_at: "2026-10-10T10:00:00Z",
-  },
-];
-
-export const SEED_BLOG_POSTS: BlogPost[] = [
-  {
-    id: "post-1",
-    slug: "why-we-build-hardware-from-scratch",
-    title: "Why We Build Hardware From Scratch on Campus",
-    excerpt:
-      "Buying an off-the-shelf dev kit gets you to a demo fast—but laying out your own PCB and machining your own bracket teaches you what actually breaks.",
-    content: `At BUILD CLUB, we love fast software iteration—but some of the most memorable breakthroughs happen when a student squad moves from breadboard jumper wires to their own copper traces and aluminum brackets.
-
-### 1. From Simulation to Tolerance Stack-Up
-Classroom theory rarely warns you about a 0.4 mm bolt hole misalignment or ground-bounce noise on a shared motor rail. When students sketch a bracket in CAD, laser-cut an acrylic test jig, and hold the physical part in their hands, abstract tolerances become tactile intuition.
-
-### 2. Cross-Branch Fluency
-A real device doesn't care about department boundaries. Our rover and LoRa mesh projects require ECE students to read TypeScript telemetry schemas and CSE students to understand why a linear regulator is running hot.
-
-### 3. Documenting Failures Honestly
-Every studio sprint ends with build notes—not just what worked on demo day, but which trace widths, battery chemistries, or state machines failed during testing so the next cohort starts further ahead.`,
-    category: "Hardware",
-    author_name: "Studio Editorial Team",
-    author_role: "Hardware Working Group",
-    reading_time_minutes: 5,
-    cover_image: "/images/macro-soldering.webp",
-    featured: true,
-    is_published: true,
-    published_at: "2026-12-05T09:00:00Z",
-    created_at: "2026-12-05T09:00:00Z",
-  },
-  {
-    id: "post-2",
-    slug: "designing-kinetic-artifacts-for-the-web",
-    title: "Designing Kinetic Mechanical Artifacts for the Browser",
-    excerpt:
-      "How we bridge CAD assemblies, physically based materials, and lightweight React Three Fiber scenes without tanking mobile battery life.",
-    content: `Interactive 3D on the web often fails for two opposite reasons: either it looks like flat low-poly neon geometry, or it ships a 25 MB scene that freezes mobile browsers.
-
-### Physically Based Discipline
-By grounding procedural geometry in real industrial materials—brushed aluminum roughness maps, matte graphite housings, translucent acrylic transmission, and warm ceramic diffusers—even a compact geometric assembly reads like a manufactured object.
-
-### Adaptive Quality
-Every 3D viewport we ship dynamically imports WebGL only after layout paint, caps device pixel ratio, and offers a crisp architectural SVG fallback whenever a visitor enables reduced motion.`,
-    category: "Engineering",
-    author_name: "Creative Tech Group",
-    author_role: "Web & Graphics Studio",
-    reading_time_minutes: 4,
-    cover_image: "/images/poster-kinetic-rig.webp",
-    featured: false,
-    is_published: true,
-    published_at: "2026-11-24T09:00:00Z",
-    created_at: "2026-11-24T09:00:00Z",
-  },
-  {
-    id: "post-3",
-    slug: "field-notes-first-24-hour-build-sprint",
-    title: "Field Notes From a 24-Hour Campus Build Sprint",
-    excerpt:
-      "What happens when you give student teams open lab benches, soldering irons, and 24 hours to ship something tangible.",
-    content: `The best part of a 24-hour jam isn't the final pitch—it's hour fourteen, when two teams realize they are solving the same power-distribution bug and start sharing an oscilloscope.
-
-### Keep Scope Ruthlessly Small
-Teams that ship working hardware in 24 hours lock their core loop in the first three hours and treat everything else as stretch goals.
-
-### Open to Every Year
-First-year students paired with third- and fourth-year mentors consistently deliver the sharpest questions on the floor.`,
-    category: "Community",
-    author_name: "Student Organizers",
-    author_role: "BUILD CLUB VIT",
-    reading_time_minutes: 3,
-    cover_image: "/images/event-hackathon.webp",
-    featured: false,
-    is_published: true,
-    published_at: "2026-11-12T09:00:00Z",
-    created_at: "2026-11-12T09:00:00Z",
   },
 ];
 

@@ -3,7 +3,7 @@ import { startTestServer, type TestRole, type TestServer } from "../helpers/test
 
 let server: TestServer;
 const WIDTHS = [320, 360, 375, 390, 430, 768, 1024, 1140, 1240, 1280, 1440, 1920];
-const PAGES = ["/", "/about", "/events", "/projects", "/team", "/gallery", "/contact", "/join", "/activities", "/journal", "/announcements"];
+const PAGES = ["/", "/about", "/events", "/projects", "/team", "/gallery", "/contact", "/join", "/activities", "/announcements"];
 
 async function openAs(browser: Browser, role: TestRole | "visitor", address: string, width: number, motion = false) {
   const context = await browser.newContext({
@@ -24,7 +24,7 @@ const setSections = (keys: string[]) =>
     action: "update",
     payload: {
       sections: Object.fromEntries(
-        ["events", "projects", "team", "gallery", "journal", "announcements", "activities", "mentors"].map(
+        ["events", "projects", "team", "gallery", "announcements", "activities", "mentors"].map(
           (key) => [key, keys.includes(key)]
         )
       ),
@@ -40,7 +40,7 @@ test.afterAll(async () => {
 
 for (const [label, sections] of [
   ["usual", ["events", "projects", "team", "gallery"]],
-  ["all optional", ["events", "projects", "team", "gallery", "journal", "announcements", "activities"]],
+  ["all optional", ["events", "projects", "team", "gallery", "announcements", "activities"]],
 ] as const) {
   test(`the bar stays aligned with the ${label} sections for every kind of visitor`, async ({ browser }) => {
     test.setTimeout(90_000);
@@ -113,7 +113,7 @@ test("the bar fits the smallest phones before the web fonts arrive", async ({ br
 
 test("the phone menu works on every public page", async ({ browser }) => {
   test.setTimeout(90_000);
-  await setSections(["events", "projects", "team", "gallery", "journal", "announcements", "activities"]);
+  await setSections(["events", "projects", "team", "gallery", "announcements", "activities"]);
   const page = await openAs(browser, "admin", "/", 360);
   const menu = page.getByRole("navigation", { name: "Mobile navigation" });
   for (const address of PAGES) {
@@ -200,8 +200,9 @@ test("the phone menu reaches the bottom of every small screen", async ({ browser
     await page.setViewportSize({ width, height });
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await expect(menu).toBeVisible();
-    const box = await menu.evaluate((el) => ({ bottom: Math.round(el.getBoundingClientRect().bottom), wide: el.scrollWidth - el.clientWidth }));
-    expect(box, `${width}x${height}`).toEqual({ bottom: height, wide: 0 });
+    // The menu slides in over a few pixels, so measure once it has settled
+    const box = () => menu.evaluate((el) => ({ bottom: Math.round(el.getBoundingClientRect().bottom), wide: el.scrollWidth - el.clientWidth }));
+    await expect.poll(box, { message: `${width}x${height}` }).toEqual({ bottom: height, wide: 0 });
     // On a short screen the last entry is still reachable
     await menu.getByRole("button", { name: "Logout" }).scrollIntoViewIfNeeded();
     await expect(menu.getByRole("button", { name: "Logout" })).toBeInViewport({ ratio: 1 });
@@ -209,7 +210,7 @@ test("the phone menu reaches the bottom of every small screen", async ({ browser
     await expect(menu).toHaveCount(0);
   }
   // Laptops with every section keep a panel, which closes when the page beside it is clicked
-  await setSections(["events", "projects", "team", "gallery", "journal", "announcements", "activities"]);
+  await setSections(["events", "projects", "team", "gallery", "announcements", "activities"]);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/about");
   await page.getByRole("button", { name: "Open navigation menu" }).click();
@@ -298,4 +299,38 @@ test("a slow page announces that it is loading", async ({ browser }) => {
   await expect(loader).toBeVisible();
   await expect(page).toHaveURL(/contact$/);
   await expect(loader).toBeHidden();
+});
+
+test("the animated menu survives fast taps, turning the device and changing pages", async ({ browser }) => {
+  await setSections(["events", "projects", "team", "gallery"]);
+  const page = await openAs(browser, "student", "/about", 390, true);
+  const problems: string[] = [];
+  page.on("pageerror", (err) => problems.push(err.message));
+  await expect(page.locator(".opening-screen")).toBeHidden({ timeout: 4_000 });
+  const button = page.getByRole("button", { name: /navigation menu/ });
+  const menu = page.locator("#mobile-nav");
+  // Opening and closing again before either animation has finished
+  for (let i = 0; i < 7; i += 1) await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(menu).toBeVisible();
+  await expect.poll(() => menu.evaluate((el) => Math.round(el.getBoundingClientRect().bottom))).toBe(800);
+  await button.click();
+  await expect(menu).toHaveCount(0);
+  // Turning a tablet hides the menu; turning it back must not show it again
+  await button.click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(menu).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(menu).toHaveCount(0);
+  // The page being left never shows again between the tap and the next page
+  await button.click();
+  await menu.getByRole("link", { name: "Contact" }).click();
+  await expect(page).toHaveURL(/contact$/);
+  await expect(menu).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
+  // The link of the page one is already on just closes the menu
+  await button.click();
+  await menu.getByRole("link", { name: "Contact" }).click();
+  await expect(menu).toHaveCount(0);
+  expect(problems).toEqual([]);
 });

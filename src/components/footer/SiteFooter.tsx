@@ -23,7 +23,6 @@ const COLUMNS = [
     title: "Explore",
     links: [
       ["/gallery", "Gallery"],
-      ["/journal", "Journal"],
       ["/announcements", "Announcements"],
       ["/join", "Join Us"],
       ["/contact", "Contact"],
@@ -31,7 +30,8 @@ const COLUMNS = [
   },
 ] as const;
 
-const linkClass = "font-body text-body-sm text-on-mist-mint hover:underline";
+const linkClass =
+  "footer-link inline-flex min-h-[44px] items-center font-body text-body-md text-on-mist-mint md:min-h-[32px]";
 
 /** `divider` is off where the last section already ends with its own line. */
 export function SiteFooter({ divider = true }: { divider?: boolean }) {
@@ -39,25 +39,25 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
 
   return (
     <footer id="site-footer" className={cn("bg-mist-mint text-on-mist-mint", divider && "border-t border-soft-border")}>
-      <div className="page-container py-section-sm">
+      <div className="page-container pt-section-sm pb-gutter-lg">
         <div className="grid grid-cols-2 gap-gutter-xl md:grid-cols-12">
           <div className="flex flex-col col-span-2 gap-gutter-md md:col-span-5">
             <div className="flex items-center gap-gutter-sm">
               <Image
                 src="/brand/emblem.webp"
                 alt="BUILD CLUB official emblem"
-                width={40}
-                height={40}
-                className="h-10 w-10 shrink-0 rounded-sm border border-soft-border object-cover"
+                width={56}
+                height={56}
+                className="h-14 w-14 shrink-0 rounded-sm border border-soft-border object-cover"
               />
               <div className="flex flex-col">
-                <span className="font-headline text-title-md text-on-mist-mint">BUILD CLUB</span>
+                <span className="font-headline text-headline-md text-on-mist-mint">BUILD CLUB</span>
                 <span className="font-mono text-mono-sm text-on-surface-variant">
                   STUDENT ENGINEERING WORKSHOP
                 </span>
               </div>
             </div>
-            <p className="max-w-sm text-pretty font-body text-body-sm text-on-surface-variant">
+            <p className="max-w-sm text-pretty font-body text-body-md text-on-surface-variant">
               {footerBlurb}
             </p>
           </div>
@@ -67,7 +67,7 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
               <span className="font-mono text-mono-sm uppercase text-on-surface-variant">
                 {column.title}
               </span>
-              <ul className="flex flex-col gap-gutter-xs">
+              <ul className="flex flex-col">
                 {column.links
                   .filter(([href]) => href === "/join" || isNavHrefVisible(href, sections))
                   .map(([href, label]) => (
@@ -87,7 +87,7 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
             </span>
             <ClubAddress
               address={address}
-              className="text-body-sm leading-relaxed text-on-surface-variant"
+              className="text-body-md leading-relaxed text-on-surface-variant"
             />
             {contactEmail && (
               <a href={`mailto:${contactEmail}`} className={`${linkClass} w-fit break-all`}>
@@ -95,7 +95,7 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
               </a>
             )}
             {socialLinks.length > 0 && (
-              <div className="flex flex-wrap gap-x-gutter-md gap-y-gutter-xs">
+              <div className="flex flex-wrap gap-x-gutter-lg">
                 {socialLinks.map((social) => (
                   <a
                     key={social.label}

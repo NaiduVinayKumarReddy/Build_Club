@@ -10,7 +10,6 @@ export const CLUB_SECTIONS_READY = {
   mentors: false,
   gallery: false,
   announcements: false,
-  journal: false,
 } as const;
 
 export type ReadySectionKey = keyof typeof CLUB_SECTIONS_READY;
@@ -35,7 +34,6 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { href: "/projects", label: "Projects", readyKey: "projects" },
   { href: "/team", label: "Team", readyKey: "team", alwaysInNav: true },
   { href: "/gallery", label: "Gallery", readyKey: "gallery", alwaysInNav: true },
-  { href: "/journal", label: "Journal", readyKey: "journal" },
   { href: "/announcements", label: "Announcements", readyKey: "announcements" },
 ];
 

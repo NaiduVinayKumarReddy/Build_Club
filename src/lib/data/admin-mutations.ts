@@ -20,7 +20,6 @@ export type ResourceName =
   | "team"
   | "gallery"
   | "announcements"
-  | "journal"
   | "applications"
   | "messages"
   | "adminRoles"
@@ -35,7 +34,6 @@ const MONGO_COLLECTION_MAP: Record<ResourceName, string> = {
   team: "team_members",
   gallery: "gallery_items",
   announcements: "announcements",
-  journal: "journal_posts",
   applications: "membership_applications",
   messages: "contact_messages",
   adminRoles: "admin_roles",
@@ -103,13 +101,9 @@ function applyPublishingRules(
   if (patch.is_archived === true) patch.is_published = false;
   else if (patch.is_published === true) patch.is_archived = false;
 
-  if (resource !== "announcements" && resource !== "journal") return;
+  if (resource !== "announcements") return;
   if (patch.is_published === true && !existing?.published_at) {
     patch.published_at = new Date().toISOString();
-  }
-  if (resource === "journal" && typeof patch.content === "string") {
-    const words = patch.content.split(/\s+/).filter(Boolean).length;
-    patch.reading_time_minutes = Math.max(1, Math.round(words / 220));
   }
 }
 

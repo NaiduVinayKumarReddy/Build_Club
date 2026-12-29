@@ -1,5 +1,4 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
@@ -7,20 +6,9 @@ import sharp from "sharp";
 import { MongoClient, type Db } from "mongodb";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-function loadEnvLocal() {
-  const envPath = path.resolve(process.cwd(), ".env.local");
-  if (!fs.existsSync(envPath)) return;
-  for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq <= 0) continue;
-    const k = trimmed.slice(0, eq).trim();
-    const v = trimmed.slice(eq + 1).trim();
-    if (!process.env[k]) process.env[k] = v;
-  }
-}
-
+// Never the database of the live site, whatever .env.local says
+const TEST_MONGO_URI = process.env.TEST_MONGO_URI ?? "mongodb://127.0.0.1:27017";
+const TEST_SECRET = randomUUID() + randomUUID();
 const TEST_PORT = 3105;
 const TEST_BASE = `http://localhost:${TEST_PORT}`;
 const TEST_DB_NAME = "buildclub_test";
@@ -44,10 +32,6 @@ async function waitForServer(url: string, timeoutMs = 20_000) {
 }
 
 async function mintCookieForEmail(email: string, name: string, id: string): Promise<string> {
-  const secret = process.env.JWT_SECRET?.trim();
-  if (!secret || secret.length < 16) {
-    throw new Error("JWT_SECRET missing in environment.");
-  }
   const jwt = await new SignJWT({
     email: email.trim().toLowerCase(),
     name,
@@ -59,7 +43,7 @@ async function mintCookieForEmail(email: string, name: string, id: string): Prom
     .setAudience("buildclub-members")
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(new TextEncoder().encode(secret));
+    .sign(new TextEncoder().encode(TEST_SECRET));
   return `bc_member_jwt=${jwt}`;
 }
 
@@ -73,19 +57,12 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
   let studentCookie = "";
 
   beforeAll(async () => {
-    loadEnvLocal();
-
     // Enforce test DB isolation guard: must end in _test
     if (!TEST_DB_NAME.endsWith("_test")) {
       throw new Error(`Refusing to run API/DB tests against non-test DB "${TEST_DB_NAME}".`);
     }
 
-    const uri = process.env.MONGO_URI?.trim();
-    if (!uri) {
-      throw new Error("MONGO_URI is required to run API & MongoDB tests.");
-    }
-
-    mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
+    mongoClient = new MongoClient(TEST_MONGO_URI, { serverSelectionTimeoutMS: 8000 });
     await mongoClient.connect();
     testDb = mongoClient.db(TEST_DB_NAME);
 
@@ -176,6 +153,8 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     serverProc = spawn(process.execPath, [nextBin, "start", "-p", String(TEST_PORT)], {
       env: {
         ...process.env,
+        MONGO_URI: TEST_MONGO_URI,
+        JWT_SECRET: TEST_SECRET,
         NODE_ENV: "production",
         MONGO_DB_NAME: TEST_DB_NAME,
         NEXT_PUBLIC_SITE_URL: TEST_BASE,

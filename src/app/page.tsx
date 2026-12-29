@@ -4,7 +4,6 @@ import Link from "next/link";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { SiteFooter } from "@/components/footer/SiteFooter";
-import { JournalIndex } from "@/components/journal/JournalIndex";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -15,7 +14,6 @@ import {
   getPublishedAnnouncements,
   getPublishedEvents,
   getPublishedGallery,
-  getPublishedJournal,
   getPublishedProjects,
   getVisibleCmsComponents,
   resolveSectionVisibility,
@@ -137,12 +135,11 @@ export default async function HomePage() {
   ]);
   const sections = resolveSectionVisibility(settings);
 
-  const [events, projects, gallery, announcements, journal] = await Promise.all([
+  const [events, projects, gallery, announcements] = await Promise.all([
     sections.events ? getPublishedEvents() : Promise.resolve([]),
     sections.projects ? getPublishedProjects() : Promise.resolve([]),
     sections.gallery ? getPublishedGallery() : Promise.resolve([]),
     sections.announcements ? getPublishedAnnouncements() : Promise.resolve([]),
-    sections.journal ? getPublishedJournal() : Promise.resolve([]),
   ]);
 
   const openEvents = events.filter((e) => e.status !== "past");
@@ -485,25 +482,6 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ul>
-            </div>
-          </section>
-        )}
-
-        {journal.length > 0 && (
-          <section className="border-b border-soft-border bg-clean-off-white">
-            <div
-              className={cn(
-                container,
-                "flex flex-col gap-gutter-md section-y",
-              )}
-            >
-              <SectionHeading
-                eyebrow="Journal"
-                title="From the logbook"
-                href="/journal"
-                linkLabel="Read the journal"
-              />
-              <JournalIndex posts={journal.slice(0, 3)} />
             </div>
           </section>
         )}

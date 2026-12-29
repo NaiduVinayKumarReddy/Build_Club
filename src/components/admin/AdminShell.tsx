@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   Blocks,
-  BookOpen,
   Calendar,
   ClipboardList,
   FolderGit2,
@@ -56,7 +55,6 @@ const ADMIN_NAV: Array<{
   { href: "/admin/members", label: "Members & Resumes", icon: UserCheck, resource: "members" },
   { href: "/admin/gallery", label: "Gallery", icon: Images, resource: "gallery" },
   { href: "/admin/media", label: "Media library", icon: ImagePlus, resource: "gallery" },
-  { href: "/admin/journal", label: "Journal", icon: BookOpen, resource: "journal" },
   { href: "/admin/announcements", label: "Announcements", icon: Bell, resource: "announcements" },
   { href: "/admin/applications", label: "Applications", icon: UserPlus, resource: "applications" },
   { href: "/admin/messages", label: "Messages", icon: Inbox, resource: "messages" },

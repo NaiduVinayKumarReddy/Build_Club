@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
 
   const file = formData.get("file");
   const rawFolder = String(formData.get("folder") ?? "general");
-  const folder = ["gallery", "team", "events", "projects", "journal", "components", "general"].includes(
+  const folder = ["gallery", "team", "events", "projects", "components", "general"].includes(
     rawFolder
   )
     ? rawFolder

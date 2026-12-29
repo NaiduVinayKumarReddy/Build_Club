@@ -370,19 +370,6 @@ select:not([multiple]) {
   }
 }
 
-@keyframes menu-item {
-  from {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0.4;
-    transform: translateY(6px);
-  }
-}
 @keyframes surface-enter {
   from {
     opacity: 0;
@@ -400,10 +387,6 @@ select:not([multiple]) {
 .surface-dialog[open],
 .admin-dialog[open] > div > * {
   animation: surface-enter var(--transition-duration-surface-enter) var(--ease-surface-enter);
-}
-
-main#main-content {
-  animation: page-enter var(--transition-duration-surface-enter) var(--ease-surface-enter);
 }
 
 .step-enter {
@@ -508,32 +491,196 @@ details[open] > :not(summary) {
   animation: menu-enter 150ms ease-out;
 }
 
-.menu-enter {
-  animation: menu-enter 150ms ease-out;
+/* Phone menu: the sheet unrolls from the bar, the labels rise into it, and it rolls back up */
+.menu-sheet {
+  animation: menu-unroll 380ms var(--ease-glide) both;
 }
-.menu-enter > div > * {
-  animation: menu-item 280ms var(--ease-glide) backwards;
+.menu-sheet[data-open="false"] {
+  animation: menu-roll-up 220ms var(--ease-surface-enter) both;
 }
-.menu-enter > div > :nth-child(2) {
-  animation-delay: 30ms;
+.menu-backdrop {
+  animation: backdrop-enter 200ms ease-out both;
 }
-.menu-enter > div > :nth-child(3) {
-  animation-delay: 60ms;
+.menu-backdrop[data-open="false"] {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
 }
-.menu-enter > div > :nth-child(4) {
-  animation-delay: 90ms;
+@keyframes menu-unroll {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
-.menu-enter > div > :nth-child(5) {
-  animation-delay: 120ms;
+@keyframes menu-roll-up {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 100%);
+  }
 }
-.menu-enter > div > :nth-child(6) {
-  animation-delay: 150ms;
+.menu-row-text {
+  animation: line-rise 460ms calc(60ms + var(--i) * 28ms) var(--ease-glide) backwards;
 }
-.menu-enter > div > :nth-child(7) {
-  animation-delay: 180ms;
+.menu-account {
+  animation: surface-enter 360ms 220ms var(--ease-glide) backwards;
 }
-.menu-enter > div > :nth-child(n + 8) {
-  animation-delay: 210ms;
+.menu-row {
+  transition: color var(--transition-duration-state-change) ease-out;
+}
+.menu-row-mark {
+  width: 28px;
+  height: 3px;
+  margin-right: -36px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background-color: var(--color-workshop-amber);
+  transition:
+    transform 260ms var(--ease-glide),
+    margin 260ms var(--ease-glide);
+}
+.menu-row-arrow {
+  opacity: 0.45;
+  transition:
+    transform 260ms var(--ease-glide),
+    opacity 260ms;
+}
+.menu-row:is([aria-current], [data-going], :active) .menu-row-mark {
+  margin-right: 0;
+  transform: none;
+}
+.menu-row:is([data-going], :active) .menu-row-arrow {
+  opacity: 1;
+  transform: translateX(6px);
+}
+@media (hover: hover) {
+  .menu-row:hover .menu-row-mark {
+    margin-right: 0;
+    transform: none;
+  }
+  .menu-row:hover .menu-row-arrow {
+    opacity: 1;
+    transform: translateX(6px);
+  }
+}
+
+/* The menu button: three lines that fold into a cross */
+.menu-icon {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 14px;
+}
+.menu-icon > span {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  border-radius: 1px;
+  background-color: currentColor;
+  transition:
+    transform 260ms var(--ease-glide),
+    opacity 120ms;
+}
+.menu-icon > :nth-child(2) {
+  transform: translateY(6px);
+}
+.menu-icon > :nth-child(3) {
+  transform: translateY(12px);
+}
+.menu-icon[data-open="true"] > :nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+.menu-icon[data-open="true"] > :nth-child(2) {
+  opacity: 0;
+}
+.menu-icon[data-open="true"] > :nth-child(3) {
+  transform: translateY(6px) rotate(-45deg);
+}
+
+/* Footer links step aside for an amber mark instead of being underlined */
+.footer-link {
+  position: relative;
+  width: fit-content;
+  transition: transform 260ms var(--ease-glide);
+}
+.footer-link::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  width: 8px;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background-color: var(--color-workshop-amber);
+  transition: transform 260ms var(--ease-glide);
+}
+.footer-link:is(:focus-visible) {
+  transform: translateX(14px);
+}
+.footer-link:is(:focus-visible)::before {
+  transform: none;
+}
+@media (hover: hover) {
+  .footer-link:hover {
+    transform: translateX(14px);
+  }
+  .footer-link:hover::before {
+    transform: none;
+  }
+}
+
+/* Error pages: the circuit is drawn, then sparks at the gap */
+.broken-circuit [pathLength="1"] {
+  stroke-dasharray: 1;
+  animation: circuit-draw 900ms var(--ease-glide) backwards;
+}
+.broken-circuit .spark {
+  animation: spark 1.8s 800ms ease-out 3 backwards;
+}
+.broken-circuit .spark:nth-child(even) {
+  animation-delay: 950ms;
+}
+@keyframes circuit-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes spark {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+}
+
+/* Between pages: the old page fades quickly, the new one settles in and the header stays put */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  animation-duration: 200ms;
+}
+::view-transition-old(.page) {
+  animation: page-fade 110ms ease-out reverse both;
+}
+::view-transition-new(.page) {
+  animation:
+    page-fade 200ms 60ms ease-out both,
+    page-settle 320ms 60ms var(--ease-glide) both;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-settle {
+  from {
+    transform: translateY(10px);
+  }
 }
 
 /* Loading: the emblem with drafting corners closing in on it */
@@ -628,6 +775,11 @@ details[open] > :not(summary) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   .scroll-progress {
     display: none;
   }

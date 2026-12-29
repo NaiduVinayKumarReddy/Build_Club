@@ -88,8 +88,9 @@ describe("event lifecycle", () => {
 
 describe("navigation follows CMS section switches", () => {
   it("adds and removes links", () => {
-    expect(isNavHrefVisible("/journal", { journal: true })).toBe(true);
-    expect(isNavHrefVisible("/journal", { journal: false })).toBe(false);
+    expect(isNavHrefVisible("/projects", { projects: true })).toBe(true);
+    expect(isNavHrefVisible("/projects", { projects: false })).toBe(false);
+    expect(isNavHrefVisible("/journal")).toBe(false);
     expect(getVisiblePrimaryNav({ projects: true }).map((i) => i.href)).toContain("/projects");
   });
 });

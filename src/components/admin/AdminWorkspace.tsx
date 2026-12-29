@@ -46,7 +46,6 @@ export type AdminSection =
   | "members"
   | "gallery"
   | "announcements"
-  | "journal"
   | "applications"
   | "messages"
   | "settings";
@@ -62,7 +61,7 @@ interface AdminWorkspaceProps {
 }
 
 /** Sections an administrator can switch off on the public website. */
-const HIDEABLE = ["events", "projects", "team", "gallery", "journal", "announcements"] as const;
+const HIDEABLE = ["events", "projects", "team", "gallery", "announcements"] as const;
 
 const PAGE_SIZE = 12;
 
@@ -72,7 +71,6 @@ const PUBLISHABLE: ResourceName[] = [
   "team",
   "gallery",
   "announcements",
-  "journal",
 ];
 
 const RESOURCE_LABELS: Partial<Record<ResourceName, string>> = {
@@ -80,14 +78,12 @@ const RESOURCE_LABELS: Partial<Record<ResourceName, string>> = {
   team: "team member",
   gallery: "photo",
   announcements: "announcement",
-  journal: "journal entry",
   adminRoles: "administrator",
 };
 
 /** Pages staff can open before publishing. */
 const PREVIEW_PATHS: Partial<Record<ResourceName, string>> = {
   projects: "/projects",
-  journal: "/journal",
 };
 
 type LifecycleFilter = "current" | "published" | "drafts" | "archived";
@@ -293,18 +289,6 @@ export function AdminWorkspace({
         published_label: formatDateShort(new Date().toISOString()),
         is_published: true,
       },
-      journal: {
-        title: "",
-        slug: "",
-        excerpt: "",
-        content: "",
-        category: "Engineering",
-        author_name: session.fullName,
-        author_role: "",
-        cover_image: "",
-        featured: false,
-        is_published: false,
-      },
       adminRoles: {
         email: "",
         full_name: "",
@@ -350,9 +334,7 @@ export function AdminWorkspace({
     }
 
     if (
-      (resource === "projects" ||
-        resource === "announcements" ||
-        resource === "journal") &&
+      (resource === "projects" || resource === "announcements") &&
       typeof payload.title === "string" &&
       !payload.slug
     ) {
@@ -740,22 +722,6 @@ export function AdminWorkspace({
         status: a.is_published ? "published" : "draft",
         statusVariant: a.priority === "high" ? "warning" : "success",
         raw: a as unknown as Record<string, unknown>,
-      }));
-  } else if (section === "journal") {
-    resourceName = "journal";
-    filterOptions = ["all", "Engineering", "Hardware", "Studio Notes", "Community"];
-    rows = data.journal
-      .filter((j) => (filter === "all" ? true : j.category === filter))
-      .filter((j) => !q || j.title.toLowerCase().includes(q) || j.author_name.toLowerCase().includes(q))
-      .map((j) => ({
-        id: j.id,
-        primary: j.title,
-        secondary: j.excerpt,
-        meta: `${j.category} · ${j.author_name}`,
-        status: j.is_published ? "published" : "draft",
-        statusVariant: j.is_published ? "success" : "neutral",
-        thumbUrl: j.cover_image,
-        raw: j as unknown as Record<string, unknown>,
       }));
   } else if (section === "applications") {
     resourceName = "applications";
@@ -1662,9 +1628,7 @@ function EditorModal({
           className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6"
         >
 
-        {(resource === "projects" ||
-          resource === "journal" ||
-          resource === "announcements") && (
+        {(resource === "projects" || resource === "announcements") && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-semibold">
               Title
@@ -2101,84 +2065,6 @@ function EditorModal({
                 </select>
               </label>
             </div>
-          </>
-        )}
-
-        {resource === "journal" && (
-          <>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Excerpt
-              <textarea
-                required
-                rows={2}
-                maxLength={360}
-                value={val("excerpt")}
-                onChange={(e) => onChange("excerpt", e.target.value)}
-                className={inputBaseClass}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Article
-              <textarea
-                required
-                rows={12}
-                value={val("content")}
-                onChange={(e) => onChange("content", e.target.value)}
-                className={cn(inputBaseClass, "leading-relaxed")}
-              />
-              <span className="font-normal text-text-secondary">
-                Leave a blank line between paragraphs. Start a line with &ldquo;## &rdquo; for a
-                heading or &ldquo;- &rdquo; for a list.
-              </span>
-            </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Category
-                <select
-                  value={val("category")}
-                  onChange={(e) => onChange("category", e.target.value)}
-                  className={inputBaseClass}
-                >
-                  <option>Engineering</option>
-                  <option>Hardware</option>
-                  <option>Studio Notes</option>
-                  <option>Community</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Author
-                <input
-                  required
-                  value={val("author_name")}
-                  onChange={(e) => onChange("author_name", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Author role (optional)
-                <input
-                  value={val("author_role")}
-                  onChange={(e) => onChange("author_role", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-            </div>
-            <AdminImageInput
-              label="Cover Image"
-              folder="journal"
-              required
-              value={val("cover_image")}
-              onChange={(url) => onChange("cover_image", url)}
-            />
-            <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
-              <input
-                type="checkbox"
-                checked={boolVal("featured")}
-                onChange={(e) => onChange("featured", e.target.checked)}
-                className="h-4 w-4 accent-accent"
-              />
-              <span>Pin to the top of the journal</span>
-            </label>
           </>
         )}
 

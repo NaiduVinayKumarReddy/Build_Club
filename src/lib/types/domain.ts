@@ -272,24 +272,6 @@ export interface GalleryItem {
   created_at: string;
 }
 
-export interface BlogPost {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  content: string;
-  category: "Engineering" | "Hardware" | "Studio Notes" | "Community";
-  author_name: string;
-  author_role: string;
-  reading_time_minutes: number;
-  cover_image: string;
-  featured: boolean;
-  is_published: boolean;
-  is_archived?: boolean;
-  published_at: string | null;
-  created_at: string;
-}
-
 export interface Announcement {
   id: string;
   slug: string;
@@ -357,7 +339,6 @@ export interface SiteSectionVisibility {
   mentors: boolean;
   gallery: boolean;
   announcements: boolean;
-  journal: boolean;
   join_banner: boolean;
 }
 
@@ -412,7 +393,6 @@ export type CmsTargetPage =
   | "gallery"
   | "activities"
   | "announcements"
-  | "journal"
   | "join"
   | "contact";
 

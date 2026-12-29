@@ -9,7 +9,7 @@ import { LoaderMark } from "@/components/motion/OpeningScreen";
  * are never fetched ahead or kept for longer than a moment.
  */
 const SHARED_PAGE =
-  /^\/($|(about|activities|announcements|contact|events|gallery|join|journal|projects|team)$|(events|journal|projects)\/[\w-]+$)/;
+  /^\/($|(about|activities|announcements|contact|events|gallery|join|projects|team)$|(events|projects)\/[\w-]+$)/;
 
 function linkTarget(e: Event): URL | null {
   const link = (e.target as Element | null)?.closest?.("a");

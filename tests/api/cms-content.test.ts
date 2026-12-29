@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   sampleEvent,
-  sampleJournal,
+  sampleProject,
   sampleTeamMember,
   startTestServer,
   type TestRole,
@@ -17,7 +17,7 @@ const html = async (path: string, role?: TestRole) => (await page(path, role)).t
 
 beforeAll(async () => {
   server = await startTestServer(3106, "buildclub_cms_test");
-  const sections = { events: true, team: true, journal: true, projects: true };
+  const sections = { events: true, team: true, projects: true };
   expect(
     (await server.cms("admin", { resource: "settings", action: "update", payload: { sections } }))
       .status
@@ -127,33 +127,43 @@ describe("CMS updates", () => {
 });
 
 describe("draft, publish and archive", () => {
+  it("has no journal left, in the CMS or on the website", async () => {
+    const created = await server.cms("admin", { resource: "journal", action: "create", payload: { title: "Entry" } });
+    expect(created.status).toBe(400);
+    for (const path of ["/journal", "/journal/anything", "/admin/journal"]) {
+      const res = await fetch(server.base + path, { headers: { Cookie: `bc_member_jwt=${server.tokens.admin}` } });
+      expect(res.status, path).toBe(404);
+    }
+    for (const path of ["/", "/sitemap.xml"]) expect((await html(path)).toLowerCase(), path).not.toContain("journal");
+  });
+
   it("shows drafts only to staff who can edit them", async () => {
     const { json } = await server.cms("editor", {
-      resource: "journal",
+      resource: "projects",
       action: "create",
-      payload: sampleJournal("secret-draft", { is_published: false }),
+      payload: sampleProject("secret-draft", { is_published: false }),
     });
     const id = json.data?.id;
 
-    expect(await html("/journal")).not.toContain("Entry secret-draft");
-    expect(await html("/journal/secret-draft")).not.toContain("Entry secret-draft");
-    expect(await html("/journal/secret-draft", "student")).not.toContain("Entry secret-draft");
-    expect(await html("/journal/secret-draft", "moderator")).not.toContain("Entry secret-draft");
-    const preview = await html("/journal/secret-draft", "editor");
-    expect(preview).toContain("Entry secret-draft");
+    expect(await html("/projects")).not.toContain("Project secret-draft");
+    expect(await html("/projects/secret-draft")).not.toContain("Project secret-draft");
+    expect(await html("/projects/secret-draft", "student")).not.toContain("Project secret-draft");
+    expect(await html("/projects/secret-draft", "moderator")).not.toContain("Project secret-draft");
+    const preview = await html("/projects/secret-draft", "editor");
+    expect(preview).toContain("Project secret-draft");
     expect(preview).toContain("Draft preview");
     expect(await html("/sitemap.xml")).not.toContain("secret-draft");
 
     await server.cms("editor", {
-      resource: "journal",
+      resource: "projects",
       action: "update",
       id,
       payload: { is_published: true },
     });
-    const published = await server.db.collection("journal_posts").findOne({ id });
-    expect(published?.published_at).toBeTruthy();
-    expect(await html("/journal")).toContain("Entry secret-draft");
-    expect(await html("/sitemap.xml")).toContain("/journal/secret-draft");
+    const published = await server.db.collection("projects").findOne({ id });
+    expect(published?.is_published).toBe(true);
+    expect(await html("/projects")).toContain("Project secret-draft");
+    expect(await html("/sitemap.xml")).toContain("/projects/secret-draft");
   });
 
   it("archives and restores without losing the record", async () => {

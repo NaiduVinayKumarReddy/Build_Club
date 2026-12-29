@@ -3,7 +3,6 @@ export type UploadFolder =
   | "team"
   | "events"
   | "projects"
-  | "journal"
   | "components"
   | "general";
 

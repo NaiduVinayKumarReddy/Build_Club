@@ -16,7 +16,6 @@ const CONTENT = [
   ["projects", "title"],
   ["team_members", "name"],
   ["gallery_items", "title"],
-  ["journal_posts", "title"],
   ["announcements", "title"],
   ["cms_components", "name"],
   ["club_settings", "club_name"],

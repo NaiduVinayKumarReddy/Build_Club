@@ -13,7 +13,6 @@ import {
 import type {
   AdminUserRecord,
   Announcement,
-  BlogPost,
   ClubEvent,
   ClubProject,
   ClubSettings,
@@ -45,7 +44,6 @@ export const DEFAULT_SECTION_VISIBILITY: SiteSectionVisibility = {
   mentors: CLUB_SECTIONS_READY.mentors,
   gallery: CLUB_SECTIONS_READY.gallery,
   announcements: CLUB_SECTIONS_READY.announcements,
-  journal: CLUB_SECTIONS_READY.journal,
   join_banner: true,
 };
 
@@ -325,37 +323,6 @@ export async function getPublishedAnnouncements(): Promise<Announcement[]> {
     return docs.map((d) => stripMongoId(d));
   } catch {
     return [];
-  }
-}
-
-export async function getPublishedJournal(): Promise<BlogPost[]> {
-  if (!isMongoConfigured()) return [];
-  try {
-    const db = await getMongoDb();
-    const docs = await db
-      .collection<BlogPost>("journal_posts")
-      .find({ is_published: true })
-      .sort({ featured: -1, published_at: -1 })
-      .toArray();
-    return docs.map((d) => stripMongoId(d));
-  } catch {
-    return [];
-  }
-}
-
-export async function getJournalPostBySlug(
-  slug: string,
-  includeDrafts = false
-): Promise<BlogPost | null> {
-  if (!isMongoConfigured()) return null;
-  try {
-    const db = await getMongoDb();
-    const doc = await db
-      .collection<BlogPost>("journal_posts")
-      .findOne(includeDrafts ? { slug } : { slug, is_published: true });
-    return doc ? stripMongoId(doc) : null;
-  } catch {
-    return null;
   }
 }
 
@@ -652,7 +619,6 @@ export async function getAdminSnapshot() {
     adminRoles,
     components,
     rawUsers,
-    journal,
   ] = await Promise.all([
     db.collection<ClubSettings & { id?: number }>("club_settings").findOne({ id: 1 }),
     db.collection<ClubEvent>("events").find({}).sort({ created_at: -1 }).toArray(),
@@ -678,7 +644,6 @@ export async function getAdminSnapshot() {
       .sort({ target_page: 1, display_order: 1, created_at: -1 })
       .toArray(),
     db.collection("users").find({}).sort({ lastLoginAt: -1 }).toArray(),
-    db.collection<BlogPost>("journal_posts").find({}).sort({ created_at: -1 }).toArray(),
   ]);
 
   const eventTitleMap = new Map(events.map((e) => [e.id, e.title]));
@@ -741,7 +706,6 @@ export async function getAdminSnapshot() {
     applications: applications.map((d) => stripMongoId(d)),
     messages: messages.map((d) => stripMongoId(d)),
     adminRoles: adminRoles.map((d) => stripMongoId(d)),
-    journal: journal.map((d) => stripMongoId(d)),
     components: components.map((d) => stripMongoId(d)),
     members,
   };

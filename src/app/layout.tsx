@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { DM_Sans, IBM_Plex_Mono, Manrope } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { OfflineNotice } from "@/components/errors/OfflineNotice";
 import { LiveContentSync } from "@/components/live/LiveContentSync";
 import { OpeningScreen } from "@/components/motion/OpeningScreen";
 import { PageLoader } from "@/components/motion/PageLoader";
@@ -100,6 +101,7 @@ export default async function RootLayout({
           <LiveContentSync revision={revision} />
           <SmoothScroll />
           <PageLoader />
+          <OfflineNotice />
           <SiteChromeProvider value={chrome}>{children}</SiteChromeProvider>
         </AuthProvider>
       </body>

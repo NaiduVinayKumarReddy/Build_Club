@@ -57,7 +57,7 @@ export default async function ProjectDetailPage({
           <div className="page-container relative z-10 flex flex-col gap-6">
             <Link
               href="/projects"
-              className="inline-flex w-fit items-center gap-1.5 font-label text-label-lg text-accent-secondary hover:underline"
+              className="inline-flex w-fit items-center gap-1.5 font-label text-label-lg text-accent-secondary transition-colors duration-state-change hover:text-primary"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back to projects</span>

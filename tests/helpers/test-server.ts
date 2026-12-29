@@ -164,14 +164,25 @@ export const sampleEvent = (slug: string, extra: Record<string, unknown> = {}) =
   ...extra,
 });
 
-export const sampleJournal = (slug: string, extra: Record<string, unknown> = {}) => ({
-  title: `Entry ${slug}`,
+export const sampleProject = (slug: string, extra: Record<string, unknown> = {}) => ({
+  title: `Project ${slug}`,
   slug,
-  excerpt: "What went wrong with the first motor driver.",
-  content: "The first board failed.\n\n## Why\n\n- Wrong footprint\n- No heatsink\n\nWe fixed both.",
-  category: "Hardware",
-  author_name: "QA Author",
-  cover_image: "/images/journal-hardware.webp",
+  tagline: "A motor driver that survives a stall.",
+  description: "The first board failed because of a wrong footprint. The second one works.",
+  category: "Robotics & Hardware",
+  status: "Prototype",
+  cover_image: "/images/project-rover.webp",
+  is_published: true,
+  ...extra,
+});
+
+export const sampleAnnouncement = (slug: string, extra: Record<string, unknown> = {}) => ({
+  title: `Notice ${slug}`,
+  slug,
+  summary: "The lab opens an hour earlier.",
+  body: "From Monday the lab opens at eight in the morning.",
+  category: "Lab Notice",
+  published_label: "29 Dec 2026",
   is_published: true,
   ...extra,
 });

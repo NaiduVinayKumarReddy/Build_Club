@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "playwright/test";
 import {
   sampleEvent,
-  sampleJournal,
+  sampleAnnouncement,
   sampleTeamMember,
   startTestServer,
   type TestRole,
@@ -43,16 +43,16 @@ async function markDocument(page: Page) {
 test.beforeAll(async () => {
   server = await startTestServer(3107, "buildclub_e2e_test");
   const sections = Object.fromEntries(
-    ["events", "projects", "team", "gallery", "journal", "announcements", "activities", "mentors"].map(
+    ["events", "projects", "team", "gallery", "announcements", "activities", "mentors"].map(
       (key) => [key, true]
     )
   );
   await server.cms("admin", { resource: "settings", action: "update", payload: { sections } });
   await server.cms("admin", { resource: "events", action: "create", payload: sampleEvent("bench") });
   await server.cms("admin", {
-    resource: "journal",
+    resource: "announcements",
     action: "create",
-    payload: sampleJournal("motor-driver"),
+    payload: sampleAnnouncement("lab-hours"),
   });
   await server.cms("admin", {
     resource: "team",
@@ -125,7 +125,7 @@ test("live refresh keeps typed text, and a page that was offline catches up", as
 });
 
 test("editor reports failures, protects unsaved work and closes with Escape", async ({ browser }) => {
-  const admin = await openAs(browser, "editor", "/admin/journal");
+  const admin = await openAs(browser, "editor", "/admin/announcements");
   await expect(admin.getByRole("link", { name: "Members & Resumes" })).toHaveCount(0);
   await expect(admin.getByRole("link", { name: "Settings" })).toHaveCount(0);
 

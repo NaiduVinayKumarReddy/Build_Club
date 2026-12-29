@@ -18,7 +18,7 @@ export const metadata = {
 
 const panel =
   "flex flex-col gap-gutter-sm rounded-md border border-soft-border bg-clean-off-white p-gutter-lg";
-const channelLink = "w-fit break-all font-body text-body-md text-secondary hover:underline";
+const channelLink = "w-fit break-all font-body text-body-md text-secondary transition-colors duration-state-change hover:text-primary";
 
 export default async function ContactPage() {
   const [cmsComponents, chrome] = await Promise.all([

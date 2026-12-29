@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser } from "playwright/test";
 import {
   sampleEvent,
-  sampleJournal,
+  sampleAnnouncement,
+  sampleProject,
   sampleTeamMember,
   startTestServer,
   type TestRole,
@@ -63,7 +64,7 @@ test.beforeAll(async () => {
   const worker = test.info().parallelIndex;
   server = await startTestServer(3120 + worker, `buildclub_layout_${worker}_test`);
   const sections = Object.fromEntries(
-    ["events", "projects", "team", "gallery", "journal", "announcements", "activities", "mentors"].map(
+    ["events", "projects", "team", "gallery", "announcements", "activities", "mentors"].map(
       (key) => [key, true]
     )
   );
@@ -75,11 +76,8 @@ test.beforeAll(async () => {
     action: "create",
     payload: { title: "Unfinished draft", slug: "unfinished-draft", is_published: false },
   });
-  await server.cms("admin", {
-    resource: "journal",
-    action: "create",
-    payload: sampleJournal("motor-driver"),
-  });
+  await server.cms("admin", { resource: "projects", action: "create", payload: sampleProject("motor-driver") });
+  await server.cms("admin", { resource: "announcements", action: "create", payload: sampleAnnouncement("lab-hours") });
   await server.cms("admin", {
     resource: "team",
     action: "create",
@@ -100,8 +98,7 @@ const PATHS: Array<[TestRole | "visitor", string]> = [
   ["visitor", "/events?view=past"],
   ["visitor", "/events/showcase"],
   ["student", "/events/bench"],
-  ["visitor", "/journal"],
-  ["visitor", "/journal/motor-driver"],
+  ["visitor", "/projects/motor-driver"],
   ["visitor", "/events/bench"],
   ["visitor", "/team"],
   ["visitor", "/gallery"],
@@ -120,7 +117,6 @@ const PATHS: Array<[TestRole | "visitor", string]> = [
   ["admin", "/admin/announcements"],
   ["admin", "/admin/members"],
   ["admin", "/admin/team"],
-  ["admin", "/admin/journal"],
   ["super_admin", "/admin/settings"],
 ];
 

@@ -124,7 +124,7 @@ function MemberLinks({ member, skills = true }: { member: TeamMember; skills?: b
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-gutter-xs py-gutter-xs font-label text-label-lg text-secondary hover:underline"
+          className="px-gutter-xs py-gutter-xs font-label text-label-lg text-secondary transition-colors duration-state-change hover:text-primary"
         >
           {label}
           <span className="sr-only"> profile of {member.name}</span>

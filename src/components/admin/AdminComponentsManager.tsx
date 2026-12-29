@@ -43,7 +43,6 @@ const SECTION_LABELS: Array<{
   { key: "mentors", label: "Faculty Mentors", desc: "Faculty coordinator block" },
   { key: "gallery", label: "Gallery", desc: "Workshop photos on / and /gallery" },
   { key: "announcements", label: "Announcements", desc: "Club bulletins on / and /announcements" },
-  { key: "journal", label: "Journal", desc: "Build logs on / and /journal" },
   { key: "activities", label: "Activities", desc: "Hands-on tracks on /activities" },
   { key: "join_banner", label: "Join CTA Band", desc: "Closing Join Us band at the bottom of /" },
 ];
@@ -67,7 +66,6 @@ const TARGET_PAGES: CmsTargetPage[] = [
   "gallery",
   "activities",
   "announcements",
-  "journal",
   "join",
   "contact",
 ];

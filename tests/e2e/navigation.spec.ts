@@ -52,8 +52,6 @@ for (const [label, sections] of [
       if (role !== "visitor") await expect(page.locator("header").getByText("Logout")).toHaveCount(1);
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
-        // What counts is the bar once the new size has settled
-        await expect(async () => {
         const bar = await page.evaluate(() => {
           const header = document.querySelector("header")!;
           const row = header.firstElementChild!;
@@ -84,12 +82,23 @@ for (const [label, sections] of [
         expect(bar.outside, `${where}: cut off`).toEqual([]);
         expect(bar.gaps.length, `${where}: uneven gaps ${bar.gaps}`).toBeLessThanOrEqual(1);
         if (label === "usual" && role === "visitor") expect(Math.abs(bar.navOffset), `${where}: centred, parts ${bar.parts}`).toBeLessThan(2);
-        }).toPass({ timeout: 5_000 });
       }
       await page.context().close();
     }
   });
 }
+
+test("layout changes apply at once with reduced motion, without a frame of the old layout", async ({ browser }) => {
+  const page = await openAs(browser, "visitor", "/gallery", 1280);
+  // A transition on every property, however short, would still give the old value here
+  const padding = await page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>("header .page-container")!;
+    row.getBoundingClientRect();
+    row.style.paddingLeft = "7px";
+    return getComputedStyle(row).paddingLeft;
+  });
+  expect(padding).toBe("7px");
+});
 
 test("the bar fits the smallest phones before the web fonts arrive", async ({ browser }) => {
   const context = await browser.newContext({ baseURL: server.base, viewport: { width: 320, height: 800 } });

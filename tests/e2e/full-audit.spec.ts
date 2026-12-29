@@ -188,9 +188,8 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
     expect(scrolledDownY).toBeGreaterThan(200);
 
     await page.keyboard.press("Home");
-    await page.waitForTimeout(150);
-    const returnedTopY = await page.evaluate(() => window.scrollY);
-    expect(returnedTopY).toBeLessThanOrEqual(5);
+    // The page glides back, so give it time to arrive
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(5);
 
     // Contact and Join forms enforce @vishnu.edu.in Google sign-in gate before allowing submissions
     let contactPosts = 0;

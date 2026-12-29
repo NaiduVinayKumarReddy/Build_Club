@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { LoginRequiredGate } from "@/components/forms/LoginRequiredGate";
 import { Badge } from "@/components/ui/Badge";
@@ -107,6 +108,7 @@ export function MembershipForm({
   membershipOpen: boolean;
   existingApplication?: MembershipApplication | null;
 }) {
+  const router = useRouter();
   const { user } = useAuth();
   const [saved, setSaved] = useState(existingApplication);
   const [submitted, setSubmitted] = useState<"new" | "replaced" | null>(null);
@@ -208,6 +210,8 @@ export function MembershipForm({
       setSaved(json.application);
       setEdits({});
       setSubmitted(json.replaced ? "replaced" : "new");
+      // Pages kept by the browser still show the state from before
+      router.refresh();
     } catch {
       setErrorMsg("Network error while submitting application. Please try again.");
     } finally {

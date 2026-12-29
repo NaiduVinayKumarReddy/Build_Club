@@ -127,9 +127,9 @@ test("the phone menu works on every public page", async ({ browser }) => {
       top: document.querySelector("main")!.getBoundingClientRect().top,
       locked: getComputedStyle(document.documentElement).overflowY,
       small: [...document.querySelectorAll<HTMLElement>("#mobile-nav a, #mobile-nav button")].filter((el) => el.offsetHeight < 44).length,
-      behind: document.elementFromPoint(180, innerHeight - 5)?.closest("main") !== null,
+      covers: document.elementFromPoint(180, innerHeight - 2)?.closest("#mobile-nav") !== null,
     }));
-    expect(open, address).toEqual({ top, locked: "hidden", small: 0, behind: false });
+    expect(open, address).toEqual({ top, locked: "hidden", small: 0, covers: true });
     await page.getByRole("button", { name: "Close navigation menu" }).click();
     await expect(menu).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
@@ -149,9 +149,6 @@ test("the phone menu closes in every expected way", async ({ browser }) => {
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(button).toBeFocused();
-  await open();
-  await page.getByTestId("menu-backdrop").click({ position: { x: 100, y: 600 } });
-  await expect(menu).toHaveCount(0);
   await open();
   for (let i = 0; i < 12 && (await menu.count()); i += 1) await page.keyboard.press("Tab");
   await expect(menu).toHaveCount(0);
@@ -193,4 +190,112 @@ test("motion is smooth by default, off for reduced motion, and history still wor
   await page.goBack();
   await expect(page).toHaveURL(/about/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(400);
+});
+
+test("the phone menu reaches the bottom of every small screen", async ({ browser }) => {
+  await setSections(["events", "projects", "team", "gallery"]);
+  const page = await openAs(browser, "admin", "/", 390);
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  for (const [width, height] of [[320, 568], [390, 844], [430, 932], [768, 1024], [1086, 1216], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(menu).toBeVisible();
+    const box = await menu.evaluate((el) => ({ bottom: Math.round(el.getBoundingClientRect().bottom), wide: el.scrollWidth - el.clientWidth }));
+    expect(box, `${width}x${height}`).toEqual({ bottom: height, wide: 0 });
+    // On a short screen the last entry is still reachable
+    await menu.getByRole("button", { name: "Logout" }).scrollIntoViewIfNeeded();
+    await expect(menu.getByRole("button", { name: "Logout" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+  }
+  // Laptops with every section keep a panel, which closes when the page beside it is clicked
+  await setSections(["events", "projects", "team", "gallery", "journal", "announcements", "activities"]);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/about");
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await page.getByTestId("menu-backdrop").click({ position: { x: 100, y: 900 } });
+  await expect(menu).toHaveCount(0);
+});
+
+test("files, pages seen before and pages about to open come from the browser", async ({ browser, request }) => {
+  await setSections(["events", "projects", "team", "gallery"]);
+  for (const file of ["/brand/emblem.webp", "/images/campus-studio.webp", "/favicon.svg"]) {
+    expect((await request.get(server.base + file)).headers()["cache-control"], file).toContain("max-age=86400");
+  }
+  const page = await openAs(browser, "student", "/", 1280);
+  const loads: string[] = [];
+  page.on("request", (req) => {
+    const to = new URL(req.url());
+    const partial = req.headers()["next-router-prefetch"] === "1" || Boolean(req.headers()["next-router-segment-prefetch"]);
+    if (req.headers()["rsc"] && !partial) loads.push(to.pathname);
+  });
+  const link = (name: string) => page.locator("header").getByRole("link", { name, exact: true });
+  const visit = async (name: string, address: RegExp) => {
+    await link(name).click();
+    await expect(page).toHaveURL(address);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  };
+  await visit("Team", /team$/);
+  await visit("Contact", /contact$/);
+  const before = loads.length;
+  await visit("Team", /team$/);
+  await visit("Contact", /contact$/);
+  expect(loads.slice(before), "pages seen a moment ago are not fetched again").toEqual([]);
+
+  // A change in the CMS reaches the pages the browser had kept
+  await link("Events").click();
+  await expect(page).toHaveURL(/events$/);
+  await link("Contact").click();
+  const { sampleEvent } = await import("../helpers/test-server");
+  const created = await server.cms("admin", { resource: "events", action: "create", payload: sampleEvent("cache-check", { title: "Cache check night", is_published: true }) });
+  expect(created.status, JSON.stringify(created.json)).toBeLessThan(300);
+  await page.waitForTimeout(5_000);
+  await link("Events").click();
+  await expect(page.getByText("Cache check night").first()).toBeVisible();
+});
+
+test("the opening screen shows once, lifts by itself and stays out of the way", async ({ browser }) => {
+  const page = await openAs(browser, "visitor", "/about", 390, true);
+  const screen = page.locator(".opening-screen");
+  await expect(screen).toBeHidden({ timeout: 4_000 });
+  expect(await page.evaluate(() => sessionStorage.getItem("bc-opened"))).toBe("1");
+  await page.reload({ waitUntil: "commit" });
+  expect(await page.evaluate(() => document.documentElement.dataset.opening ?? "none")).toBe("none");
+
+  const seen = async (address: string, options: object = {}) => {
+    const context = await browser.newContext({ baseURL: server.base, ...options });
+    const fresh = await context.newPage();
+    await fresh.goto(address, { waitUntil: "commit" });
+    await fresh.waitForFunction(() => document.querySelector("main"));
+    const shown = await fresh.locator(".opening-screen").isVisible();
+    await context.close();
+    return shown;
+  };
+  expect(await seen("/about")).toBe(true);
+  expect(await seen("/about", { reducedMotion: "reduce" })).toBe(false);
+
+  // Even when a photo never arrives, nobody waits longer than a few seconds
+  const stuck = await browser.newContext({ baseURL: server.base });
+  await stuck.route(/_next\/image/, () => {});
+  const slow = await stuck.newPage();
+  await slow.goto("/", { waitUntil: "commit" });
+  await expect(slow.locator(".opening-screen")).toBeVisible();
+  await expect(slow.locator(".opening-screen")).toBeHidden({ timeout: 4_500 });
+  await stuck.close();
+});
+
+test("a slow page announces that it is loading", async ({ browser }) => {
+  await setSections(["events", "projects", "team", "gallery"]);
+  const page = await openAs(browser, "visitor", "/about", 390, true);
+  await expect(page.locator(".opening-screen")).toBeHidden({ timeout: 4_000 });
+  await page.route(/\/contact\?_rsc/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await page.locator("#mobile-nav").getByRole("link", { name: "Contact" }).click();
+  const loader = page.getByRole("status", { name: "Loading page" });
+  await expect(loader).toBeVisible();
+  await expect(page).toHaveURL(/contact$/);
+  await expect(loader).toBeHidden();
 });

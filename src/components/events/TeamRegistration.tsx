@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { CustomQuestionFields, type CustomResponses } from "@/components/forms/CustomQuestionFields";
 import { PaymentProofInput, type ProofFile } from "@/components/forms/PaymentProofInput";
@@ -423,6 +424,7 @@ function TeamWizard({
   /** Why no new team can register, or null while registration is open. */
   closedReason: string | null;
 }) {
+  const router = useRouter();
   const storageKey = `buildclub:team:${event.id}:${leader.email}`;
   const steps: StepId[] = event.payment
     ? ["team", "members", "payment", "review"]
@@ -565,6 +567,8 @@ function TeamWizard({
       setSubmittedLink(json.groupLink ?? null);
       setCorrecting(false);
       showTop();
+      // Pages kept by the browser still show the state from before
+      router.refresh();
     } catch {
       showErrors(
         {},
@@ -583,7 +587,8 @@ function TeamWizard({
           event={event}
           registration={current}
           groupLink={current === submitted ? submittedLink : groupLink}
-          justSubmitted={current === submitted}
+          // The refreshed page may already have brought the same record from the server
+          justSubmitted={current.updated_at === submitted?.updated_at}
           headingRef={heading}
           onCorrect={() => {
             setAnswers(answersFrom(event, current));

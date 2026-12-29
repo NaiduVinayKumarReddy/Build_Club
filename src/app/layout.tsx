@@ -4,6 +4,8 @@ import { DM_Sans, IBM_Plex_Mono, Manrope } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { LiveContentSync } from "@/components/live/LiveContentSync";
+import { OpeningScreen } from "@/components/motion/OpeningScreen";
+import { PageLoader } from "@/components/motion/PageLoader";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { SiteChromeProvider } from "@/components/site/SiteChromeProvider";
 import { getContentRevision } from "@/lib/data/content-revision";
@@ -88,12 +90,16 @@ export default async function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
+      // The opening screen marks this element before React starts
+      suppressHydrationWarning
       className={`${manrope.variable} ${dmSans.variable} ${plexMono.variable}`}
     >
       <body className="min-h-screen bg-surface font-body text-on-surface antialiased">
+        <OpeningScreen />
         <AuthProvider>
           <LiveContentSync revision={revision} />
           <SmoothScroll />
+          <PageLoader />
           <SiteChromeProvider value={chrome}>{children}</SiteChromeProvider>
         </AuthProvider>
       </body>

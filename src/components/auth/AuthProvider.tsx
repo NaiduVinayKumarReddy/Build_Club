@@ -69,12 +69,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user?: MemberSessionUser | null;
       };
       setUser(data.authenticated && data.user ? data.user : null);
+      // Pages kept by the browser still show the details from before
+      router.refresh();
     } catch {
       setUser(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     let active = true;

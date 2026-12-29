@@ -235,6 +235,9 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await expect(heading(page, "Registration submitted")).toBeVisible();
   await expect(page.getByText("Your payment details are pending verification by the Build Club team.")).toBeVisible();
   await expect(page.getByText(/^NEXORA-[A-Z2-9]{6}$/)).toBeVisible();
+  // The confirmation stays after the page has refreshed itself in the background
+  await page.waitForTimeout(1_500);
+  await expect(heading(page, "Registration submitted")).toBeVisible();
   const group = page.getByTestId("whatsapp-group").getByRole("link", { name: "Open WhatsApp group" });
   await expect(group).toHaveAttribute("href", "https://chat.whatsapp.com/TestInviteCode123");
   expect(await server.db.collection("event_registrations").countDocuments({})).toBe(1);

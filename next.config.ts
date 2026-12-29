@@ -23,9 +23,14 @@ const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
     authInterrupts: true,
+    // Seconds a visitor's browser keeps pages it has already loaded, so going back and forth is
+    // instant. A CMS change or a submitted form empties this cache at once (router.refresh).
+    staleTimes: { dynamic: 30, static: 60 },
   },
   images: {
     formats: ["image/avif", "image/webp"],
+    // Uploads get a new address whenever they change, so a resized copy can be kept for a month
+    minimumCacheTTL: 2_678_400,
     remotePatterns: [
       // External CMS images are served unoptimized, so the optimizer never needs other hosts.
       // A wildcard here would let anyone use this server as an open image proxy.
@@ -58,6 +63,14 @@ const nextConfig: NextConfig = {
           },
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        ],
+      },
+      {
+        // Files in /public keep their name when replaced: use the copy for a day, then check
+        // again in the background while still showing it
+        source: "/:path(brand/.*|images/.*|favicon\\.svg)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
         ],
       },
     ];

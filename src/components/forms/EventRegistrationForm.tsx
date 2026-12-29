@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { CustomQuestionFields } from "@/components/forms/CustomQuestionFields";
@@ -42,6 +43,7 @@ export function EventRegistrationForm({
   customFields = [],
   existingRegistration = null,
 }: EventRegistrationFormProps) {
+  const router = useRouter();
   const { user, loading } = useAuth();
   const [savedRecord, setSavedRecord] = useState<EventRegistration | null>(
     existingRegistration
@@ -136,6 +138,8 @@ export function EventRegistrationForm({
       setSavedRecord(json.registration);
       setWasReplaced(Boolean(json.replaced));
       setJustSubmitted(true);
+      // Pages kept by the browser still show the state from before
+      router.refresh();
     } catch {
       setErrorMsg("Network error while submitting registration. Please try again.");
     } finally {

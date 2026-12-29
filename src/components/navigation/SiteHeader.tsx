@@ -221,9 +221,10 @@ export function SiteHeader() {
             <nav
               id="mobile-nav"
               aria-label="Mobile navigation"
-              className="menu-enter absolute inset-x-0 top-full max-h-[calc(100dvh-73px)] overflow-y-auto overscroll-contain border-b border-soft-border bg-surface"
+              // Down to the bottom edge on phones and tablets; a panel where the full bar shows too
+              className="menu-enter absolute inset-x-0 top-full h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain border-b border-soft-border bg-surface min-[1240px]:h-auto min-[1240px]:max-h-[calc(100dvh-72px)]"
             >
-              <div className="page-container flex flex-col gap-gutter-xs py-gutter-md">
+              <div className="page-container flex min-h-full flex-col gap-gutter-xs pt-gutter-md pb-[max(var(--spacing-gutter-lg),env(safe-area-inset-bottom))]">
                 {nav.map((item) => {
                   const active = isActive(item.href);
                   return (
@@ -238,7 +239,7 @@ export function SiteHeader() {
                     </Link>
                   );
                 })}
-                <div className="mt-gutter-sm flex flex-col gap-gutter-xs border-t border-soft-border pt-gutter-sm">
+                <div className="mt-auto flex flex-col gap-gutter-xs border-t border-soft-border pt-gutter-sm">
                   {user ? (
                     <>
                       <Link href="/profile" onClick={() => setMenuPath(null)} className={menuLink}>

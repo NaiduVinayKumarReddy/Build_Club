@@ -20,6 +20,12 @@ import {
   resolveSectionVisibility,
 } from "@/lib/data/repository";
 import { cn } from "@/lib/utilities/cn";
+import {
+  canRegisterNow,
+  eventPlace,
+  getRegistrationState,
+  seatsLabel,
+} from "@/lib/utilities/event-time";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +126,8 @@ function SectionHeading({
     </div>
   );
 }
+
+export const metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [settings, cmsComponents] = await Promise.all([
@@ -365,8 +373,7 @@ export default async function HomePage() {
                             {event.summary}
                           </p>
                           <p className="font-body text-body-sm text-on-surface-variant">
-                            {event.venue} · {event.registered_count} of {event.capacity} seats
-                            filled
+                            {[eventPlace(event), seatsLabel(event)].filter(Boolean).join(" · ")}
                           </p>
                         </>
                       ) : (
@@ -382,7 +389,11 @@ export default async function HomePage() {
                       )}
                     </div>
                     <Link href={event ? `/events/${event.slug}` : "/events"} className={textLink}>
-                      {event ? "View details and register" : "Check events archive"}
+                      {event
+                        ? canRegisterNow(getRegistrationState(event))
+                          ? "View details and register"
+                          : "View details"
+                        : "Check events archive"}
                       <Icon name="arrow_forward" size={16} />
                     </Link>
                   </div>

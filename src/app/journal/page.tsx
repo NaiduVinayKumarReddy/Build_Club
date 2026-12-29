@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Journal",
   description: "Build logs, lab notes and lessons learned by BUILD CLUB students.",
+  alternates: { canonical: "/journal" },
 };
 
 export default async function JournalPage() {

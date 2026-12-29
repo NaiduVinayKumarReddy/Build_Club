@@ -15,9 +15,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Join Us — BUILD CLUB",
+  title: "Join Us",
   description:
     "Apply to join BUILD CLUB at Vishnu Institute of Technology.",
+  alternates: { canonical: "/join" },
 };
 
 const ELIGIBILITY = [

@@ -18,6 +18,7 @@ export const metadata = {
   title: "Projects — Our Projects",
   description:
     "Student hardware, robotics, IoT, creative technology, and software projects built at BUILD CLUB.",
+  alternates: { canonical: "/projects" },
 };
 
 export default async function ProjectsPage() {

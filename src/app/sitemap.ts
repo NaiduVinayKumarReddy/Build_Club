@@ -7,11 +7,12 @@ import {
   getPublishedProjects,
   resolveSectionVisibility,
 } from "@/lib/data/repository";
+import { siteUrl } from "@/lib/utilities/site-url";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = siteUrl();
   const sections = resolveSectionVisibility(await getClubSettings());
   const [events, projects, journal] = await Promise.all([
     sections.events ? getPublishedEvents() : [],

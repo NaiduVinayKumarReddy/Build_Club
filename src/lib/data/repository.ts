@@ -4,7 +4,12 @@ import { deriveRollNumberFromEmail } from "@/lib/auth/member-jwt";
 import { getCmsComponentsCollection, getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
 import { CLUB_SECTIONS_READY } from "@/lib/data/launch-mode";
 import { CLUB_CONTACT_CONFIG } from "@/lib/data/site-config";
-import { withCurrentLifecycle, sortEventsForDisplay } from "@/lib/utilities/event-time";
+import {
+  canRegisterNow,
+  getRegistrationState,
+  sortEventsForDisplay,
+  withCurrentLifecycle,
+} from "@/lib/utilities/event-time";
 import type {
   AdminUserRecord,
   Announcement,
@@ -158,13 +163,24 @@ export async function getVisibleCmsComponents(
   }
 }
 
+/** Published, and past its scheduled time when it has one. */
+const isPublicEvent = () => ({
+  is_published: true,
+  $or: [
+    { publish_at: null },
+    { publish_at: { $exists: false } },
+    { publish_at: { $lte: new Date().toISOString() } },
+  ],
+});
+
+/** The online meeting link is private, so event lists never carry it. */
 export async function getPublishedEvents(): Promise<ClubEvent[]> {
   if (!isMongoConfigured()) return [];
   try {
     const db = await getMongoDb();
     const docs = await db
       .collection<ClubEvent>("events")
-      .find({ is_published: true })
+      .find(isPublicEvent(), { projection: { meeting_url: 0 } })
       .toArray();
     return sortEventsForDisplay(docs.map((d) => withCurrentLifecycle(stripMongoId(d))));
   } catch {
@@ -181,8 +197,22 @@ export async function getEventBySlug(
     const db = await getMongoDb();
     const doc = await db
       .collection<ClubEvent>("events")
-      .findOne(includeDrafts ? { slug } : { slug, is_published: true });
+      .findOne(includeDrafts ? { slug } : { slug, ...isPublicEvent() });
     return doc ? withCurrentLifecycle(stripMongoId(doc)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Current web address of a public event that used to live at `slug`. */
+export async function getRenamedEventSlug(slug: string): Promise<string | null> {
+  if (!isMongoConfigured()) return null;
+  try {
+    const db = await getMongoDb();
+    const doc = await db
+      .collection<ClubEvent>("events")
+      .findOne({ previous_slugs: slug, ...isPublicEvent() }, { projection: { slug: 1 } });
+    return doc?.slug ?? null;
   } catch {
     return null;
   }
@@ -352,16 +382,19 @@ export async function createEventRegistration(input: {
   try {
     const db = await getMongoDb();
     const eventsCol = db.collection<ClubEvent>("events");
-    const ev = await eventsCol.findOne({ id: input.event_id, is_published: true });
+    const ev = await eventsCol.findOne({ id: input.event_id, ...isPublicEvent() });
     if (!ev) {
       return { ok: false, error: "Event not found.", code: "NOT_FOUND" };
     }
-    if (
-      ev.registration_status === "full" ||
-      ev.registration_status === "closed" ||
-      withCurrentLifecycle(ev).status === "past"
-    ) {
-      return { ok: false, error: "Registration for this event is closed.", code: "CLOSED" };
+    const registration = getRegistrationState(ev);
+    if (!canRegisterNow(registration)) {
+      const error =
+        registration === "off"
+          ? "This event does not need registration."
+          : registration === "not_open"
+            ? "Registration for this event has not opened yet."
+            : "Registration for this event is closed.";
+      return { ok: false, error, code: "CLOSED" };
     }
 
     // Validate custom fields defined by the event in CMS
@@ -427,7 +460,8 @@ export async function createEventRegistration(input: {
       event_id: ev.id,
       status: "confirmed",
     });
-    const nextStatus = confirmedCount >= ev.capacity ? "waitlisted" : "pending";
+    const isFull = typeof ev.capacity === "number" && confirmedCount >= ev.capacity;
+    const nextStatus = isFull ? "waitlisted" : "pending";
     const now = new Date().toISOString();
 
     if (existing) {
@@ -709,7 +743,7 @@ export async function getAdminSnapshot() {
     events: events.map((d) => stripMongoId(d)),
     registrations: registrations.map((r) => ({
       ...stripMongoId(r),
-      event_title: r.event_title || eventTitleMap.get(r.event_id) || r.event_id,
+      event_title: eventTitleMap.get(r.event_id) || r.event_title || r.event_id,
     })),
     projects: projects.map((d) => stripMongoId(d)),
     team: team.map((d) => stripMongoId(d)),

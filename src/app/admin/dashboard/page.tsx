@@ -11,8 +11,8 @@ export default async function AdminDashboardPage() {
   return (
     <AdminShell
       session={session}
-      title="Studio Overview"
-      subtitle="Live summary of events, registrations, applications, and studio content."
+      title="Overview"
+      subtitle="What needs you today, and what is coming up."
     >
       <AdminWorkspace section="overview" session={session} initialData={snapshot} />
     </AdminShell>

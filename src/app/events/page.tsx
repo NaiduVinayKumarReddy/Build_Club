@@ -2,7 +2,7 @@ import React from "react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
-import { EventsClient } from "@/components/events/EventsClient";
+import { EventsClient, type EventView } from "@/components/events/EventsClient";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
 import {
@@ -11,6 +11,7 @@ import {
   getVisibleCmsComponents,
   resolveSectionVisibility,
 } from "@/lib/data/repository";
+import { toEventCard } from "@/lib/utilities/event-time";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,16 @@ export const metadata = {
   title: "Events & Workshops",
   description:
     "Explore workshops, build jams, open lab sessions, and available seats at BUILD CLUB, Vishnu Institute of Technology.",
+  alternates: { canonical: "/events" },
 };
 
-export default async function EventsPage() {
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
+  const { view } = await searchParams;
+  const initialView = (["upcoming", "ongoing", "past"] as const).find((v) => v === view) ?? "all";
   const settings = await getClubSettings();
   const sections = resolveSectionVisibility(settings);
   const [events, cmsComponents] = await Promise.all([
@@ -48,7 +56,7 @@ export default async function EventsPage() {
         <section className="bg-surface">
           <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
             {sections.events ? (
-              <EventsClient events={events} />
+              <EventsClient events={events.map(toEventCard)} initialView={initialView satisfies EventView} />
             ) : (
               <ComingSoonPanel
                 title="Event dates will be shared soon."

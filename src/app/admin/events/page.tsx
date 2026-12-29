@@ -5,16 +5,21 @@ import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminEventsPage() {
+export default async function AdminEventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ new?: string }>;
+}) {
+  const startNew = (await searchParams).new === "1";
   const { session, snapshot } = await requireAdminPage("events");
 
   return (
     <AdminShell
       session={session}
-      title="Events Management"
-      subtitle="Create, edit, publish, or archive workshops, build sprints, and hackathons."
+      title="Events"
+      subtitle="Plan, publish and look back on workshops, sprints and hackathons."
     >
-      <AdminWorkspace section="events" session={session} initialData={snapshot} />
+      <AdminWorkspace section="events" session={session} initialData={snapshot} startNew={startNew} />
     </AdminShell>
   );
 }

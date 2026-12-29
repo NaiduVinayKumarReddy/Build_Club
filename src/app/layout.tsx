@@ -7,6 +7,7 @@ import { LiveContentSync } from "@/components/live/LiveContentSync";
 import { SiteChromeProvider } from "@/components/site/SiteChromeProvider";
 import { getContentRevision } from "@/lib/data/content-revision";
 import { getSiteChrome } from "@/lib/data/repository";
+import { siteUrl } from "@/lib/utilities/site-url";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -30,7 +31,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "BUILD CLUB — Vishnu Institute of Technology, Bhimavaram",
     template: "%s | BUILD CLUB — VIT Bhimavaram",

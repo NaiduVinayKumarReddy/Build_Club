@@ -2,6 +2,7 @@ import React from "react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
+import { toEventCard } from "@/lib/utilities/event-time";
 import { ActivitiesClient } from "@/components/activities/ActivitiesClient";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
@@ -19,6 +20,7 @@ export const metadata = {
   title: "Activities — The Engineering Workshop",
   description:
     "Explore BUILD CLUB hands-on workshops, team build sprints, prototype jams, and open lab hours.",
+  alternates: { canonical: "/activities" },
 };
 
 export default async function ActivitiesPage() {
@@ -51,7 +53,7 @@ export default async function ActivitiesPage() {
         <section className="bg-surface">
           <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
             {sections.activities ? (
-              <ActivitiesClient projects={projects} events={events} />
+              <ActivitiesClient projects={projects} events={events.map(toEventCard)} />
             ) : (
               <ComingSoonPanel
                 title="Workshop activities are coming soon."

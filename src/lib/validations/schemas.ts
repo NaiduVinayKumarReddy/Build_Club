@@ -21,6 +21,14 @@ const mediaPath = z
     message: "Images must be an uploaded file, a site path or an https:// link.",
   });
 
+/** Blank is allowed; anything else must be a full http(s) link. */
+const blankOrHttpUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => !v || HTTP_URL.test(v), { message: "Links must start with https:// or http://." })
+  .default("");
+
 const optionalDateTime = z
   .string()
   .trim()
@@ -170,8 +178,96 @@ export const adminEventSchema = z.object({
   registration_url: optionalHttpUrl,
   venue: z.string().trim().min(2).max(120),
   eligibility: z.string().trim().min(2).max(140),
-  capacity: z.coerce.number().int().min(1).max(2000),
+  capacity: z.coerce.number().int().min(1).max(5000).nullable(),
   cover_image: mediaPath,
+  cover_alt: z.string().trim().max(200).optional().default(""),
+  mode: z.enum(["in_person", "online", "hybrid"]).optional().default("in_person"),
+  venue_address: z.string().trim().max(300).optional().default(""),
+  meeting_url: optionalHttpUrl,
+  registration_enabled: z.boolean().optional().default(true),
+  registration_opens_at: optionalDateTime,
+  registration_closes_at: optionalDateTime,
+  registration_instructions: z.string().trim().max(1000).optional().default(""),
+  gallery: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(80),
+        url: mediaPath,
+        caption: z.string().trim().max(200).default(""),
+        alt: z.string().trim().max(200).default(""),
+      })
+    )
+    .max(60, "An event can hold up to 60 photos.")
+    .optional()
+    .default([]),
+  speakers: z
+    .array(
+      z.object({
+        name: z.string().trim().min(2).max(120),
+        role: z.string().trim().max(160).default(""),
+        bio: z.string().trim().max(600).default(""),
+        photo_url: mediaPath.or(z.literal("")).default(""),
+        link_url: blankOrHttpUrl,
+      })
+    )
+    .max(30)
+    .optional()
+    .default([]),
+  organizers: z
+    .array(
+      z.object({
+        name: z.string().trim().min(2).max(120),
+        role: z.string().trim().max(120).default(""),
+      })
+    )
+    .max(40)
+    .optional()
+    .default([]),
+  partners: z
+    .array(
+      z.object({
+        name: z.string().trim().min(2).max(120),
+        kind: z.enum(["Partner", "Sponsor"]).default("Partner"),
+        link_url: blankOrHttpUrl,
+      })
+    )
+    .max(30)
+    .optional()
+    .default([]),
+  resources: z
+    .array(
+      z.object({
+        label: z.string().trim().min(2).max(120),
+        url: z
+          .string()
+          .trim()
+          .max(500)
+          .refine((v) => HTTP_URL.test(v), { message: "Add a link starting with https://." }),
+        note: z.string().trim().max(200).default(""),
+      })
+    )
+    .max(30)
+    .optional()
+    .default([]),
+  notice: z.string().trim().max(400).optional().default(""),
+  certificates: z.string().trim().max(400).optional().default(""),
+  recap: z.string().trim().max(8000).optional().default(""),
+  highlights: z.array(z.string().trim().min(1).max(240)).max(20).optional().default([]),
+  outcomes: z.string().trim().max(4000).optional().default(""),
+  results: z
+    .array(
+      z.object({
+        position: z.string().trim().min(1).max(60),
+        name: z.string().trim().min(1).max(160),
+        detail: z.string().trim().max(300).default(""),
+      })
+    )
+    .max(30)
+    .optional()
+    .default([]),
+  seo_title: z.string().trim().max(70).optional().default(""),
+  seo_description: z.string().trim().max(170).optional().default(""),
+  publish_at: optionalDateTime,
   schedule: z
     .array(
       z.object({
@@ -187,6 +283,20 @@ export const adminEventSchema = z.object({
   featured: z.boolean().default(false),
   is_published: z.boolean().default(true),
   is_archived: z.boolean().default(false),
+});
+
+/** A draft may be saved half-finished; only its title and web address are needed. */
+export const adminEventDraftSchema = adminEventSchema.extend({
+  category: adminEventSchema.shape.category.default("Workshop"),
+  status: adminEventSchema.shape.status.default("upcoming"),
+  registration_status: adminEventSchema.shape.registration_status.default("open"),
+  summary: z.string().trim().max(300).default(""),
+  description: z.string().trim().max(5000).default(""),
+  event_date_label: z.string().trim().max(100).default(""),
+  venue: z.string().trim().max(120).default(""),
+  eligibility: z.string().trim().max(140).default(""),
+  capacity: z.coerce.number().int().min(1).max(5000).nullable().default(null),
+  cover_image: mediaPath.or(z.literal("")).default(""),
 });
 
 export const adminProjectSchema = z.object({

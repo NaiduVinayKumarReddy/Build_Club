@@ -36,6 +36,46 @@ export interface EventCustomField {
   options?: string[];
 }
 
+export type EventMode = "in_person" | "online" | "hybrid";
+
+export interface EventPhoto {
+  id: string;
+  url: string;
+  caption: string;
+  alt: string;
+}
+
+export interface EventSpeaker {
+  name: string;
+  role: string;
+  bio: string;
+  photo_url: string;
+  link_url: string;
+}
+
+export interface EventOrganizer {
+  name: string;
+  role: string;
+}
+
+export interface EventPartner {
+  name: string;
+  kind: "Partner" | "Sponsor";
+  link_url: string;
+}
+
+export interface EventResource {
+  label: string;
+  url: string;
+  note: string;
+}
+
+export interface EventResult {
+  position: string;
+  name: string;
+  detail: string;
+}
+
 export interface ClubEvent {
   id: string;
   slug: string;
@@ -50,7 +90,8 @@ export interface ClubEvent {
   ends_at: string | null;
   venue: string;
   eligibility: string;
-  capacity: number;
+  /** `null` means there is no limit. */
+  capacity: number | null;
   registered_count: number;
   cover_image: string;
   schedule: Array<{ time: string; title: string; detail: string }>;
@@ -58,6 +99,35 @@ export interface ClubEvent {
   custom_fields?: EventCustomField[];
   /** When set, sign-ups happen on this external page instead of the built-in form. */
   registration_url?: string | null;
+
+  // Everything below is optional: events saved before these fields existed simply lack them.
+  mode?: EventMode;
+  venue_address?: string;
+  /** Private: only confirmed participants may see it (or everyone when registration is off). */
+  meeting_url?: string | null;
+  registration_enabled?: boolean;
+  registration_opens_at?: string | null;
+  registration_closes_at?: string | null;
+  registration_instructions?: string;
+  cover_alt?: string;
+  gallery?: EventPhoto[];
+  speakers?: EventSpeaker[];
+  organizers?: EventOrganizer[];
+  partners?: EventPartner[];
+  resources?: EventResource[];
+  notice?: string;
+  certificates?: string;
+  recap?: string;
+  highlights?: string[];
+  outcomes?: string;
+  results?: EventResult[];
+  seo_title?: string;
+  seo_description?: string;
+  /** A published event stays hidden from visitors until this moment. */
+  publish_at?: string | null;
+  /** Earlier web addresses; they redirect to the current one. Written by the server only. */
+  previous_slugs?: string[];
+
   featured: boolean;
   is_published: boolean;
   is_archived?: boolean;

@@ -11,6 +11,7 @@ import {
   Calendar,
   ClipboardList,
   FolderGit2,
+  ImagePlus,
   Images,
   Inbox,
   LayoutDashboard,
@@ -23,6 +24,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { AdminDialog } from "@/components/admin/AdminDialog";
 import { Badge } from "@/components/ui/Badge";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import { can } from "@/lib/auth/permissions";
@@ -36,13 +38,24 @@ const ADMIN_NAV: Array<{
   resource?: ResourceName;
 }> = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/components", label: "Components & Sections", icon: Blocks, resource: "components" },
-  { href: "/admin/events", label: "Events & Forms", icon: Calendar, resource: "events" },
-  { href: "/admin/registrations", label: "Registrations", icon: ClipboardList, resource: "registrations" },
+  {
+    href: "/admin/components",
+    label: "Components & Sections",
+    icon: Blocks,
+    resource: "components",
+  },
+  { href: "/admin/events", label: "Events", icon: Calendar, resource: "events" },
+  {
+    href: "/admin/registrations",
+    label: "Registrations",
+    icon: ClipboardList,
+    resource: "registrations",
+  },
   { href: "/admin/projects", label: "Projects", icon: FolderGit2, resource: "projects" },
   { href: "/admin/team", label: "Team", icon: Users, resource: "team" },
   { href: "/admin/members", label: "Members & Resumes", icon: UserCheck, resource: "members" },
   { href: "/admin/gallery", label: "Gallery", icon: Images, resource: "gallery" },
+  { href: "/admin/media", label: "Media library", icon: ImagePlus, resource: "gallery" },
   { href: "/admin/journal", label: "Journal", icon: BookOpen, resource: "journal" },
   { href: "/admin/announcements", label: "Announcements", icon: Bell, resource: "announcements" },
   { href: "/admin/applications", label: "Applications", icon: UserPlus, resource: "applications" },
@@ -64,7 +77,9 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const nav = ADMIN_NAV.filter((item) => !item.resource || can(session.role, item.resource, "read"));
+  const nav = ADMIN_NAV.filter(
+    (item) => !item.resource || can(session.role, item.resource, "read")
+  );
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -75,9 +90,7 @@ export function AdminShell({
   return (
     <div className="flex min-h-screen bg-obsidian text-soft-white">
       {/* Desktop Sidebar — sticky & independently scrollable for comfortable management */}
-      <aside
-        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-surface-secondary p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto"
-      >
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-surface-secondary p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
         <div className="flex flex-col gap-6">
           <Link href="/" className="flex items-center gap-2.5 px-2 pt-1">
             <Image
@@ -88,12 +101,8 @@ export function AdminShell({
               className="h-10 w-10 shrink-0 rounded-sm border border-border object-cover"
             />
             <div className="flex flex-col">
-              <span className="font-display text-sm font-semibold text-soft-white">
-                BUILD CLUB
-              </span>
-              <span className="font-mono text-xs text-outline">
-                Site admin
-              </span>
+              <span className="font-display text-sm font-semibold text-soft-white">BUILD CLUB</span>
+              <span className="font-mono text-xs text-outline">Site admin</span>
             </div>
           </Link>
 
@@ -126,11 +135,9 @@ export function AdminShell({
               <span className="truncate text-xs font-semibold text-soft-white">
                 {session.fullName}
               </span>
-              <Badge variant="secondary">{session.role}</Badge>
+              <Badge variant="secondary">{session.role.replace("_", " ")}</Badge>
             </div>
-            <p className="mt-1 truncate font-body text-xs text-text-muted">
-              {session.email}
-            </p>
+            <p className="mt-1 truncate font-body text-xs text-text-muted">{session.email}</p>
           </div>
 
           <button
@@ -152,7 +159,7 @@ export function AdminShell({
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open admin menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded border border-border bg-surface text-soft-white lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-soft-white lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -160,9 +167,7 @@ export function AdminShell({
               <h1 className="font-display text-lg font-semibold text-soft-white sm:text-xl">
                 {title}
               </h1>
-              {subtitle && (
-                <p className="hidden text-xs text-titanium sm:block">{subtitle}</p>
-              )}
+              {subtitle && <p className="hidden text-xs text-titanium sm:block">{subtitle}</p>}
             </div>
           </div>
 
@@ -187,63 +192,58 @@ export function AdminShell({
 
       {/* Mobile Sidebar Drawer */}
       {mobileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Admin navigation"
-          className="fixed inset-0 z-50 flex bg-deep-workshop-ink/60 lg:hidden"
-        >
-          <div
-            className="flex h-full w-72 flex-col justify-between overflow-y-auto border-r border-border bg-surface-secondary p-4"
-          >
-            <div className="flex flex-col gap-4 overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-border pb-3">
-                <span className="font-display text-sm font-semibold text-soft-white">
-                  Site admin
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Close admin menu"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-surface text-soft-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+        <AdminDialog label="Admin navigation" onClose={() => setMobileOpen(false)} flush>
+          <div className="flex h-full">
+            <div className="flex h-full w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-border bg-surface-secondary p-4">
+              <div className="flex flex-col gap-4 overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-border pb-3">
+                  <span className="font-display text-sm font-semibold text-soft-white">
+                    Site admin
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileOpen(false)}
+                    aria-label="Close admin menu"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded border border-border bg-surface text-soft-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <nav className="flex flex-col gap-1">
+                  {nav.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileOpen(false)}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded px-3 py-2 font-label text-label-lg",
+                          active
+                            ? "bg-accent text-on-accent"
+                            : "text-titanium hover:bg-surface hover:text-soft-white"
+                        )}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
               </div>
-              <nav className="flex flex-col gap-1">
-                {nav.map((item) => {
-                  const Icon = item.icon;
-                  const active = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded px-3 py-2 font-label text-label-lg",
-                        active
-                          ? "bg-accent text-on-accent"
-                          : "text-titanium hover:bg-surface hover:text-soft-white"
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface px-3 py-2 font-label text-label-lg text-soft-white"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface px-3 py-2 font-label text-label-lg text-soft-white"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out</span>
-            </button>
+            <div className="flex-1" onClick={() => setMobileOpen(false)} />
           </div>
-          <div className="flex-1" onClick={() => setMobileOpen(false)} />
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

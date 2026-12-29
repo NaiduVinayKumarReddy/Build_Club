@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -22,14 +22,16 @@ import { Button } from "@/components/ui/Button";
 import { inputBaseClass } from "@/components/ui/FormField";
 import { AdminComponentsManager } from "@/components/admin/AdminComponentsManager";
 import { AdminDialog } from "@/components/admin/AdminDialog";
-import { AdminEventFieldsEditor } from "@/components/admin/AdminEventFieldsEditor";
+import type { SaveResult } from "@/components/admin/AdminEventEditor";
+import { AdminEventsManager } from "@/components/admin/AdminEventsManager";
 import { AdminImageInput } from "@/components/admin/AdminImageInput";
+import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminMembersManager } from "@/components/admin/AdminMembersManager";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import { can, type AdminAction } from "@/lib/auth/permissions";
 import type { DemoDatabase } from "@/lib/data/demo-store";
 import type { ResourceName } from "@/lib/data/admin-mutations";
-import type { EventCustomField, MemberProfileRecord } from "@/lib/types/domain";
+import type { MemberProfileRecord } from "@/lib/types/domain";
 import { cn, formatDateShort, slugify } from "@/lib/utilities/cn";
 
 export type AdminSection =
@@ -51,13 +53,19 @@ interface AdminWorkspaceProps {
   section: AdminSection;
   session: AdminSession;
   initialData: DemoDatabase;
+  /** Opens an empty event editor on arrival. */
+  startNew?: boolean;
+  /** Shows only the registrations of this event. */
+  eventId?: string;
 }
 
-const PAGE_SIZE = 8;
+/** Sections an administrator can switch off on the public website. */
+const HIDEABLE = ["events", "projects", "team", "gallery", "journal", "announcements"] as const;
+
+const PAGE_SIZE = 12;
 
 /** Content that can be drafted, published and archived. */
 const PUBLISHABLE: ResourceName[] = [
-  "events",
   "projects",
   "team",
   "gallery",
@@ -66,7 +74,6 @@ const PUBLISHABLE: ResourceName[] = [
 ];
 
 const RESOURCE_LABELS: Partial<Record<ResourceName, string>> = {
-  events: "event",
   projects: "project",
   team: "team member",
   gallery: "photo",
@@ -77,7 +84,6 @@ const RESOURCE_LABELS: Partial<Record<ResourceName, string>> = {
 
 /** Pages staff can open before publishing. */
 const PREVIEW_PATHS: Partial<Record<ResourceName, string>> = {
-  events: "/events",
   projects: "/projects",
   journal: "/journal",
 };
@@ -99,34 +105,18 @@ function splitList(value: unknown): string[] {
     .filter(Boolean);
 }
 
-/** ISO timestamp to the local value a datetime-local input expects. */
-function toLocalInput(iso: unknown): string {
-  if (typeof iso !== "string" || !iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
-function formatEventDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
-
 export function AdminWorkspace({
   section,
   session,
   initialData,
+  startNew = false,
+  eventId: initialEventId = "",
 }: AdminWorkspaceProps) {
   const [data, setData] = useState<DemoDatabase>(initialData);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [lifecycle, setLifecycle] = useState<LifecycleFilter>("current");
+  const [eventId, setEventId] = useState(initialEventId);
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(
     null
@@ -158,6 +148,8 @@ export function AdminWorkspace({
     title: string;
     fields: Array<{ label: string; value: string }>;
     links?: Array<{ label: string; href: string }>;
+    /** Private notes on a membership application. */
+    notes?: { id: string; value: string };
   } | null>(null);
 
   function notify(type: "success" | "error", text: string) {
@@ -175,23 +167,23 @@ export function AdminWorkspace({
     }
   }
 
-  async function runMutation(params: {
+  async function saveRecord(params: {
     resource: ResourceName;
     action: "create" | "update" | "delete";
     id?: string;
     payload?: Record<string, unknown>;
     expectedUpdatedAt?: string;
     successMessage: string;
-  }) {
+  }): Promise<SaveResult> {
     // State updates are async, so a fast double click needs a synchronous guard
-    if (inFlight.current) return false;
+    if (inFlight.current) return { ok: false, error: "The last change is still being saved." };
     inFlight.current = true;
     setBusy(true);
     setSaveError(null);
-    const fail = (text: string) => {
-      setSaveError(text);
-      notify("error", text);
-      return false;
+    const fail = (error: string, fieldErrors?: Record<string, string>): SaveResult => {
+      setSaveError(error);
+      notify("error", error);
+      return { ok: false, error, fieldErrors };
     };
     try {
       const res = await fetch("/api/admin/resource", {
@@ -209,7 +201,9 @@ export function AdminWorkspace({
       if (res.status === 401) {
         return fail("Your session has expired. Sign in again in another tab, then save once more.");
       }
-      if (!res.ok) return fail(json.error || "The change could not be saved.");
+      if (!res.ok) {
+        return fail(json.error || "The change could not be saved.", json.fieldErrors);
+      }
 
       // The save already succeeded: a failed list refresh must not be reported as a failed save
       await refreshSnapshot().catch(() => undefined);
@@ -219,7 +213,7 @@ export function AdminWorkspace({
           ? `${params.successMessage} Visitors will see it after reloading the page.`
           : params.successMessage
       );
-      return true;
+      return { ok: true, data: json.data };
     } catch {
       return fail("Could not reach the server. Check your connection and try again.");
     } finally {
@@ -228,31 +222,11 @@ export function AdminWorkspace({
     }
   }
 
+  const runMutation = async (params: Parameters<typeof saveRecord>[0]) =>
+    (await saveRecord(params)).ok;
+
   function openCreateEditor(resource: ResourceName) {
     const defaults: Record<string, Record<string, unknown>> = {
-      events: {
-        title: "",
-        slug: "",
-        summary: "",
-        description: "",
-        category: "Workshop",
-        status: "upcoming",
-        registration_status: "open",
-        event_date_label: "",
-        venue: "",
-        eligibility: "All VIT Students (1st–4th Year)",
-        capacity: 60,
-        registered_count: 0,
-        cover_image: "",
-        starts_at: null,
-        ends_at: null,
-        registration_url: "",
-        schedule: [],
-        requirements: [],
-        custom_fields: [],
-        featured: false,
-        is_published: true,
-      },
       projects: {
         title: "",
         slug: "",
@@ -361,8 +335,7 @@ export function AdminWorkspace({
     }
 
     if (
-      (resource === "events" ||
-        resource === "projects" ||
+      (resource === "projects" ||
         resource === "announcements" ||
         resource === "journal") &&
       typeof payload.title === "string" &&
@@ -397,10 +370,6 @@ export function AdminWorkspace({
 
     if (resource === "gallery") {
       payload.thumbnail_url = payload.media_url;
-    }
-
-    if (resource === "events" && !payload.event_date_label && payload.starts_at) {
-      payload.event_date_label = formatEventDate(String(payload.starts_at));
     }
 
     // Send only what this person changed, so the rest of the record keeps its latest values
@@ -442,183 +411,77 @@ export function AdminWorkspace({
 
   // ---------- OVERVIEW ----------
   if (section === "overview") {
-    const pendingRegs = data.registrations.filter(
-      (r) => r.status === "pending" || r.status === "waitlisted"
-    ).length;
-    const pendingApps = data.applications.filter((a) => a.status === "pending").length;
-    const stats = [
-      {
-        label: "Published events",
-        value: data.events.filter((e) => e.is_published).length,
-        href: "/admin/events",
-        resource: "events",
-      },
-      { label: "Registrations to review", value: pendingRegs, href: "/admin/registrations", resource: "registrations" },
-      { label: "All registrations", value: data.registrations.length, href: "/admin/registrations", resource: "registrations" },
-      { label: "Applications to review", value: pendingApps, href: "/admin/applications", resource: "applications" },
-      { label: "Member profiles", value: data.members.length, href: "/admin/members", resource: "members" },
-      { label: "Published team members", value: data.team.filter((t) => t.is_published).length, href: "/admin/team", resource: "team" },
-      { label: "Published projects", value: data.projects.filter((p) => p.is_published).length, href: "/admin/projects", resource: "projects" },
-      { label: "Unread messages", value: data.messages.filter((m) => m.status === "unread").length, href: "/admin/messages", resource: "messages" },
-    ].filter((stat) => allowed(stat.resource as ResourceName, "read"));
+    const open = data.settings.membership_open;
+    return (
+      <>
+        {toast && <ToastBanner toast={toast} />}
+        <AdminOverview
+          data={data}
+          busy={busy}
+          allowed={allowed}
+          onToggleMembership={() =>
+            void runMutation({
+              resource: "settings",
+              action: "update",
+              payload: { membership_open: !open },
+              successMessage: open
+                ? "Membership applications are closed."
+                : "Membership applications are open.",
+            })
+          }
+        />
+      </>
+    );
+  }
 
+  const hiddenKey = (HIDEABLE as readonly string[]).includes(section)
+    ? (section as (typeof HIDEABLE)[number])
+    : null;
+  const hiddenNotice = hiddenKey && !data.settings.sections?.[hiddenKey] && (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-workshop-amber bg-warning-container px-4 py-3">
+      <p className="flex items-center gap-2.5 text-sm text-on-warning-container">
+        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        Visitors cannot see this section yet. The page says “coming soon”.
+      </p>
+      {allowed("settings", "update") && (
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy}
+          onClick={() =>
+            void runMutation({
+              resource: "settings",
+              action: "update",
+              payload: { sections: { [hiddenKey]: true } },
+              successMessage: "This section is now on the website.",
+            })
+          }
+        >
+          Show on the website
+        </Button>
+      )}
+    </div>
+  );
+
+  // ---------- EVENTS ----------
+  if (section === "events") {
     return (
       <div className="flex flex-col gap-6">
         {toast && <ToastBanner toast={toast} />}
-
-        {/* Quick Actions & Become a Member ON/STOP Switch */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-strong bg-surface p-5">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
-                QUICK CLUB CONTROLS
-              </span>
-              <Badge variant={data.settings.membership_open ? "success" : "warning"} mono>
-                {data.settings.membership_open ? "Become a Member: ON" : "Become a Member: STOPPED"}
-              </Badge>
-            </div>
-            <p className="mt-1 text-xs text-text-secondary">
-              Create events, toggle Become a Member intake, edit website sections, or export registrations in one click.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant={data.settings.membership_open ? "danger" : "primary"}
-              size="sm"
-              disabled={busy || !allowed("settings", "update")}
-              onClick={() =>
-                void runMutation({
-                  resource: "settings",
-                  action: "update",
-                  payload: { membership_open: !data.settings.membership_open },
-                  successMessage: data.settings.membership_open
-                    ? "Become a Member (/join) is now STOPPED."
-                    : "Become a Member (/join) is now ON.",
-                })
-              }
-            >
-              {data.settings.membership_open ? "Stop Become a Member" : "Turn On Become a Member"}
-            </Button>
-            <Link
-              href="/admin/events"
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 font-label text-label-lg text-on-accent hover:bg-accent-hover"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Create / Manage Events</span>
-            </Link>
-            <Link
-              href="/admin/components"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-secondary px-3.5 py-2 font-label text-label-lg text-text-primary hover:border-accent"
-            >
-              <span>Components &amp; Sections</span>
-            </Link>
-            {allowed("registrations", "read") && (
-            <a
-              href="/api/admin/registrations/export"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-secondary px-3.5 py-2 font-label text-label-lg text-text-primary hover:border-accent"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Export CSV</span>
-            </a>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((st) => (
-            <Link
-              key={st.label}
-              href={st.href}
-              className="rounded-md border border-border bg-surface p-5 transition-colors hover:border-accent"
-            >
-              <span className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
-                {st.label}
-              </span>
-              <div className="mt-2 font-display text-3xl font-semibold text-text-primary tabular-nums">
-                {st.value}
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {allowed("registrations", "read") && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-md border border-border bg-surface p-6">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="font-display text-lg font-semibold text-text-primary">
-                Recent Event Registrations
-              </h2>
-              <Link
-                href="/admin/registrations"
-                className="text-xs font-semibold text-accent-secondary hover:text-accent"
-              >
-                Manage all →
-              </Link>
-            </div>
-            <div className="mt-4 flex flex-col gap-3">
-              {data.registrations.length === 0 && (
-                <p className="text-sm text-text-secondary">No registrations yet.</p>
-              )}
-              {data.registrations.slice(0, 5).map((r) => (
-                <div
-                  key={r.id}
-                  className="flex items-center justify-between gap-2 rounded border border-border bg-surface-secondary px-4 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-text-primary">
-                      {r.full_name}
-                    </p>
-                    <p className="truncate font-mono text-[11px] text-text-muted">
-                      {r.roll_number || r.email} · {r.event_title || r.event_id}
-                    </p>
-                  </div>
-                  <Badge variant={r.status === "confirmed" ? "success" : "warning"} mono>
-                    {r.status}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-md border border-border bg-surface p-6">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="font-display text-lg font-semibold text-text-primary">
-                Recent Membership Applications
-              </h2>
-              <Link
-                href="/admin/applications"
-                className="text-xs font-semibold text-accent-secondary hover:text-accent"
-              >
-                Review all →
-              </Link>
-            </div>
-            <div className="mt-4 flex flex-col gap-3">
-              {data.applications.length === 0 && (
-                <p className="text-sm text-text-secondary">No applications yet.</p>
-              )}
-              {data.applications.slice(0, 5).map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center justify-between gap-2 rounded border border-border bg-surface-secondary px-4 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-text-primary">
-                      {a.full_name}
-                    </p>
-                    <p className="truncate font-mono text-[11px] text-text-muted">
-                      {a.roll_number || a.email} · {a.primary_track}
-                    </p>
-                  </div>
-                  <Badge variant={a.status === "accepted" ? "success" : "secondary"} mono>
-                    {a.status}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        )}
+        {hiddenNotice}
+        <AdminEventsManager
+          events={data.events}
+          registrations={data.registrations}
+          busy={busy}
+          startNew={startNew}
+          permissions={{
+            create: allowed("events", "create"),
+            update: allowed("events", "update"),
+            delete: allowed("events", "delete"),
+            registrations: allowed("registrations", "read"),
+          }}
+          onMutate={saveRecord}
+        />
       </div>
     );
   }
@@ -728,29 +591,14 @@ export function AdminWorkspace({
   let rows: RowItem[] = [];
   let filterOptions: string[] = ["all"];
   let canCreate = true;
-  let resourceName: ResourceName = "events";
+  let resourceName: ResourceName = "registrations";
 
-  if (section === "events") {
-    resourceName = "events";
-    filterOptions = ["all", "upcoming", "ongoing", "past"];
-    rows = data.events
-      .filter((e) => (filter === "all" ? true : e.status === filter))
-      .filter((e) => !q || e.title.toLowerCase().includes(q) || e.category.toLowerCase().includes(q))
-      .map((e) => ({
-        id: e.id,
-        primary: e.title,
-        secondary: `${e.category} · ${e.venue}`,
-        meta: `${e.registered_count}/${e.capacity} seats`,
-        status: e.is_published ? e.registration_status : "draft",
-        statusVariant: e.registration_status === "open" ? "success" : "warning",
-        thumbUrl: e.cover_image,
-        raw: e as unknown as Record<string, unknown>,
-      }));
-  } else if (section === "registrations") {
+  if (section === "registrations") {
     resourceName = "registrations";
     canCreate = false;
     filterOptions = ["all", "confirmed", "pending", "waitlisted", "cancelled"];
     rows = data.registrations
+      .filter((r) => !eventId || r.event_id === eventId)
       .filter((r) => (filter === "all" ? true : r.status === filter))
       .filter(
         (r) =>
@@ -928,57 +776,18 @@ export function AdminWorkspace({
   );
   const eventById = new Map(data.events.map((ev) => [ev.id, ev]));
 
-  const toggleableSectionKey =
-    section === "events" ||
-    section === "projects" ||
-    section === "team" ||
-    section === "gallery" ||
-    section === "journal" ||
-    section === "announcements"
-      ? section
-      : null;
-  const isSectionPubliclyHidden =
-    toggleableSectionKey !== null &&
-    !Boolean(data.settings.sections?.[toggleableSectionKey]);
-
   return (
     <div className="flex flex-col gap-6">
       {toast && <ToastBanner toast={toast} />}
 
-      {isSectionPubliclyHidden && toggleableSectionKey && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-status-warning/50 bg-surface p-4">
-          <div className="flex items-center gap-2.5 text-sm text-text-primary">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
-            <span>
-              The <strong className="capitalize">{toggleableSectionKey}</strong> section is currently{" "}
-              <strong>hidden</strong> on the public website (visitors see &ldquo;Coming Soon&rdquo;).
-            </span>
-          </div>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={busy || !allowed("settings", "update")}
-            onClick={() =>
-              void runMutation({
-                resource: "settings",
-                action: "update",
-                payload: { sections: { [toggleableSectionKey]: true } },
-                successMessage: `${toggleableSectionKey} is now live on the public website.`,
-              })
-            }
-          >
-            Show {toggleableSectionKey} on Website
-          </Button>
-        </div>
-      )}
+      {hiddenNotice}
 
       {section === "applications" && (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-strong bg-surface p-4 sm:px-5">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
-                BECOME A MEMBER (/JOIN)
+                Join page
               </span>
               <Badge variant={data.settings.membership_open ? "success" : "warning"} mono>
                 {data.settings.membership_open ? "accepting applications" : "stopped"}
@@ -1001,12 +810,12 @@ export function AdminWorkspace({
                 action: "update",
                 payload: { membership_open: !data.settings.membership_open },
                 successMessage: data.settings.membership_open
-                  ? "Become a Member intake stopped."
-                  : "Become a Member intake turned ON.",
+                  ? "Membership applications are closed."
+                  : "Membership applications are open.",
               })
             }
           >
-            {data.settings.membership_open ? "Stop Intake" : "Turn On Intake"}
+            {data.settings.membership_open ? "Close applications" : "Open applications"}
           </Button>
         </div>
       )}
@@ -1029,7 +838,7 @@ export function AdminWorkspace({
                   : "border border-border bg-surface-secondary text-text-secondary hover:text-text-primary"
               )}
             >
-              {opt.replace("_", " ")}
+              {opt.replaceAll("_", " ")}
             </button>
           ))}
         </div>
@@ -1070,9 +879,28 @@ export function AdminWorkspace({
             </select>
           )}
 
+          {section === "registrations" && data.events.length > 0 && (
+            <select
+              aria-label="Show registrations for"
+              value={eventId}
+              onChange={(e) => {
+                setEventId(e.target.value);
+                setPage(1);
+              }}
+              className="max-w-full rounded border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary sm:max-w-60"
+            >
+              <option value="">All events</option>
+              {data.events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.title}
+                </option>
+              ))}
+            </select>
+          )}
+
           {section === "registrations" && (
             <a
-              href="/api/admin/registrations/export"
+              href={`/api/admin/registrations/export${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ""}`}
               className="inline-flex items-center gap-1.5 rounded border border-border bg-surface-secondary px-4 py-2 text-xs font-semibold text-text-primary hover:border-accent-secondary"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1098,12 +926,12 @@ export function AdminWorkspace({
       {pagedRows.length === 0 ? (
         <div className="rounded-md border border-border bg-surface p-12 text-center">
           <p className="font-display text-lg font-semibold text-text-primary">
-            {search || filter !== "all" || lifecycle !== "current"
+            {search || filter !== "all" || lifecycle !== "current" || eventId
               ? "Nothing matches these filters"
               : "Nothing here yet"}
           </p>
           <p className="mt-1 text-sm text-text-secondary">
-            {search || filter !== "all" || lifecycle !== "current"
+            {search || filter !== "all" || lifecycle !== "current" || eventId
               ? "Try a different filter or search."
               : canCreate
                 ? `Create the first ${itemName} to get started.`
@@ -1277,16 +1105,21 @@ export function AdminWorkspace({
                             { label: "Roll Number", value: String(row.raw.roll_number || "Auto-derived") },
                             { label: "Email", value: String(row.raw.email) },
                             { label: "Status", value: String(row.raw.status) },
+                            { label: "Branch", value: String(row.raw.branch || "Not given") },
+                            { label: "Year", value: String(row.raw.year_of_study || "Not given") },
                             { label: "Track", value: String(row.raw.primary_track) },
                             { label: "Skills / Tools", value: String(row.raw.skills_or_tools) },
                             { label: "Why Join", value: String(row.raw.why_join) },
                             { label: "Portfolio", value: String(row.raw.portfolio_url || "None") },
                           ],
                           links,
+                          notes: allowed("applications", "update")
+                            ? { id: row.id, value: String(row.raw.reviewer_notes ?? "") }
+                            : undefined,
                         });
                       }}
                     >
-                      Inspect
+                      Review
                     </Button>
                   </>
                 )}
@@ -1317,7 +1150,7 @@ export function AdminWorkspace({
                       type="button"
                       variant="secondary"
                       size="sm"
-                      onClick={() =>
+                      onClick={() => {
                         setDetailModal({
                           title: row.primary,
                           fields: [
@@ -1325,36 +1158,26 @@ export function AdminWorkspace({
                             { label: "Topic", value: String(row.raw.topic) },
                             { label: "Message", value: String(row.raw.message) },
                           ],
-                        })
-                      }
+                          links: [
+                            {
+                              label: "Reply by email",
+                              href: `mailto:${row.raw.email}?subject=${encodeURIComponent(`Re: ${row.primary}`)}`,
+                            },
+                          ],
+                        });
+                        if (row.raw.status === "unread" && allowed("messages", "update")) {
+                          void runMutation({
+                            resource: "messages",
+                            action: "update",
+                            id: row.id,
+                            payload: { status: "read" },
+                            successMessage: "Marked as read.",
+                          });
+                        }
+                      }}
                     >
                       Read
                     </Button>
-                  </>
-                )}
-
-                {section === "events" && (
-                  <>
-                    <select
-                      aria-label={`Event registration status for ${row.primary}`}
-                      value={String(row.raw.registration_status || "open")}
-                      disabled={busy}
-                      onChange={(e) =>
-                        runMutation({
-                          resource: "events",
-                          action: "update",
-                          id: row.id,
-                          payload: { registration_status: e.target.value },
-                          successMessage: `Registration set to ${e.target.value}.`,
-                        })
-                      }
-                      className="rounded-md border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
-                    >
-                      <option value="open">open</option>
-                      <option value="closing_soon">closing soon</option>
-                      <option value="full">full</option>
-                      <option value="closed">closed</option>
-                    </select>
                   </>
                 )}
 
@@ -1510,9 +1333,9 @@ export function AdminWorkspace({
         <ConfirmDialog
           label={confirmDelete.label}
           note={
-            confirmDelete.resource === "events"
-              ? "Deleting this event will also permanently delete all student registrations associated with it."
-              : undefined
+            publishable
+              ? "This cannot be undone. To take it off the website and keep it, use Archive."
+              : "This cannot be undone."
           }
           busy={busy}
           onCancel={() => setConfirmDelete(null)}
@@ -1521,10 +1344,7 @@ export function AdminWorkspace({
               resource: confirmDelete.resource,
               action: "delete",
               id: confirmDelete.id,
-              successMessage:
-                confirmDelete.resource === "events"
-                  ? `Deleted ${confirmDelete.label} and its associated registrations.`
-                  : `Deleted ${confirmDelete.label}.`,
+              successMessage: `Deleted ${confirmDelete.label}.`,
             });
             if (ok) setConfirmDelete(null);
           }}
@@ -1533,7 +1353,7 @@ export function AdminWorkspace({
 
       {detailModal && (
         <AdminDialog label={detailModal.title} onClose={() => setDetailModal(null)}>
-          <div className="flex w-full max-w-lg flex-col gap-4 rounded-md border border-border bg-surface p-6">
+          <div className="flex max-h-full w-full max-w-lg flex-col gap-4 overflow-y-auto overscroll-contain rounded-md border border-border bg-surface p-6">
             <div className="flex items-start justify-between gap-4">
               <h3 className="font-display text-lg font-semibold text-text-primary">
                 {detailModal.title}
@@ -1542,7 +1362,7 @@ export function AdminWorkspace({
                 type="button"
                 onClick={() => setDetailModal(null)}
                 aria-label="Close detail dialog"
-                className="rounded-md border border-border bg-surface-secondary p-1.5"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-secondary"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1556,6 +1376,36 @@ export function AdminWorkspace({
                   <p className="text-sm text-text-primary whitespace-pre-wrap">{f.value}</p>
                 </div>
               ))}
+              {detailModal.notes && (
+                <form
+                  className="flex flex-col items-start gap-2 border-t border-border pt-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const notes = String(new FormData(e.currentTarget).get("notes") ?? "");
+                    void runMutation({
+                      resource: "applications",
+                      action: "update",
+                      id: detailModal.notes!.id,
+                      payload: { reviewer_notes: notes.trim() || null },
+                      successMessage: "Notes saved.",
+                    });
+                  }}
+                >
+                  <label className="flex w-full flex-col gap-1 text-sm font-semibold">
+                    Private notes for reviewers
+                    <textarea
+                      name="notes"
+                      rows={3}
+                      maxLength={1000}
+                      defaultValue={detailModal.notes.value}
+                      className={inputBaseClass}
+                    />
+                  </label>
+                  <Button type="submit" variant="secondary" size="sm" disabled={busy}>
+                    Save notes
+                  </Button>
+                </form>
+              )}
               {detailModal.links && detailModal.links.length > 0 && (
                 <div className="flex flex-wrap gap-2 border-t border-border pt-3">
                   {detailModal.links.map((lnk) => (
@@ -1621,11 +1471,10 @@ function ConfirmDialog({
     <AdminDialog label="Confirm deletion" onClose={onCancel}>
       <div className="flex w-full max-w-md flex-col gap-4 rounded-md border border-border bg-surface p-6">
         <h3 className="font-display text-lg font-semibold text-text-primary">
-          Confirm Deletion
+          Delete for good?
         </h3>
         <p className="text-sm text-text-secondary">
-          Are you sure you want to permanently remove{" "}
-          <span className="font-semibold text-text-primary">{label}</span>?
+          <span className="font-semibold text-text-primary">{label}</span> will be erased.
         </p>
         {note && (
           <p className="rounded-md border border-status-error/30 bg-status-error/10 px-3 py-2 text-xs text-status-error">
@@ -1637,7 +1486,7 @@ function ConfirmDialog({
             Cancel
           </Button>
           <Button type="button" variant="danger" size="sm" disabled={busy} onClick={onConfirm}>
-            {busy ? "Deleting..." : "Delete Permanently"}
+            {busy ? "Deleting…" : "Delete permanently"}
           </Button>
         </div>
       </div>
@@ -1671,8 +1520,17 @@ function EditorModal({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const photos = Array.isArray(draft.gallery_images) ? (draft.gallery_images as string[]) : [];
 
+  const dirty = JSON.stringify(draft) !== JSON.stringify(editorState.original);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   function requestClose() {
-    if (JSON.stringify(draft) === JSON.stringify(editorState.original)) onClose();
+    if (!dirty) onClose();
     else setConfirmDiscard(true);
   }
 
@@ -1682,7 +1540,7 @@ function EditorModal({
         onSubmit={onSubmit}
         className={cn(
           "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-md border border-border-strong bg-surface shadow-2xl",
-          resource === "events" ? "max-w-3xl" : "max-w-2xl"
+          "max-w-2xl"
         )}
       >
         {/* Pinned Top Header */}
@@ -1691,29 +1549,6 @@ function EditorModal({
             <h3 className="font-display text-lg font-semibold capitalize text-text-primary">
               {mode === "create" ? "New" : "Edit"} {RESOURCE_LABELS[resource] ?? "record"}
             </h3>
-            {resource === "events" && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {[
-                  { id: "ev-step-1", label: "1. Core Info" },
-                  { id: "ev-step-2", label: "2. Venue & Image" },
-                  { id: "ev-step-3", label: "3. Form & Schedule" },
-                ].map((step) => (
-                  <a
-                    key={step.id}
-                    href={`#${step.id}`}
-                    onClick={(ev) => {
-                      ev.preventDefault();
-                      document
-                        .getElementById(step.id)
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
-                    className="rounded-full border border-border bg-surface-secondary px-2.5 py-0.5 font-mono text-[10px] font-semibold text-text-secondary transition-colors hover:border-accent hover:text-text-primary"
-                  >
-                    {step.label}
-                  </a>
-                ))}
-              </div>
-            )}
           </div>
           <button
             type="button"
@@ -1731,8 +1566,7 @@ function EditorModal({
           className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6"
         >
 
-        {(resource === "events" ||
-          resource === "projects" ||
+        {(resource === "projects" ||
           resource === "journal" ||
           resource === "announcements") && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1758,204 +1592,6 @@ function EditorModal({
               />
             </label>
           </div>
-        )}
-
-        {resource === "events" && (
-          <>
-            <div id="ev-step-1" className="rounded border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
-                Step 1 · Core Description &amp; Status
-              </span>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Summary
-                <input
-                  required
-                  value={val("summary")}
-                  onChange={(e) => onChange("summary", e.target.value)}
-                  placeholder="Short 1-line hook shown on event cards"
-                  className={inputBaseClass}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Description
-                <textarea
-                  required
-                  rows={3}
-                  value={val("description")}
-                  onChange={(e) => onChange("description", e.target.value)}
-                  placeholder="What students will build, learn, or ship in this session..."
-                  className={inputBaseClass}
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Category
-                  <select
-                    value={val("category")}
-                    onChange={(e) => onChange("category", e.target.value)}
-                    className={inputBaseClass}
-                  >
-                    <option value="Hackathon">Hackathon</option>
-                    <option value="Workshop">Workshop</option>
-                    <option value="Open Lab">Open Lab</option>
-                    <option value="Talk">Talk</option>
-                    <option value="Build Sprint">Build Sprint</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Lifecycle
-                  <select
-                    value={val("status")}
-                    onChange={(e) => onChange("status", e.target.value)}
-                    className={inputBaseClass}
-                  >
-                    <option value="upcoming">upcoming</option>
-                    <option value="ongoing">ongoing</option>
-                    <option value="past">past</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Registration
-                  <select
-                    value={val("registration_status")}
-                    onChange={(e) => onChange("registration_status", e.target.value)}
-                    className={inputBaseClass}
-                  >
-                    <option value="open">open</option>
-                    <option value="closing_soon">closing_soon</option>
-                    <option value="full">full</option>
-                    <option value="closed">closed</option>
-                  </select>
-                </label>
-              </div>
-            </div>
-
-            <div id="ev-step-2" className="rounded border border-border bg-surface-secondary/50 p-4 flex flex-col gap-3">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
-                Step 2 · Venue, Seats &amp; Cover Image
-              </span>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {(
-                  [
-                    ["starts_at", "Starts"],
-                    ["ends_at", "Ends"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label key={key} className="flex flex-col gap-1 text-xs font-semibold">
-                    {label}
-                    <input
-                      type="datetime-local"
-                      value={toLocalInput(draft[key])}
-                      onChange={(e) =>
-                        onChange(key, e.target.value ? new Date(e.target.value).toISOString() : null)
-                      }
-                      className={inputBaseClass}
-                    />
-                  </label>
-                ))}
-              </div>
-              <p className="text-xs text-text-secondary">
-                With a start time, the event moves from upcoming to ongoing to past by itself.
-              </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Date shown to visitors
-                  <input
-                    required={!draft.starts_at}
-                    placeholder="Uses the start time if empty"
-                    value={val("event_date_label")}
-                    onChange={(e) => onChange("event_date_label", e.target.value)}
-                    className={inputBaseClass}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Venue
-                  <input
-                    required
-                    value={val("venue")}
-                    onChange={(e) => onChange("venue", e.target.value)}
-                    className={inputBaseClass}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-semibold">
-                  Capacity
-                  <input
-                    type="number"
-                    min={1}
-                    required
-                    value={val("capacity")}
-                    onChange={(e) => onChange("capacity", Number(e.target.value))}
-                    className={inputBaseClass}
-                  />
-                </label>
-              </div>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Eligibility
-                <input
-                  required
-                  value={val("eligibility")}
-                  onChange={(e) => onChange("eligibility", e.target.value)}
-                  className={inputBaseClass}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                External registration link (optional)
-                <input
-                  type="url"
-                  value={val("registration_url")}
-                  onChange={(e) => onChange("registration_url", e.target.value)}
-                  placeholder="https://… (replaces the built-in registration form)"
-                  className={inputBaseClass}
-                />
-              </label>
-              <AdminImageInput
-                label="Cover Image"
-                folder="events"
-                required
-                value={val("cover_image")}
-                onChange={(url) => onChange("cover_image", url)}
-                presets={[
-                  { label: "Hackathon", path: "/images/event-hackathon.webp" },
-                  { label: "Campus Studio", path: "/images/campus-studio.webp" },
-                  { label: "Rover Build", path: "/images/project-rover.webp" },
-                  { label: "Hardware Bench", path: "/images/macro-hardware.webp" },
-                ]}
-              />
-              <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
-                <input
-                  type="checkbox"
-                  checked={boolVal("featured")}
-                  onChange={(e) => onChange("featured", e.target.checked)}
-                  className="h-4 w-4 rounded border-border accent-accent"
-                />
-                <span>Featured event on Home page</span>
-              </label>
-            </div>
-
-            <div id="ev-step-3" className="rounded border border-border bg-surface-secondary/50 p-4 flex flex-col gap-2">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-secondary">
-                Step 3 · Registration Form Builder, Prerequisites &amp; Schedule
-              </span>
-              <AdminEventFieldsEditor
-                schedule={
-                  Array.isArray(draft.schedule)
-                    ? (draft.schedule as Array<{ time: string; title: string; detail: string }>)
-                    : []
-                }
-                requirements={
-                  Array.isArray(draft.requirements) ? (draft.requirements as string[]) : []
-                }
-                customFields={
-                  Array.isArray(draft.custom_fields)
-                    ? (draft.custom_fields as EventCustomField[])
-                    : []
-                }
-                onChangeSchedule={(next) => onChange("schedule", next)}
-                onChangeRequirements={(next) => onChange("requirements", next)}
-                onChangeCustomFields={(next) => onChange("custom_fields", next)}
-              />
-            </div>
-          </>
         )}
 
         {resource === "projects" && (
@@ -2157,10 +1793,10 @@ function EditorModal({
                   onChange={(e) => onChange("group_type", e.target.value)}
                   className={inputBaseClass}
                 >
-                  <option value="faculty">faculty</option>
-                  <option value="leadership">leadership</option>
-                  <option value="executive">executive</option>
-                  <option value="working_group">working_group</option>
+                  <option value="faculty">Faculty</option>
+                  <option value="leadership">Leadership</option>
+                  <option value="executive">Executive</option>
+                  <option value="working_group">Working group</option>
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold">
@@ -2514,10 +2150,10 @@ function EditorModal({
                 onChange={(e) => onChange("role", e.target.value)}
                 className={inputBaseClass}
               >
-                <option value="super_admin">super_admin</option>
-                <option value="admin">admin</option>
-                <option value="editor">editor</option>
-                <option value="moderator">moderator</option>
+                <option value="super_admin">Super admin</option>
+                <option value="admin">Admin</option>
+                <option value="editor">Editor: content only</option>
+                <option value="moderator">Moderator: registrations, applications, messages</option>
               </select>
             </label>
           </div>
@@ -2747,7 +2383,7 @@ function SettingsSection({
             }
             className="h-4 w-4 rounded border-border accent-accent"
           />
-          <span>Become a Member (/join) ON — Accepting public membership applications</span>
+          <span>Accept membership applications on the Join page</span>
         </label>
         <Button type="submit" variant="primary" size="sm" disabled={busy} className="w-fit">
           {busy ? "Saving…" : "Save settings"}
@@ -2761,8 +2397,7 @@ function SettingsSection({
               Authorized Administrators
             </h2>
             <p className="text-xs text-text-secondary">
-              Managed via <code>admin_roles</code>. Only <code>super_admin</code> may add or
-              remove coordinators.
+              Only a super admin can add or remove people here.
             </p>
           </div>
           {session.role === "super_admin" && (
@@ -2785,7 +2420,7 @@ function SettingsSection({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" mono>
-                  {role.role}
+                  {role.role.replace("_", " ")}
                 </Badge>
                 <Badge variant={role.is_active ? "success" : "neutral"} mono>
                   {role.is_active ? "active" : "disabled"}

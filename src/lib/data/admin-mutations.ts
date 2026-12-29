@@ -3,6 +3,8 @@ import { ObjectId } from "mongodb";
 import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
 import { bumpContentRevision } from "@/lib/data/content-revision";
 import type { AdminUserRecord, ClubEvent, EventRegistration } from "@/lib/types/domain";
+import { fieldErrorsFrom } from "@/lib/validations/messages";
+import { adminEventSchema } from "@/lib/validations/schemas";
 
 export type ResourceName =
   | "events"
@@ -57,7 +59,7 @@ interface MutationParams {
 
 type MutationResult =
   | { ok: true; data: unknown; liveSync?: boolean }
-  | { ok: false; error: string; code?: "CONFLICT" };
+  | { ok: false; error: string; code?: "CONFLICT"; fieldErrors?: Record<string, string> };
 
 /** Submissions and accounts never appear on public pages, so they do not trigger a live refresh. */
 const PRIVATE_RESOURCES: ResourceName[] = ["applications", "messages", "adminRoles", "members"];
@@ -102,6 +104,35 @@ function applyPublishingRules(
     const words = patch.content.split(/\s+/).filter(Boolean).length;
     patch.reading_time_minutes = Math.max(1, Math.round(words / 220));
   }
+}
+
+/**
+ * Drafts may be incomplete, so the full rules run when an event goes public. Once it is public,
+ * only the fields being changed are checked: an older event must not block an unrelated edit.
+ */
+function checkEventUpdate(
+  existing: Record<string, unknown>,
+  patch: Record<string, unknown>
+): Record<string, string> | null {
+  const merged = { ...existing, ...patch };
+  const errors: Record<string, string> = {};
+  const time = (key: string) => (merged[key] ? Date.parse(String(merged[key])) : NaN);
+  if (time("ends_at") < time("starts_at")) {
+    errors.ends_at = "The event cannot end before it starts.";
+  }
+  if (time("registration_closes_at") <= time("registration_opens_at")) {
+    errors.registration_closes_at = "Registration must close after it opens.";
+  }
+  if (merged.is_published) {
+    const issues = adminEventSchema.safeParse(merged).error?.issues ?? [];
+    Object.assign(
+      errors,
+      fieldErrorsFrom(
+        existing.is_published ? issues.filter((i) => String(i.path[0]) in patch) : issues
+      )
+    );
+  }
+  return Object.keys(errors).length > 0 ? errors : null;
 }
 
 async function applyMutation(params: MutationParams): Promise<MutationResult> {
@@ -260,10 +291,22 @@ async function applyMutation(params: MutationParams): Promise<MutationResult> {
       applyPublishingRules(resource, patch, existing);
 
       if (resource === "events") {
-        const startsAt = ("starts_at" in patch ? patch.starts_at : existing.starts_at) as string | null;
-        const endsAt = ("ends_at" in patch ? patch.ends_at : existing.ends_at) as string | null;
-        if (startsAt && endsAt && Date.parse(endsAt) < Date.parse(startsAt)) {
-          return { ok: false, error: "The event cannot end before it starts." };
+        const fieldErrors = checkEventUpdate(existing, patch);
+        if (fieldErrors) {
+          const messages = Object.values(fieldErrors);
+          const publishing = patch.is_published === true && !existing.is_published;
+          return {
+            ok: false,
+            error: publishing ? `Not ready to publish yet. ${messages.join(" ")}` : messages[0],
+            fieldErrors,
+          };
+        }
+        // Links people already shared keep working after a rename
+        if (typeof patch.slug === "string" && patch.slug !== existing.slug) {
+          const earlier = (existing.previous_slugs as string[] | undefined) ?? [];
+          patch.previous_slugs = [...new Set([...earlier, String(existing.slug)])].filter(
+            (slug) => slug !== patch.slug
+          );
         }
       }
 
@@ -353,7 +396,11 @@ async function applyMutation(params: MutationParams): Promise<MutationResult> {
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Database error.";
     if (msg.includes("E11000")) {
-      return { ok: false, error: "A record with that unique email or slug already exists." };
+      const bySlug = msg.includes("slug");
+      const error = bySlug
+        ? "Another page already uses this web address. Choose a different one."
+        : "A record with this email already exists.";
+      return { ok: false, error, ...(bySlug && { fieldErrors: { slug: error } }) };
     }
     console.error(`[admin] ${action} ${resource} failed:`, err);
     return { ok: false, error: "The change could not be saved. Please try again." };

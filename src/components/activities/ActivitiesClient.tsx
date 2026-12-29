@@ -5,8 +5,9 @@ import Link from "next/link";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
-import type { ClubEvent, ClubProject } from "@/lib/types/domain";
+import type { ClubProject } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
+import { REGISTRATION_LABELS, type EventCardData } from "@/lib/utilities/event-time";
 
 interface TrackItem {
   id: string;
@@ -133,7 +134,7 @@ export function ActivitiesClient({
   events,
 }: {
   projects: ClubProject[];
-  events: ClubEvent[];
+  events: EventCardData[];
 }) {
   const [activeId, setActiveId] = useState(TRACKS[0].id);
   const active = TRACKS.find((t) => t.id === activeId) ?? TRACKS[0];
@@ -245,8 +246,8 @@ export function ActivitiesClient({
               id: ev.id,
               href: `/events/${ev.slug}`,
               title: ev.title,
-              detail: `${ev.category}, ${ev.registered_count} of ${ev.capacity} seats filled`,
-              status: ev.registration_status.replace("_", " "),
+              detail: [ev.category, ev.dateLabel].filter(Boolean).join(", "),
+              status: REGISTRATION_LABELS[ev.registration],
             }))}
         />
       </div>

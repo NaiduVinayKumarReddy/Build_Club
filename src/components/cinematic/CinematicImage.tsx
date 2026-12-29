@@ -58,11 +58,11 @@ function resolveImageSrc(src: string): string {
 
 export function CinematicImage({ src, alt, className, ...props }: ImageProps) {
   const resolvedSrc = typeof src === "string" ? resolveImageSrc(src) : src;
-  // External and uploaded images are not sent through the optimizer
+  // Uploads are resized by the optimizer. External images are not: it must not become an open proxy
   const isDynamicSrc =
     typeof resolvedSrc === "string" &&
     (/^(https?:)?\/\//i.test(resolvedSrc) ||
-      resolvedSrc.startsWith("/api/") ||
+      (resolvedSrc.startsWith("/api/") && !resolvedSrc.startsWith("/api/media/")) ||
       resolvedSrc.startsWith("data:"));
 
   return (

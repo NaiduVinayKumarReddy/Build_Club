@@ -11,7 +11,7 @@ import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "My Profile — BUILD CLUB",
+  title: "My Profile",
   description: "Manage your BUILD CLUB profile photo, LinkedIn profile, and resume.",
   robots: { index: false, follow: false },
 };

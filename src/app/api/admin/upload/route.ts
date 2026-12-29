@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { getAdminAuthStatus } from "@/lib/auth/admin-session";
 import { can } from "@/lib/auth/permissions";
 import { isCrossOriginRequest } from "@/lib/utilities/request-guard";
+import { deleteUnusedMedia, listMedia } from "@/lib/data/media-library";
 import { getCmsMediaCollection, isMongoConfigured } from "@/lib/db/mongodb";
 
 const MAX_CMS_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -74,6 +75,40 @@ function detectImageMime(
 function sanitizeFileName(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
   return cleaned.slice(0, 120) || "image";
+}
+
+/** Error response when the caller may not manage images, otherwise null. */
+async function refuse(action: "read" | "delete"): Promise<NextResponse | null> {
+  if (!isMongoConfigured()) {
+    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+  }
+  const auth = await getAdminAuthStatus();
+  if (auth.status === "unauthenticated") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (auth.status === "forbidden" || !can(auth.session.role, "gallery", action)) {
+    return NextResponse.json({ error: "Your role cannot manage images." }, { status: 403 });
+  }
+  return null;
+}
+
+export async function GET() {
+  return (
+    (await refuse("read")) ??
+    NextResponse.json({ items: await listMedia() }, { headers: { "Cache-Control": "no-store" } })
+  );
+}
+
+export async function DELETE(req: NextRequest) {
+  if (isCrossOriginRequest(req.headers)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
+  const refused = await refuse("delete");
+  if (refused) return refused;
+  const result = await deleteUnusedMedia(req.nextUrl.searchParams.get("id") ?? "");
+  return result.ok
+    ? NextResponse.json({ ok: true })
+    : NextResponse.json({ error: result.error }, { status: result.status });
 }
 
 export async function POST(req: NextRequest) {

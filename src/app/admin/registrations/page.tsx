@@ -5,7 +5,12 @@ import { requireAdminPage } from "@/lib/auth/require-admin";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminRegistrationsPage() {
+export default async function AdminRegistrationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ event?: string | string[] }>;
+}) {
+  const { event } = await searchParams;
   const { session, snapshot } = await requireAdminPage("registrations");
 
   return (
@@ -14,7 +19,7 @@ export default async function AdminRegistrationsPage() {
       title="Registration Management"
       subtitle="Inspect attendee submissions, update slot statuses, and export verified CSV rosters."
     >
-      <AdminWorkspace section="registrations" session={session} initialData={snapshot} />
+      <AdminWorkspace section="registrations" session={session} initialData={snapshot} eventId={typeof event === "string" ? event : undefined} />
     </AdminShell>
   );
 }

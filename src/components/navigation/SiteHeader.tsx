@@ -169,7 +169,7 @@ export function SiteHeader() {
             id="mobile-nav"
             aria-label="Mobile navigation"
             className={cn(
-              "max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-soft-border bg-surface px-gutter-md py-gutter-md",
+              "menu-enter max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-soft-border bg-surface px-gutter-md py-gutter-md",
               !longNav && "lg:hidden"
             )}
           >

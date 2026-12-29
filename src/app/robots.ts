@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/utilities/site-url";
+
+// The address is only known for certain on the running server
+export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = siteUrl();
   return {
     rules: [
       {

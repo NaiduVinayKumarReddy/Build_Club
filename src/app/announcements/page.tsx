@@ -18,6 +18,7 @@ export const metadata = {
   title: "Announcements & Bulletins",
   description:
     "Official announcements, intake updates, lab schedules, and showcase calls from BUILD CLUB.",
+  alternates: { canonical: "/announcements" },
 };
 
 export default async function AnnouncementsPage() {

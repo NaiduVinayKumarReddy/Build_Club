@@ -14,6 +14,7 @@ export const metadata = {
   title: "About",
   description:
     "Mission, values and the seven-step build process of BUILD CLUB, the student engineering workshop at Vishnu Institute of Technology.",
+  alternates: { canonical: "/about" },
 };
 
 const PRINCIPLES = [

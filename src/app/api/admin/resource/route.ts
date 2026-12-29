@@ -8,10 +8,12 @@ import {
 } from "@/lib/data/admin-mutations";
 import { getAdminSnapshot } from "@/lib/data/repository";
 import { isCrossOriginRequest } from "@/lib/utilities/request-guard";
+import { fieldErrorsFrom } from "@/lib/validations/messages";
 import {
   adminAnnouncementSchema,
   adminApplicationUpdateSchema,
   adminComponentSchema,
+  adminEventDraftSchema,
   adminEventSchema,
   adminGallerySchema,
   adminJournalSchema,
@@ -45,7 +47,7 @@ type SafeParseSchema = {
   safeParse: (v: unknown) => {
     success: boolean;
     data?: Record<string, unknown>;
-    error?: { issues: Array<{ message: string }> };
+    error?: { issues: Parameters<typeof fieldErrorsFrom>[0] };
   };
 };
 
@@ -61,7 +63,8 @@ const CREATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
 };
 
 const UPDATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
-  events: adminEventSchema.partial() as unknown as SafeParseSchema,
+  // The full event rules run in the mutation, where the stored record is known
+  events: adminEventDraftSchema.partial() as unknown as SafeParseSchema,
   projects: adminProjectSchema.partial() as unknown as SafeParseSchema,
   team: adminTeamSchema.partial() as unknown as SafeParseSchema,
   gallery: adminGallerySchema.partial() as unknown as SafeParseSchema,
@@ -75,6 +78,14 @@ const UPDATE_SCHEMA_MAP: Partial<Record<ResourceName, SafeParseSchema>> = {
   applications: adminApplicationUpdateSchema as unknown as SafeParseSchema,
   messages: adminMessageUpdateSchema as unknown as SafeParseSchema,
 };
+
+function invalid(issues: Parameters<typeof fieldErrorsFrom>[0] = []) {
+  const fieldErrors = fieldErrorsFrom(issues);
+  return NextResponse.json(
+    { error: Object.values(fieldErrors)[0] ?? "Some fields are not valid.", fieldErrors },
+    { status: 400 }
+  );
+}
 
 function revalidatePublicSite() {
   for (const route of [
@@ -182,15 +193,13 @@ export async function POST(req: NextRequest) {
     if (!payload) {
       return NextResponse.json({ error: "Missing payload." }, { status: 400 });
     }
-    const validator = CREATE_SCHEMA_MAP[resource];
+    const isEventDraft = resource === "events" && payload.is_published === false;
+    const validator = isEventDraft
+      ? (adminEventDraftSchema as unknown as SafeParseSchema)
+      : CREATE_SCHEMA_MAP[resource];
     if (validator) {
       const check = validator.safeParse(payload);
-      if (!check.success) {
-        return NextResponse.json(
-          { error: check.error?.issues[0]?.message || "Validation failed." },
-          { status: 400 }
-        );
-      }
+      if (!check.success) return invalid(check.error?.issues);
       validatedPayload = check.data;
     }
   } else if (action === "update") {
@@ -200,12 +209,7 @@ export async function POST(req: NextRequest) {
     const validator = UPDATE_SCHEMA_MAP[resource];
     if (validator) {
       const check = validator.safeParse(payload);
-      if (!check.success) {
-        return NextResponse.json(
-          { error: check.error?.issues[0]?.message || "Validation failed." },
-          { status: 400 }
-        );
-      }
+      if (!check.success) return invalid(check.error?.issues);
       // Zod fills defaults even on partial schemas. Keep only the fields that were sent, or
       // toggling one switch would reset the schedule, dates and published state.
       validatedPayload = Object.fromEntries(
@@ -214,13 +218,22 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (resource === "events" && validatedPayload?.starts_at && validatedPayload.ends_at) {
-    if (String(validatedPayload.ends_at) < String(validatedPayload.starts_at)) {
-      return NextResponse.json(
-        { error: "The event cannot end before it starts." },
-        { status: 400 }
-      );
+  if (resource === "events" && action === "create") {
+    const { starts_at, ends_at, registration_opens_at, registration_closes_at } =
+      validatedPayload as Record<string, string | null>;
+    const fieldErrors: Record<string, string> = {};
+    if (starts_at && ends_at && ends_at < starts_at) {
+      fieldErrors.ends_at = "The event cannot end before it starts.";
     }
+    if (
+      registration_opens_at &&
+      registration_closes_at &&
+      registration_closes_at <= registration_opens_at
+    ) {
+      fieldErrors.registration_closes_at = "Registration must close after it opens.";
+    }
+    const [error] = Object.values(fieldErrors);
+    if (error) return NextResponse.json({ error, fieldErrors }, { status: 400 });
   }
 
   const result = await mutateAdminResource({
@@ -235,7 +248,7 @@ export async function POST(req: NextRequest) {
 
   if (!result.ok) {
     return NextResponse.json(
-      { error: result.error },
+      { error: result.error, fieldErrors: result.fieldErrors },
       { status: result.code === "CONFLICT" ? 409 : 400 }
     );
   }

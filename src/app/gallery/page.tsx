@@ -16,8 +16,9 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Gallery — BUILD CLUB",
+  title: "Gallery",
   description: "Photos from BUILD CLUB build nights, hardware projects, and workshops.",
+  alternates: { canonical: "/gallery" },
 };
 
 export default async function GalleryPage() {

@@ -15,9 +15,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Our Team — BUILD CLUB",
+  title: "Our Team",
   description:
     "Faculty coordinators, student leads, technical leads, design and operations coordinators of BUILD CLUB.",
+  alternates: { canonical: "/team" },
 };
 
 export default async function TeamPage() {

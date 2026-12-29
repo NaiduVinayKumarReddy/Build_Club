@@ -10,9 +10,10 @@ import { getSiteChrome, getVisibleCmsComponents } from "@/lib/data/repository";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Contact — BUILD CLUB",
+  title: "Contact",
   description:
     "Contact BUILD CLUB for workshops, collaborations, and general questions.",
+  alternates: { canonical: "/contact" },
 };
 
 const panel =

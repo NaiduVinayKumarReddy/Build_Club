@@ -29,10 +29,10 @@ export default async function AnnouncementsPage() {
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
           eyebrow="ANNOUNCEMENTS"
           title="Club Notices &amp; Workshop Schedules"
@@ -45,13 +45,12 @@ export default async function AnnouncementsPage() {
 
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-        <section className="py-[clamp(24px,3vw,40px)]">
-          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+        <section className="bg-surface">
+          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
             {sections.announcements ? (
               <AnnouncementsClient items={announcements} />
             ) : (
               <ComingSoonPanel
-                eyebrow="NOTICES COMING SOON"
                 title="Announcements will be posted soon."
                 description="Orientation dates, batch openings, and open workshop timings will be shared here soon."
                 ctaHref="/join"

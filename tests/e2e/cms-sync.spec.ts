@@ -150,3 +150,53 @@ test("editor reports failures, protects unsaved work and closes with Escape", as
   await editor.getByRole("button", { name: "Discard" }).click();
   await expect(admin.getByRole("dialog")).toHaveCount(0);
 });
+
+test("answers typed before sign-in come back, and the application is stored", async ({ browser }) => {
+  const visitor = await openAs(browser, "visitor", "/join");
+  await visitor.getByLabel("Full Name").fill("Asha Rao");
+  await visitor.getByLabel("Vishnu Institute Roll Number").fill("23PA1A0999");
+  await visitor.getByLabel("Institutional Email").fill("23pa1a0999@vishnu.edu.in");
+  await visitor.getByLabel("Branch").selectOption("CIVIL");
+  await visitor.getByLabel("Year of Study").selectOption("1st Year");
+  await visitor.getByLabel("Primary Studio Track").selectOption("Still Exploring");
+  await visitor.getByLabel("Tools, Languages, or Interests").fill("None yet");
+  await visitor.getByLabel("What would you like to build").fill("A bridge that reports its own load.");
+  await visitor.getByRole("button", { name: "Submit Application" }).click();
+  await expect(visitor.getByTestId("login-required-gate")).toBeVisible();
+  expect(await server.db.collection("membership_applications").countDocuments()).toBe(0);
+
+  // Google sign-in ends with this cookie and a return to the same page
+  await visitor
+    .context()
+    .addCookies([{ name: "bc_member_jwt", value: server.tokens.student, url: server.base }]);
+  await visitor.goto("/join");
+  await expect(visitor.getByLabel("Full Name")).toHaveValue("Asha Rao");
+  await expect(visitor.getByLabel("Institutional Email")).toHaveValue("qa-student@vishnu.edu.in");
+  await visitor.getByRole("button", { name: "Submit Application" }).click();
+  await expect(visitor.getByText("Application received")).toBeVisible();
+
+  const saved = await server.db.collection("membership_applications").findOne({});
+  expect(saved).toMatchObject({
+    full_name: "Asha Rao",
+    email: "qa-student@vishnu.edu.in",
+    branch: "CIVIL",
+    year_of_study: "1st Year",
+    primary_track: "Still Exploring",
+    status: "pending",
+  });
+});
+
+test("gallery photos open in a viewer that works from the keyboard", async ({ browser }) => {
+  const visitor = await openAs(browser, "visitor", "/gallery");
+  const photo = visitor.getByRole("button", { name: /Autonomous Rover Chassis/ });
+  await photo.click();
+  const viewer = visitor.getByRole("dialog");
+  await expect(viewer.getByRole("heading", { name: "Autonomous Rover Chassis" })).toBeVisible();
+  await visitor.keyboard.press("ArrowRight");
+  await expect(viewer.getByRole("heading", { name: "PCB & Soldering Bench" })).toBeVisible();
+  await visitor.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+  await expect(photo).toBeFocused();
+  await visitor.getByRole("tab", { name: "Hackathons" }).click();
+  await expect(photo).toHaveCount(0);
+});

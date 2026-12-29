@@ -144,7 +144,7 @@ export function EventRegistrationForm({
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-secondary p-5 text-sm text-text-secondary">
+      <div className="flex items-center gap-2 rounded-md border border-border bg-surface-secondary p-5 text-sm text-text-secondary">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         <span>Checking your @vishnu.edu.in session...</span>
       </div>
@@ -154,12 +154,12 @@ export function EventRegistrationForm({
   if (!user) {
     if (isClosed) {
       return (
-        <div className="rounded-2xl border border-border bg-surface-secondary p-6">
-          <p className="font-mono text-xs uppercase tracking-wider text-status-error">
-            REGISTRATION CLOSED
+        <div className="rounded-md border border-border bg-surface-secondary p-6">
+          <p className="font-mono text-mono-sm uppercase text-status-error">
+            Registration closed
           </p>
-          <h3 className="mt-1 font-display text-lg font-bold text-text-primary">
-            Workbench slots for {eventTitle} are closed.
+          <h3 className="mt-1 font-display text-lg font-semibold text-text-primary">
+            Registration for {eventTitle} is closed.
           </h3>
           <p className="mt-2 text-xs text-text-secondary">
             Already registered?{" "}
@@ -190,7 +190,7 @@ export function EventRegistrationForm({
         <div
           role="status"
           data-testid="registration-status-banner"
-          className="flex flex-col gap-2.5 rounded-2xl border border-border-strong bg-surface-secondary p-5"
+          className="flex flex-col gap-2.5 rounded-md border border-border-strong bg-surface-secondary p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -199,8 +199,8 @@ export function EventRegistrationForm({
               ) : (
                 <Clock className="h-4 w-4 text-status-warning" aria-hidden="true" />
               )}
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-text-secondary">
-                YOUR REGISTRATION STATUS
+              <span className="font-label text-label-lg text-text-primary">
+                Your registration
               </span>
             </div>
             <Badge variant={statusMeta.variant} mono>
@@ -217,19 +217,19 @@ export function EventRegistrationForm({
                   savedRecord.updated_at || savedRecord.created_at
                 )}). Resubmitting below replaces this entry cleanly with no duplicates.`}
           </p>
-          <p className="font-mono text-[11px] text-text-muted">
+          <p className="font-mono text-xs text-text-muted">
             Reference ID: {savedRecord.id}
           </p>
         </div>
       )}
 
       {isClosed ? (
-        <div className="rounded-2xl border border-border bg-surface-secondary p-6">
-          <p className="font-mono text-xs uppercase tracking-wider text-status-error">
-            REGISTRATION CLOSED
+        <div className="rounded-md border border-border bg-surface-secondary p-6">
+          <p className="font-mono text-mono-sm uppercase text-status-error">
+            Registration closed
           </p>
-          <h3 className="mt-1 font-display text-lg font-bold text-text-primary">
-            Workbench slots for {eventTitle} are closed.
+          <h3 className="mt-1 font-display text-lg font-semibold text-text-primary">
+            Registration for {eventTitle} is closed.
           </h3>
         </div>
       ) : (
@@ -237,16 +237,16 @@ export function EventRegistrationForm({
           {errorMsg && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-status-error bg-surface-secondary p-3.5 text-sm text-status-error"
+              className="flex items-start gap-2.5 rounded-md border border-status-error bg-surface-secondary p-3.5 text-sm text-status-error"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface-secondary px-4 py-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface-secondary px-4 py-3 sm:grid-cols-2">
             <div>
-              <span className="block font-mono text-[10px] uppercase text-text-muted">
+              <span className="block font-mono text-xs uppercase text-text-muted">
                 Verified Email
               </span>
               <span className="text-xs font-medium text-text-primary break-all">
@@ -254,8 +254,8 @@ export function EventRegistrationForm({
               </span>
             </div>
             <div>
-              <span className="block font-mono text-[10px] uppercase text-text-muted">
-                Roll Number (Auto-Fetched)
+              <span className="block font-mono text-xs uppercase text-text-muted">
+                Roll Number
               </span>
               <span className="font-mono text-xs font-bold text-accent-text">
                 {effectiveRollNumber}
@@ -318,7 +318,7 @@ export function EventRegistrationForm({
                 <div key={field.id} className="flex flex-col gap-1">
                   <label
                     htmlFor={inputId}
-                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary"
+                    className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary"
                   >
                     <input
                       id={inputId}

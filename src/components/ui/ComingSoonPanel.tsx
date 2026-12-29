@@ -1,107 +1,43 @@
 import React from "react";
-import Link from "next/link";
-import { ArrowRight, Clock3 } from "lucide-react";
-import { cn } from "@/lib/utilities/cn";
+import { ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 
 export interface ComingSoonPanelProps {
-  eyebrow?: string;
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
   ctaHref?: string;
   ctaLabel?: string;
   secondaryHref?: string;
   secondaryLabel?: string;
-  compact?: boolean;
-  className?: string;
 }
 
-/**
- * Token-driven "Coming Soon" placeholder card for sections awaiting finalized club details.
- */
+/** Centred empty state: says what will appear here and offers a next step. */
 export function ComingSoonPanel({
-  eyebrow = "COMING SOON",
-  title = "Details will be shared soon.",
-  description = "Our student team is updating this page with real details. Check back soon or apply to join the club.",
+  title,
+  description,
   ctaHref,
   ctaLabel,
   secondaryHref,
   secondaryLabel,
-  compact = false,
-  className,
 }: ComingSoonPanelProps) {
-  if (compact) {
-    return (
-      <div
-        className={cn(
-          "glass-metal-subtle flex flex-col justify-between gap-2.5 rounded-lg p-4",
-          className
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-accent-text">
-            <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-          </span>
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-secondary">
-            {eyebrow}
-          </span>
-        </div>
-        <p className="font-display text-base font-bold text-text-primary">{title}</p>
-        <p className="text-sm leading-relaxed text-text-secondary [text-wrap:pretty]">
-          {description}
-        </p>
-        {ctaHref && ctaLabel && (
-          <Link
-            href={ctaHref}
-            className="mt-1 inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-accent-text transition-colors hover:text-accent"
-          >
-            <span>{ctaLabel}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div
-      className={cn(
-        "glass-metal relative overflow-hidden rounded-lg p-5 sm:p-7",
-        className
-      )}
-    >
-      <div className="flex max-w-2xl flex-col gap-3">
-        <div className="inline-flex w-fit items-center gap-2 rounded border border-border-strong bg-surface-secondary px-3 py-1 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-          <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{eyebrow}</span>
+    <div className="py-section-sm md:py-section-md">
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-md border border-soft-border bg-clean-off-white p-gutter-xl text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-sm border border-soft-border bg-mist-mint text-on-mist-mint">
+          <Icon name="calendar_today" size={24} />
         </div>
-
-        <h3 className="font-display text-2xl font-bold tracking-tight text-text-primary sm:text-3xl [text-wrap:balance]">
-          {title}
-        </h3>
-
-        <p className="text-sm leading-relaxed text-text-secondary sm:text-base [text-wrap:pretty]">
-          {description}
-        </p>
-
+        <div className="flex flex-col gap-gutter-xs">
+          <h2 className="font-headline text-headline-md text-on-surface">{title}</h2>
+          <p className="text-pretty font-body text-body-md text-on-surface-variant">{description}</p>
+        </div>
         {(ctaHref || secondaryHref) && (
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            {ctaHref && ctaLabel && (
-              <Link
-                href={ctaHref}
-                className="anamorphic-btn inline-flex min-h-[44px] items-center gap-2 rounded border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-on-accent transition-colors hover:bg-accent-hover"
-              >
-                <span>{ctaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            )}
+          <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
             {secondaryHref && secondaryLabel && (
-              <Link
-                href={secondaryHref}
-                className="glass-metal-subtle inline-flex min-h-[44px] items-center gap-2 rounded px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-text-primary transition-colors hover:border-accent-secondary"
-              >
-                <span>{secondaryLabel}</span>
-              </Link>
+              <ButtonLink href={secondaryHref} variant="secondary">
+                {secondaryLabel}
+              </ButtonLink>
             )}
+            {ctaHref && ctaLabel && <ButtonLink href={ctaHref}>{ctaLabel}</ButtonLink>}
           </div>
         )}
       </div>

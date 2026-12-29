@@ -41,7 +41,7 @@ function ArticleBody({ content }: { content: string }) {
           return (
             <h2
               key={i}
-              className="mt-5 font-display text-2xl font-bold tracking-tight text-text-primary sm:text-3xl"
+              className="mt-5 font-display text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl"
             >
               {lines[0].slice(3)}
             </h2>
@@ -74,11 +74,11 @@ export default async function JournalPostPage({ params }: Props) {
   if (!post) notFound();
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-text-primary">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
       {!post.is_published && <DraftPreviewBanner />}
-      <main id="main-content" tabIndex={-1} className="flex-1">
-        <article className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)] py-[clamp(28px,4vw,56px)]">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <article className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-[clamp(28px,4vw,56px)]">
           <Link
             href="/journal"
             className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-accent-secondary hover:text-accent-text"
@@ -87,7 +87,7 @@ export default async function JournalPostPage({ params }: Props) {
             <span>Journal</span>
           </Link>
           <header className="mt-4 max-w-5xl">
-            <h1 className="font-display text-[clamp(34px,5.6vw,76px)] font-bold leading-[1] tracking-[-0.035em] [text-wrap:balance]">
+            <h1 className="max-w-4xl text-balance font-display text-display-md-mobile text-on-surface md:text-display-md">
               {post.title}
             </h1>
             <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-text-secondary">

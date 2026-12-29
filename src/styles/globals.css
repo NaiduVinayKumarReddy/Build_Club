@@ -1,111 +1,156 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
+/* BUILD CLUB Workshop Editorial design system. Light mode only. */
 :root {
-  /* THE FORGE FILM — Daylight Industrial Studio Palette (Default Light) */
-  --bone: #F4F1EA;
-  --raised: #FBF9F4;
-  --sunken: #ECE7DC;
-  --ink: #121513;
-  --graphite: #1B1F1D;
-  --graphite-soft: #3A403C;
-  --steel: #8A8F8B;
-  --hairline: #DDD7CA;
-  --teal-tint: #123B3A;
-  --copper: #E0652F;
-  --copper-hot: #FF8A4C;
-  --copper-deep: #A94016;
-  --lime: #C6F24E;
-  --lime-ink: #445A00;
+  --ink: #122321;
+  --off-white: #F8FBFA;
+  --teal-deep: #1A4E4D;
 
-  /* Semantic Theme Tokens (Light) */
-  --background: var(--bone);
-  --surface: var(--raised);
-  --surface-secondary: var(--sunken);
+  /* Names used by the CMS and the secondary pages, bound to the same palette */
+  --background: var(--off-white);
+  --surface: var(--off-white);
+  --surface-secondary: #ECF2F0;
   --surface-elevated: #FFFFFF;
   --text-primary: var(--ink);
-  --text-secondary: var(--graphite-soft);
-  --text-muted: #585E59;
-  --border: var(--hairline);
-  --border-strong: #C5BEB0;
-  --accent: var(--copper);
-  --accent-hover: var(--copper-hot);
-  --accent-text: var(--copper-deep);
-  --on-accent: var(--ink);
-  --accent-secondary: var(--lime-ink);
-  --on-accent-secondary: var(--raised);
-  --highlight: var(--lime);
+  --text-secondary: #394A48;
+  --text-muted: #50625F;
+  --border: #D8E5E2;
+  --border-strong: #B4C8C4;
+  --accent: var(--ink);
+  --accent-hover: var(--teal-deep);
+  --accent-text: var(--teal-deep);
+  --on-accent: var(--off-white);
+  --accent-secondary: var(--teal-deep);
+  --on-accent-secondary: #FFFFFF;
+  --highlight: #DCEFED;
   --on-highlight: var(--ink);
-  --concrete: var(--graphite);
-  --concrete-ink: var(--bone);
-  --concrete-muted: #B7C0BA;
 
-  --status-success: #445A00;
-  --on-success: #FBF9F4;
-  --status-warning: #A94016;
-  --on-warning: #FBF9F4;
-  --status-error: #C81E1E;
-  --on-error: #FBF9F4;
-
-  --grid-line: rgba(18, 21, 19, 0.048);
-  --shadow-warm: 0 1px 2px rgba(80, 40, 10, 0.06), 0 16px 38px -16px rgba(80, 40, 10, 0.12);
-  --shadow-copper: 0 12px 28px -10px rgba(224, 101, 47, 0.36);
-  --pcb-trace-url: url("/images/light/workshop/pcb-trace-seamless.webp");
-  --grain-url: url("/images/light/workshop/film-grain-overlay.webp");
-  --grain-opacity: 0.045;
-  --grain-blend: multiply;
-  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* Fluid Type Scale */
-  --text-hero: clamp(44px, 7vw, 120px);
-  --text-h2: clamp(32px, 4.5vw, 72px);
-  --text-body: clamp(15px, 1.1vw, 18px);
+  --status-success: var(--teal-deep);
+  --on-success: #FFFFFF;
+  --status-warning: #7A4A00;
+  --on-warning: #FFFFFF;
+  --status-error: #BA1A1A;
+  --on-error: #FFFFFF;
 
   color-scheme: light;
 }
 
-.dark {
-  /* THE FORGE FILM — Low-Key Cinematography Palette (Dark) */
-  --background: #0B0F0E;
-  --surface: #121817;
-  --surface-secondary: #101615;
-  --surface-elevated: #182120;
-  --text-primary: #F4F1EA;
-  --text-secondary: #B7C0BA;
-  --text-muted: #86918B;
-  --border: #2A3432;
-  --border-strong: #3E4C49;
-  --accent: #E0652F;
-  --accent-hover: #FF8A4C;
-  --accent-text: #FF8A4C;
-  --on-accent: #0B0F0E;
-  --accent-secondary: #C6F24E;
-  --on-accent-secondary: #0B0F0E;
-  --highlight: #C6F24E;
-  --on-highlight: #0B0F0E;
-  --concrete: #E8E5DB;
-  --concrete-ink: #0B0F0E;
-  --concrete-muted: #464E4A;
-
-  --status-success: #C6F24E;
-  --on-success: #0B0F0E;
-  --status-warning: #FF8A4C;
-  --on-warning: #0B0F0E;
-  --status-error: #F87171;
-  --on-error: #0B0F0E;
-
-  --grid-line: rgba(183, 192, 186, 0.045);
-  --shadow-warm: 0 18px 42px rgba(0, 0, 0, 0.45);
-  --shadow-copper: 0 12px 32px -8px rgba(224, 101, 47, 0.52);
-  --pcb-trace-url: url("/images/workshop/pcb-trace-seamless.webp");
-  --grain-url: url("/images/workshop/film-grain-overlay.webp");
-  --grain-opacity: 0.55;
-  --grain-blend: overlay;
-
-  color-scheme: dark;
-}
-
 @theme inline {
+  --color-mist-mint: #DCEFED;
+  --color-on-mist-mint: #122321;
+  --color-deep-workshop-ink: #122321;
+  --color-muted-teal: #9CCFCD;
+  --color-on-muted-teal: #122321;
+  --color-workshop-amber: #E49A2E;
+  --color-on-workshop-amber: #122321;
+  --color-clean-off-white: #F8FBFA;
+  --color-soft-border: #D8E5E2;
+  --color-primary: #122321;
+  --color-on-primary: #F8FBFA;
+  --color-secondary: #1A4E4D;
+  --color-on-secondary: #FFFFFF;
+  --color-surface-container-low: #ECF2F0;
+  --color-surface-container: #E2F5F3;
+  --color-on-surface: #122321;
+  --color-on-surface-variant: #394A48;
+  --color-outline: #50625F;
+  --color-error: #BA1A1A;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #410002;
+  --color-success-container: #DCEFED;
+  --color-on-success-container: #0E1E1E;
+  --color-warning-container: #FFEEDE;
+  --color-on-warning-container: #462A00;
+
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section-sm: 48px;
+  --spacing-section-md: 64px;
+  --spacing-section-lg: 96px;
+
+  --font-display: var(--font-manrope), ui-sans-serif, sans-serif;
+  --font-headline: var(--font-manrope), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, sans-serif;
+  --font-body: var(--font-dm-sans), ui-sans-serif, sans-serif;
+  --font-label: var(--font-dm-sans), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --text-display-lg: 52px;
+  --text-display-lg--line-height: 58px;
+  --text-display-lg--letter-spacing: -1px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.5px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-display-md: 40px;
+  --text-display-md--line-height: 46px;
+  --text-display-md--letter-spacing: -0.75px;
+  --text-display-md--font-weight: 700;
+  --text-display-md-mobile: 28px;
+  --text-display-md-mobile--line-height: 34px;
+  --text-display-md-mobile--letter-spacing: -0.4px;
+  --text-display-md-mobile--font-weight: 700;
+  --text-headline-lg: 34px;
+  --text-headline-lg--line-height: 42px;
+  --text-headline-lg--letter-spacing: -0.5px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 30px;
+  --text-headline-lg-mobile--letter-spacing: -0.25px;
+  --text-headline-lg-mobile--font-weight: 600;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: -0.25px;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 28px;
+  --text-headline-sm--letter-spacing: -0.15px;
+  --text-headline-sm--font-weight: 600;
+  --text-title-md: 17px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: 0px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 28px;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 24px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 21px;
+  --text-body-sm--letter-spacing: 0px;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 600;
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+  --text-mono-md--letter-spacing: 0.4px;
+  --text-mono-md--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0.8px;
+  --text-mono-sm--font-weight: 500;
+
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --transition-duration-state-change: 150ms;
+  --transition-duration-surface-enter: 220ms;
+
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-secondary: var(--surface-secondary);
@@ -123,56 +168,35 @@
   --color-on-accent-secondary: var(--on-accent-secondary);
   --color-highlight: var(--highlight);
   --color-on-highlight: var(--on-highlight);
-  --color-concrete: var(--concrete);
-  --color-concrete-ink: var(--concrete-ink);
-  --color-concrete-muted: var(--concrete-muted);
-  /* Legacy color aliases bound to semantic tokens so all existing pages switch cleanly */
   --color-titanium: var(--text-secondary);
-  --color-gunmetal: var(--border);
-  --color-graphite: var(--surface);
   --color-obsidian: var(--background);
   --color-soft-white: var(--text-primary);
-  --color-copper: var(--copper);
-  --color-copper-hot: var(--copper-hot);
-  --color-copper-deep: var(--copper-deep);
-  --color-lime: var(--lime);
   --color-status-success: var(--status-success);
   --color-on-success: var(--on-success);
   --color-status-warning: var(--status-warning);
   --color-on-warning: var(--on-warning);
   --color-status-error: var(--status-error);
   --color-on-error: var(--on-error);
-
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-  --font-serif: var(--font-instrument-serif), Georgia, serif;
 }
 
 @layer base {
-  html {
-    background-color: var(--background);
-    color: var(--text-primary);
-  }
-
   body {
     background-color: var(--background);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: 1.6;
+    font-size: 16px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
   }
 
   ::selection {
-    background-color: var(--copper);
+    background-color: #9CCFCD;
     color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-secondary);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 
@@ -186,292 +210,39 @@
   button:disabled {
     cursor: not-allowed;
   }
-}
 
-.font-display {
-  font-optical-sizing: auto;
-}
+  select:not([multiple]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2350625F' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 8px center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+  }
 
-.font-serif-accent {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-
-.atelier-grid {
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-
-@media (max-width: 767px) {
-  .atelier-grid {
-    background-size: 32px 32px;
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
   }
 }
 
-/* Studio Surfaces: Frosted White Daylight Cards (:root) & Low-Key Forge Glass (.dark) */
-.glass-metal {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    var(--shadow-warm);
-}
-
-.dark .glass-metal {
-  background: linear-gradient(
-    145deg,
-    rgba(24, 33, 32, 0.94) 0%,
-    rgba(11, 15, 14, 0.97) 100%
-  );
-  border: 1px solid rgba(224, 101, 47, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 138, 76, 0.16),
-    var(--shadow-warm);
-}
-
-.glass-metal-subtle {
-  background: rgba(251, 249, 244, 0.92);
-  border: 1px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 6px 18px -10px rgba(80, 40, 10, 0.08);
-}
-
-.dark .glass-metal-subtle {
-  background: rgba(18, 24, 23, 0.92);
-  border: 1px solid rgba(42, 52, 50, 0.95);
-  box-shadow: inset 0 1px 0 rgba(244, 241, 234, 0.05);
-}
-
-.cv-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 640px;
-}
-
-/* Subtle Corner Ticks */
-.hud-corners {
-  position: relative;
-}
-.hud-corners::before,
-.hud-corners::after {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  pointer-events: none;
-  border-color: rgba(169, 64, 22, 0.42);
-}
-.dark .hud-corners::before,
-.dark .hud-corners::after {
-  border-color: rgba(198, 242, 78, 0.55);
-}
-.hud-corners::before {
-  top: -1px;
-  left: -1px;
-  border-top: 1.5px solid;
-  border-left: 1.5px solid;
-}
-.hud-corners::after {
-  right: -1px;
-  bottom: -1px;
-  border-right: 1.5px solid;
-  border-bottom: 1.5px solid;
-}
-
-/* Copper Display Accent */
-.copper-edge-text {
-  color: var(--copper-deep);
-  text-shadow: 0 2px 18px rgba(224, 101, 47, 0.14);
-}
-.dark .copper-edge-text {
-  color: var(--copper);
-  text-shadow:
-    0 0 28px rgba(224, 101, 47, 0.35),
-    0 0 2px rgba(255, 138, 76, 0.55);
-}
-
-/* Footer Outlined Wordmark Stroke & GPU-Composited Breathing Glow (Theme-Aware) */
-.bc-footer-outline {
-  position: relative;
-  color: transparent;
-  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent-text) 72%, transparent);
-  text-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 16%, transparent);
-}
-.bc-footer-outline::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: transparent;
-  -webkit-text-stroke: 2.5px color-mix(in srgb, var(--accent) 52%, transparent);
-  filter: blur(8px);
-  opacity: 0.42;
-  will-change: opacity;
-  animation: bcFooterGlowBreathe 5.2s ease-in-out infinite;
-}
-.dark .bc-footer-outline {
-  -webkit-text-stroke: 1.75px color-mix(in srgb, var(--accent-hover) 92%, transparent);
-  text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-.dark .bc-footer-outline::after {
-  -webkit-text-stroke: 2.5px color-mix(in srgb, var(--accent-hover) 75%, transparent);
-  filter: blur(9px);
-  opacity: 0.56;
-}
-
-@keyframes bcFooterGlowBreathe {
-  0%,
-  100% {
-    opacity: 0.34;
-  }
-  50% {
-    opacity: 0.74;
+/* Flat bordered panels used by the CMS and the secondary pages */
+@layer components {
+  .glass-metal,
+  .glass-metal-subtle {
+    border: 1px solid var(--border);
+    background-color: var(--surface);
   }
 }
 
-/* Anamorphic Streak Button Hover */
-.anamorphic-btn {
-  position: relative;
-  overflow: hidden;
-}
-.anamorphic-btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.42) 50%,
-    transparent 100%
-  );
-  transform: translateX(-120%);
-  transition: transform 550ms var(--ease-cinema);
-  pointer-events: none;
-}
-.dark .anamorphic-btn::after {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 138, 76, 0.4) 50%,
-    transparent 100%
-  );
-}
-.anamorphic-btn:hover::after {
-  transform: translateX(120%);
-}
-
-/* Scanline subtle hover */
-.scanline-surface {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(18, 21, 19, 0.018) 0px,
-    rgba(18, 21, 19, 0.018) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-}
-.dark .scanline-surface {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(244, 241, 234, 0.025) 0px,
-    rgba(244, 241, 234, 0.025) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-}
-
-/* Theme-Aware Paper / 35mm Film Grain Tile Overlay */
-.film-grain-layer {
-  background-image: var(--grain-url);
-  background-size: 256px 256px;
-  background-repeat: repeat;
-}
-
-.pcb-trace-backdrop {
-  background-image: var(--pcb-trace-url);
-  background-size: 512px 512px;
+/* Outside the layers so padding utilities cannot push text under the arrow */
+select:not([multiple]) {
+  padding-right: 40px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* REDUCE FX Mode */
-.reduce-effects .film-grain-layer,
-.reduce-effects .anamorphic-btn::after,
-.reduce-effects .sensor-cursor-root {
-  display: none !important;
-}
-
-/* =========================================================
-   ROBOTICS / IOT SENSOR CURSOR (Compact, Precision, Zero-Lag)
-   ========================================================= */
-.sensor-cursor-root {
-  transition: opacity 140ms ease;
-  will-change: transform;
-}
-
-/* =========================================================
-   IGNITION PRELOADER (SSR Immediate Paint + No-JS Fallback)
-   ========================================================= */
-.bc-preloader-root {
-  background-color: var(--background);
-  animation: bcPreloaderNoJsFallback 0.3s ease 2s forwards;
-}
-
-.bc-preloader-root.bc-preloader-hydrated {
-  animation: none;
-}
-
-@keyframes bcPreloaderNoJsFallback {
-  0% {
-    opacity: 1;
-    visibility: visible;
-  }
-  99% {
-    opacity: 0;
-    visibility: visible;
-  }
-  100% {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-}
-
-.bc-preloader-ember {
-  opacity: 0;
-  animation-name: bcPreloaderEmberDrift;
-  animation-timing-function: ease-out;
-  animation-iteration-count: infinite;
-}
-
-@keyframes bcPreloaderEmberDrift {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.7);
-  }
-  25% {
-    opacity: 0.72;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(14px, -78px, 0) scale(0.25);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .film-grain-layer {
-    display: none !important;
-  }
-  .bc-footer-outline::after {
-    animation: none !important;
-    opacity: 0.5 !important;
-  }
   *,
   *::before,
   *::after {

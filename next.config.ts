@@ -5,13 +5,12 @@ const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Next.js streams page data through inline scripts
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  // raw.githack.com hosts the lighting map used by the 3D hero fallback
-  `connect-src 'self' data: blob: https://raw.githack.com https://raw.githubusercontent.com${isDev ? " ws:" : ""}`,
+  `connect-src 'self' data: blob:${isDev ? " ws:" : ""}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

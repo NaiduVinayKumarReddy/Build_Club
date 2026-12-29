@@ -93,7 +93,14 @@ export const membershipApplicationSchema = z.object({
     "Software & AI Systems",
     "Industrial & UI Design",
     "Creative Technology",
+    "Still Exploring",
   ]),
+  branch: z
+    .enum(["CSE", "ECE", "EEE", "MECH", "CIVIL", "IT", "AI-DS"], "Please select your branch.")
+    .optional(),
+  year_of_study: z
+    .enum(["1st Year", "2nd Year", "3rd Year", "4th Year"], "Please select your year of study.")
+    .optional(),
   skills_or_tools: z
     .string()
     .trim()

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -23,7 +24,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { BrandLogo } from "@/components/brand/BrandLogo";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import { can } from "@/lib/auth/permissions";
 import type { ResourceName } from "@/lib/data/admin-mutations";
@@ -76,19 +76,22 @@ export function AdminShell({
     <div className="flex min-h-screen bg-obsidian text-soft-white">
       {/* Desktop Sidebar — sticky & independently scrollable for comfortable management */}
       <aside
-        data-lenis-prevent
         className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-surface-secondary p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto"
       >
         <div className="flex flex-col gap-6">
           <Link href="/" className="flex items-center gap-2.5 px-2 pt-1">
-            <div className="flex h-8 w-10 shrink-0 items-center justify-center rounded border border-border-strong bg-surface px-1">
-              <BrandLogo variant="simple" decorative className="h-6 w-auto" />
-            </div>
+            <Image
+              src="/brand/emblem.webp"
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-sm border border-border object-cover"
+            />
             <div className="flex flex-col">
-              <span className="font-display text-sm font-bold text-soft-white">
+              <span className="font-display text-sm font-semibold text-soft-white">
                 BUILD CLUB
               </span>
-              <span className="font-mono text-[10px] text-accent-secondary">
+              <span className="font-mono text-xs text-outline">
                 Site admin
               </span>
             </div>
@@ -103,7 +106,7 @@ export function AdminShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-2.5 rounded px-3 py-2 font-mono text-xs font-semibold transition-colors",
+                    "flex items-center gap-2.5 rounded px-3 py-2 font-label text-label-lg transition-colors",
                     active
                       ? "bg-accent text-on-accent"
                       : "text-titanium hover:bg-surface hover:text-soft-white"
@@ -125,7 +128,7 @@ export function AdminShell({
               </span>
               <Badge variant="secondary">{session.role}</Badge>
             </div>
-            <p className="mt-1 truncate font-mono text-[10px] text-text-muted">
+            <p className="mt-1 truncate font-body text-xs text-text-muted">
               {session.email}
             </p>
           </div>
@@ -133,7 +136,7 @@ export function AdminShell({
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex w-full items-center justify-center gap-2 rounded border border-border bg-surface px-3 py-2 font-mono text-xs font-semibold text-soft-white transition-colors hover:border-status-error hover:text-status-error cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded border border-border bg-surface px-3 py-2 font-label text-label-lg text-soft-white transition-colors hover:border-status-error hover:text-status-error cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Sign Out</span>
@@ -143,7 +146,7 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-obsidian/95 px-4 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-obsidian px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -154,7 +157,7 @@ export function AdminShell({
               <Menu className="h-4 w-4" />
             </button>
             <div>
-              <h1 className="font-display text-lg font-bold text-soft-white sm:text-xl">
+              <h1 className="font-display text-lg font-semibold text-soft-white sm:text-xl">
                 {title}
               </h1>
               {subtitle && (
@@ -166,15 +169,15 @@ export function AdminShell({
           <div className="flex items-center gap-2.5">
             <Link
               href="/profile"
-              className="hidden rounded border border-border bg-surface px-3 py-1.5 font-mono text-[11px] font-semibold text-text-secondary hover:border-accent hover:text-soft-white sm:inline-flex"
+              className="hidden rounded border border-border bg-surface px-3 py-1.5 font-label text-label-lg text-text-secondary hover:border-accent hover:text-soft-white sm:inline-flex"
             >
-              MY PROFILE
+              My profile
             </Link>
             <Link
               href="/"
-              className="rounded border border-border bg-surface px-3.5 py-1.5 font-mono text-[11px] font-semibold text-soft-white hover:border-accent"
+              className="rounded border border-border bg-surface px-3.5 py-1.5 font-label text-label-lg text-soft-white hover:border-accent"
             >
-              PUBLIC SITE →
+              Public site →
             </Link>
           </div>
         </header>
@@ -188,15 +191,14 @@ export function AdminShell({
           role="dialog"
           aria-modal="true"
           aria-label="Admin navigation"
-          className="fixed inset-0 z-50 flex bg-obsidian/80 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-50 flex bg-deep-workshop-ink/60 lg:hidden"
         >
           <div
-            data-lenis-prevent
             className="flex h-full w-72 flex-col justify-between overflow-y-auto border-r border-border bg-surface-secondary p-4"
           >
             <div className="flex flex-col gap-4 overflow-y-auto">
               <div className="flex items-center justify-between border-b border-border pb-3">
-                <span className="font-display text-sm font-bold text-soft-white">
+                <span className="font-display text-sm font-semibold text-soft-white">
                   Site admin
                 </span>
                 <button
@@ -218,7 +220,7 @@ export function AdminShell({
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
-                        "flex items-center gap-2.5 rounded px-3 py-2 font-mono text-xs font-semibold",
+                        "flex items-center gap-2.5 rounded px-3 py-2 font-label text-label-lg",
                         active
                           ? "bg-accent text-on-accent"
                           : "text-titanium hover:bg-surface hover:text-soft-white"
@@ -234,7 +236,7 @@ export function AdminShell({
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface px-3 py-2 font-mono text-xs font-semibold text-soft-white"
+              className="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface px-3 py-2 font-label text-label-lg text-soft-white"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Sign Out</span>

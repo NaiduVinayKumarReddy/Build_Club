@@ -58,6 +58,11 @@ const PATHS: Array<[TestRole | "visitor", string]> = [
   ["visitor", "/journal/motor-driver"],
   ["visitor", "/events/bench"],
   ["visitor", "/team"],
+  ["visitor", "/gallery"],
+  ["visitor", "/activities"],
+  ["student", "/join"],
+  ["student", "/contact"],
+  ["student", "/profile"],
   ["admin", "/admin/dashboard"],
   ["admin", "/admin/team"],
   ["admin", "/admin/journal"],
@@ -73,7 +78,6 @@ for (const [role, path] of PATHS) {
       if (msg.type() === "error") problems.push(msg.text());
     });
     await page.reload();
-    await expect(page.locator("#bc-preloader")).toHaveCount(0);
 
     for (const width of [320, 390, 768, 1024, 1280, 1366, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });

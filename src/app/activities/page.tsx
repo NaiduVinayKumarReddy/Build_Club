@@ -32,10 +32,10 @@ export default async function ActivitiesPage() {
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
           eyebrow="OUR WORKSHOP"
           title="Workshop Activities"
@@ -48,13 +48,12 @@ export default async function ActivitiesPage() {
 
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-        <section className="py-[clamp(24px,3vw,40px)]">
-          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+        <section className="bg-surface">
+          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
             {sections.activities ? (
               <ActivitiesClient projects={projects} events={events} />
             ) : (
               <ComingSoonPanel
-                eyebrow="ACTIVITIES COMING SOON"
                 title="Workshop activities are coming soon."
                 description="We are planning hardware workshops, robotics sessions, and open lab hours with our student team."
                 ctaHref="/join"

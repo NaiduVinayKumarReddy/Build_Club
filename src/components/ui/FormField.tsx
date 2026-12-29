@@ -6,6 +6,7 @@ interface FieldWrapperProps {
   hint?: string;
   error?: string;
   required?: boolean;
+  optional?: boolean;
   children: React.ReactNode;
 }
 
@@ -15,32 +16,32 @@ export function FieldWrapper({
   hint,
   error,
   required,
+  optional,
   children,
 }: FieldWrapperProps) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={htmlFor}
-        className="flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-titanium"
-      >
-        <span>{label}</span>
+    <div className="flex flex-col gap-gutter-xs">
+      <label htmlFor={htmlFor} className="font-label text-label-lg text-on-surface">
+        {label}
         {required && (
-          <span className="text-accent-text" aria-hidden="true">
+          <span className="text-error" aria-hidden="true">
+            {" "}
             *
           </span>
         )}
+        {optional && <span className="font-body text-body-sm text-outline"> (Optional)</span>}
       </label>
       {children}
       {error ? (
-        <p role="alert" className="font-mono text-xs font-medium text-status-error">
+        <p role="alert" className="font-body text-body-sm text-error">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-text-muted">{hint}</p>
+        <p className="font-body text-body-sm text-outline">{hint}</p>
       ) : null}
     </div>
   );
 }
 
 export const inputBaseClass =
-  "w-full rounded border border-border bg-surface px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted transition-[border-color,box-shadow] duration-150 focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none";
+  "w-full min-h-[44px] px-gutter-md py-gutter-sm rounded-sm border border-soft-border bg-surface font-body text-body-md text-on-surface placeholder:text-outline transition-colors duration-state-change ease-state-change focus:border-primary focus:outline-none focus:ring-2 focus:ring-mist-mint aria-invalid:border-error";

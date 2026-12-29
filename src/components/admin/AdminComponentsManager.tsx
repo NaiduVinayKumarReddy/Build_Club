@@ -33,19 +33,19 @@ const SECTION_LABELS: Array<{
   label: string;
   desc: string;
 }> = [
-  { key: "hero", label: "Home Hero", desc: "Main robotic-arm showcase at the top of /" },
-  { key: "marquee", label: "Manifesto Strip", desc: "Scrolling workshop motto bar below the hero" },
-  { key: "disciplines", label: "What We Do Grid", desc: "4 cards: Learn, Build, Experiment, Collaborate" },
-  { key: "workshop_showcase", label: "Our Workshop Card", desc: "Home studio card & overview section" },
+  { key: "hero", label: "Home Hero", desc: "Headline, introduction and buttons at the top of /" },
+  { key: "marquee", label: "Our Build Loop", desc: "Think, Experiment, Build, Break, Create, Repeat strip on /" },
+  { key: "disciplines", label: "What We Build Together", desc: "List of the five build tracks on /" },
+  { key: "workshop_showcase", label: "Inside the Workshop", desc: "Three gallery photos and the next event on /" },
   { key: "events", label: "Events & Registrations", desc: "Published events on / and /events" },
   { key: "projects", label: "Projects", desc: "Published builds on / and /projects" },
-  { key: "team", label: "Team", desc: "Team roster, 3D scene & directory on /team" },
+  { key: "team", label: "Team", desc: "Team directory on /team" },
   { key: "mentors", label: "Faculty Mentors", desc: "Faculty coordinator block" },
   { key: "gallery", label: "Gallery", desc: "Workshop photos on / and /gallery" },
   { key: "announcements", label: "Announcements", desc: "Club bulletins on / and /announcements" },
   { key: "journal", label: "Journal", desc: "Build logs on / and /journal" },
   { key: "activities", label: "Activities", desc: "Hands-on tracks on /activities" },
-  { key: "join_banner", label: "Join CTA Band", desc: "Bottom Join/Apply callout band" },
+  { key: "join_banner", label: "Join CTA Band", desc: "Closing Join Us band at the bottom of /" },
 ];
 
 const COMPONENT_TYPES: Array<{ value: CmsComponentType; label: string }> = [
@@ -169,7 +169,7 @@ export function AdminComponentsManager({
   return (
     <div className="flex flex-col gap-8">
       {/* 0. Quick Intake Switch: Become a Member (/join) */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-strong bg-surface p-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-strong bg-surface p-5">
         <div>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -179,7 +179,7 @@ export function AdminComponentsManager({
               {data.settings.membership_open ? "intake open" : "stopped"}
             </Badge>
           </div>
-          <h2 className="mt-1 font-display text-lg font-bold text-text-primary">
+          <h2 className="mt-1 font-display text-lg font-semibold text-text-primary">
             Student Membership Applications
           </h2>
           <p className="text-xs text-text-secondary">
@@ -207,13 +207,13 @@ export function AdminComponentsManager({
       </section>
 
       {/* 1. Built-in Website Sections Show/Hide */}
-      <section className="rounded-lg border border-border bg-surface p-6">
+      <section className="rounded-md border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
               SITE SECTION VISIBILITY
             </span>
-            <h2 className="mt-1 font-display text-xl font-bold text-text-primary">
+            <h2 className="mt-1 font-display text-xl font-semibold text-text-primary">
               Show or Hide Built-In Website Sections
             </h2>
             <p className="text-xs text-text-secondary">
@@ -232,8 +232,8 @@ export function AdminComponentsManager({
                 className="flex items-center justify-between gap-3 rounded border border-border bg-surface-secondary p-4"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-display text-sm font-bold text-text-primary">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-sm font-semibold text-text-primary">
                       {sec.label}
                     </span>
                     <Badge variant={visible ? "success" : "neutral"} mono>
@@ -248,7 +248,7 @@ export function AdminComponentsManager({
                   onClick={() => void toggleSection(sec.key)}
                   aria-label={`${visible ? "Hide" : "Show"} ${sec.label}`}
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 font-label text-label-lg transition-colors cursor-pointer",
                     visible
                       ? "border-status-success/50 bg-surface text-status-success hover:bg-surface-secondary"
                       : "border-border-strong bg-surface text-text-secondary hover:border-accent hover:text-text-primary"
@@ -273,13 +273,13 @@ export function AdminComponentsManager({
       </section>
 
       {/* 2. Custom Reusable Components Builder */}
-      <section className="rounded-lg border border-border bg-surface p-6">
+      <section className="rounded-md border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
               CUSTOM PAGE COMPONENTS
             </span>
-            <h2 className="mt-1 font-display text-xl font-bold text-text-primary">
+            <h2 className="mt-1 font-display text-xl font-semibold text-text-primary">
               Create, Insert, Hide &amp; Delete Components
             </h2>
             <p className="text-xs text-text-secondary">
@@ -345,7 +345,7 @@ export function AdminComponentsManager({
         {filteredComponents.length === 0 ? (
           <div className="mt-6 rounded border border-dashed border-border-strong bg-surface-secondary p-10 text-center">
             <Layers className="mx-auto h-7 w-7 text-text-muted" aria-hidden="true" />
-            <p className="mt-2 font-display text-base font-bold text-text-primary">
+            <p className="mt-2 font-display text-base font-semibold text-text-primary">
               No custom components yet
             </p>
             <p className="mt-1 text-xs text-text-secondary">
@@ -372,7 +372,7 @@ export function AdminComponentsManager({
                       {comp.display_order}
                     </span>
                   </div>
-                  <h3 className="mt-1.5 truncate font-display text-base font-bold text-text-primary">
+                  <h3 className="mt-1.5 truncate font-display text-base font-semibold text-text-primary">
                     {comp.title || comp.name}
                   </h3>
                   <p className="truncate text-xs text-text-secondary">
@@ -461,11 +461,11 @@ export function AdminComponentsManager({
         <AdminDialog label="Component editor" onClose={() => setEditing(null)}>
           <form
             onSubmit={handleSaveBlock}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-md border border-border-strong bg-surface shadow-2xl"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-5 py-4 sm:px-6">
               <div>
-                <h3 className="font-display text-lg font-bold text-text-primary">
+                <h3 className="font-display text-lg font-semibold text-text-primary">
                   {editing.mode === "create" ? "Create & Insert Component" : "Edit Component"}
                 </h3>
                 <p className="text-xs text-text-secondary">
@@ -476,7 +476,7 @@ export function AdminComponentsManager({
                 type="button"
                 onClick={() => setEditing(null)}
                 aria-label="Close component editor"
-                className="cursor-pointer rounded-lg border border-border bg-surface-secondary p-1.5 text-text-primary hover:border-accent"
+                className="cursor-pointer rounded-md border border-border bg-surface-secondary p-1.5 text-text-primary hover:border-accent"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -739,7 +739,7 @@ export function AdminComponentsManager({
                 {editing.draft.items.map((item: CmsComponentItem, idx: number) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-surface p-2.5 sm:grid-cols-12"
+                    className="grid grid-cols-1 gap-2 rounded-md border border-border bg-surface p-2.5 sm:grid-cols-12"
                   >
                     <input
                       placeholder="Badge (opt)"
@@ -820,8 +820,8 @@ export function AdminComponentsManager({
 
       {confirmDelete && (
         <AdminDialog label="Delete component" onClose={() => setConfirmDelete(null)}>
-          <div className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-border bg-surface p-6">
-            <h3 className="font-display text-lg font-bold text-text-primary">
+          <div className="flex w-full max-w-md flex-col gap-4 rounded-md border border-border bg-surface p-6">
+            <h3 className="font-display text-lg font-semibold text-text-primary">
               Delete Component
             </h3>
             <p className="text-sm text-text-secondary">

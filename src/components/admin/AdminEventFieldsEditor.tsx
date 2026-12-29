@@ -107,7 +107,7 @@ export function AdminEventFieldsEditor({
         {customFields.map((field, idx) => (
           <div
             key={field.id}
-            className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+            className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3"
           >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
               <input
@@ -273,7 +273,7 @@ export function AdminEventFieldsEditor({
         {schedule.map((slot, idx) => (
           <div
             key={idx}
-            className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-surface p-2.5 sm:grid-cols-12"
+            className="grid grid-cols-1 gap-2 rounded-md border border-border bg-surface p-2.5 sm:grid-cols-12"
           >
             <input
               required

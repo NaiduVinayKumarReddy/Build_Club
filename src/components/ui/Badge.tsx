@@ -11,13 +11,13 @@ type BadgeVariant =
   | "error";
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
-  neutral: "bg-surface-secondary text-titanium border border-border",
-  accent: "bg-accent text-on-accent border border-transparent",
-  secondary: "bg-surface-elevated text-accent-secondary border border-border",
-  highlight: "bg-highlight text-on-highlight border border-transparent",
-  success: "bg-highlight text-on-highlight border border-transparent",
-  warning: "bg-status-warning text-on-warning border border-transparent",
-  error: "bg-status-error text-on-error border border-transparent",
+  neutral: "border border-soft-border bg-surface text-on-surface-variant",
+  accent: "bg-workshop-amber text-on-workshop-amber",
+  secondary: "border border-soft-border bg-surface-container-low text-secondary",
+  highlight: "border border-soft-border bg-mist-mint text-on-mist-mint",
+  success: "border border-soft-border bg-mist-mint text-on-mist-mint",
+  warning: "bg-warning-container text-on-warning-container",
+  error: "bg-error-container text-on-error-container",
 };
 
 export function Badge({
@@ -34,8 +34,8 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-semibold leading-none",
-        mono && "font-mono uppercase tracking-wider tabular-nums",
+        "inline-flex items-center gap-gutter-xs rounded-sm px-gutter-sm py-gutter-xs",
+        mono ? "font-mono text-mono-sm uppercase tabular-nums" : "font-label text-label-lg",
         BADGE_CLASSES[variant],
         className
       )}

@@ -35,7 +35,7 @@ const VIEWPORTS = [
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", () => {
-  test("verifies preloader exit, direct Google OAuth Login link, and domain error banner", async ({
+  test("verifies the first view, direct Google OAuth Login link, and domain error banner", async ({
     page,
     request,
   }) => {
@@ -49,8 +49,6 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
-    // Preloader must exit well within 1.8s without leaving content blocked
-    await expect(page.locator("#bc-preloader")).toHaveCount(0, { timeout: 3000 });
     await expect(page.locator("h1").first()).toBeVisible();
     await expect(page.locator("h1").first()).toHaveCSS("opacity", "1");
 
@@ -123,7 +121,7 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
     await expect(robotsMeta).toHaveAttribute("content", /noindex/i);
   });
 
-  test("checks all 8 viewports (320px to 1440px) in Light and Dark themes for overflow & key screenshots", async ({
+  test("checks all 8 viewports (320px to 1440px) for overflow, with and without a saved dark preference from the old site, & key screenshots", async ({
     browser,
   }) => {
     test.setTimeout(180_000);
@@ -181,7 +179,6 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    await expect(page.locator("#bc-preloader")).toHaveCount(0, { timeout: 3000 });
     await page.waitForTimeout(150);
 
     // Keyboard End/Home scroll on desktop
@@ -214,12 +211,30 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
       if (req.url().includes("/api/memberships") && req.method() === "POST") joinPosts++;
     });
     await page.goto("/join");
+    // Signed-out visitors can fill the form; sending it asks for sign-in and keeps the answers
+    const joinForm = page.locator("main form");
+    await joinForm.getByRole("button", { name: "Submit Application" }).click();
+    await expect(joinForm.getByRole("alert").first()).toBeVisible();
+    await expect(page.locator("#join-name")).toBeFocused();
+    await page.locator("#join-name").fill("QA Applicant");
+    await page.locator("#join-roll").fill("23PA1A0501");
+    await page.locator("#join-email").fill("23pa1a0501@gmail.com");
+    await page.locator("#join-branch").selectOption("ECE");
+    await page.locator("#join-year").selectOption("2nd Year");
+    await page.locator("#join-track").selectOption({ label: "Robotics & Hardware" });
+    await page.locator("#join-tools").fill("Arduino");
+    await page.locator("#join-idea").fill("A line-following rover for the campus open day.");
+    await joinForm.getByRole("button", { name: "Submit Application" }).click();
+    await expect(joinForm.getByRole("alert")).toContainText("@vishnu.edu.in");
+    await page.locator("#join-email").fill("23pa1a0501@vishnu.edu.in");
+    await joinForm.getByRole("button", { name: "Submit Application" }).click();
     const joinGate = page.getByTestId("login-required-gate");
-    await expect(joinGate).toBeVisible();
     await expect(joinGate.locator("a")).toHaveAttribute(
       "href",
       "/api/auth/google?next=%2Fjoin"
     );
+    await page.getByRole("button", { name: "Back to the form" }).click();
+    await expect(page.locator("#join-name")).toHaveValue("QA Applicant");
     expect(joinPosts).toBe(0);
 
     // /profile redirects unauthenticated visitors to Google login with return target
@@ -230,8 +245,8 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
     // Mobile drawer opens, shows Login direct Google OAuth link, and closes on Escape
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Open menu" }).click();
-    const drawer = page.getByRole("dialog", { name: "Mobile navigation" });
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    const drawer = page.getByRole("navigation", { name: "Mobile navigation" });
     await expect(drawer).toBeVisible();
     await expect(drawer.locator("a", { hasText: /^Login$/i })).toHaveAttribute(
       "href",
@@ -243,7 +258,6 @@ test.describe("Full Functional, Responsive, SEO, Auth & Accessibility Audit", ()
     // Reduced-motion media preference
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.locator("#bc-preloader")).toHaveCount(0);
     await expect(page.locator("h1").first()).toBeVisible();
   });
 

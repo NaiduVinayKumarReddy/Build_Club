@@ -1,9 +1,8 @@
 import React from "react";
-import { Globe, Mail, MapPin, UserCheck } from "lucide-react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
-import { TiltCard } from "@/components/cinematic/TiltCard";
+import { ClubAddress } from "@/components/layout/ClubAddress";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { getSiteChrome, getVisibleCmsComponents } from "@/lib/data/repository";
@@ -16,121 +15,90 @@ export const metadata = {
     "Contact BUILD CLUB for workshops, collaborations, and general questions.",
 };
 
+const panel =
+  "flex flex-col gap-gutter-sm rounded-md border border-soft-border bg-clean-off-white p-gutter-lg";
+const channelLink = "w-fit break-all font-body text-body-md text-secondary hover:underline";
+
 export default async function ContactPage() {
   const [cmsComponents, chrome] = await Promise.all([
     getVisibleCmsComponents("contact"),
     getSiteChrome(),
   ]);
   const { contactEmail: email, faculty: facultyContact, socialLinks, address } = chrome;
-  const hasEmail = email.length > 0;
-  const hasFaculty =
-    facultyContact.name.length > 0 || facultyContact.email.length > 0;
-  const hasSocials = socialLinks.length > 0;
-  const showChannelsCard = hasEmail || hasFaculty || hasSocials;
+  const showChannels = Boolean(
+    email || facultyContact.name || facultyContact.email || socialLinks.length
+  );
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="CONTACT US"
+          eyebrow="Contact Us"
           title="Get in Touch with BUILD CLUB"
           description="Ask about joining, planning a workshop, or working together across branches."
         />
 
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-        <section className="py-[clamp(24px,3.2vw,42px)]">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12 lg:gap-8">
-            <div className="flex flex-col gap-4 lg:col-span-5">
-              <TiltCard className="p-6" maxTilt={3.5}>
-                <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  WORKSHOP DESK
-                </span>
-                <p className="mt-2 font-display text-xl font-bold text-soft-white">
-                  BUILD CLUB — VIT Bhimavaram
-                </p>
-                <p className="mt-2 text-sm text-titanium [text-wrap:pretty]">
-                  Student engineering community for hardware, robotics, software, and hands-on building.
-                </p>
-              </TiltCard>
-
-              <TiltCard className="p-6" maxTilt={3.5}>
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 h-5 w-5 text-accent-secondary" aria-hidden="true" />
-                  <div>
-                    <span className="font-mono text-[11px] uppercase text-text-muted">
-                      WORKSHOP ADDRESS
-                    </span>
-                    <p className="mt-0.5 text-sm text-soft-white">
-                      {address}
-                    </p>
-                  </div>
+        <section className="bg-surface">
+          <div className="mx-auto max-w-[1200px] px-gutter-md py-section-md md:px-gutter-lg">
+            <div className="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
+              <div className="flex flex-col gap-gutter-lg lg:col-span-5">
+                <div className={panel}>
+                  <span className="font-mono text-mono-sm uppercase text-secondary">
+                    Workshop Desk
+                  </span>
+                  <h2 className="font-headline text-headline-sm text-on-surface">
+                    BUILD CLUB — VIT Bhimavaram
+                  </h2>
+                  <p className="text-pretty font-body text-body-md text-on-surface-variant">
+                    Student engineering community for hardware, robotics, software, and hands-on
+                    building.
+                  </p>
                 </div>
-              </TiltCard>
 
-              {showChannelsCard && (
-                <div className="glass-metal-subtle rounded-lg p-6">
-                  <div className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2.5">
-                      <Globe className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
-                        DIRECT CHANNELS
-                      </span>
-                    </div>
+                <div className={panel}>
+                  <span className="font-mono text-mono-sm uppercase text-outline">
+                    Workshop Address
+                  </span>
+                  <ClubAddress
+                    address={address}
+                    className="text-body-md leading-relaxed text-on-surface"
+                  />
+                </div>
 
-                    {hasEmail && (
-                      <div className="flex items-start gap-2.5">
-                        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
-                        <div>
-                          <span className="block font-mono text-[10px] uppercase text-text-muted">
-                            Club Email
-                          </span>
-                          <a
-                            href={`mailto:${email}`}
-                            className="text-sm font-medium text-soft-white underline-offset-4 hover:text-accent-text hover:underline"
-                          >
-                            {email}
-                          </a>
-                        </div>
-                      </div>
+                {showChannels && (
+                  <div className={panel}>
+                    <span className="font-mono text-mono-sm uppercase text-outline">
+                      Direct Channels
+                    </span>
+                    {email && (
+                      <a href={`mailto:${email}`} className={channelLink}>
+                        {email}
+                      </a>
                     )}
-
-                    {hasFaculty && (
-                      <div className="flex items-start gap-2.5">
-                        <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-secondary" aria-hidden="true" />
-                        <div>
-                          <span className="block font-mono text-[10px] uppercase text-text-muted">
-                            Faculty Contact
-                          </span>
-                          {facultyContact.name && (
-                            <p className="text-sm font-medium text-soft-white">
-                              {facultyContact.name}
-                              {facultyContact.role ? ` · ${facultyContact.role}` : ""}
-                            </p>
-                          )}
-                          {facultyContact.email && (
-                            <a
-                              href={`mailto:${facultyContact.email}`}
-                              className="text-sm text-titanium underline-offset-4 hover:text-accent-text hover:underline"
-                            >
-                              {facultyContact.email}
-                            </a>
-                          )}
-                        </div>
-                      </div>
+                    {facultyContact.name && (
+                      <p className="font-body text-body-md text-on-surface">
+                        {facultyContact.name}
+                        {facultyContact.role ? `, ${facultyContact.role}` : ""}
+                      </p>
                     )}
-
-                    {hasSocials && (
-                      <div className="flex flex-wrap gap-2 pt-1">
+                    {facultyContact.email && (
+                      <a href={`mailto:${facultyContact.email}`} className={channelLink}>
+                        {facultyContact.email}
+                      </a>
+                    )}
+                    {socialLinks.length > 0 && (
+                      <div className="flex flex-wrap gap-x-gutter-md gap-y-gutter-xs">
                         {socialLinks.map((social) => (
                           <a
                             key={social.label}
                             href={social.href}
                             target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center rounded border border-border bg-surface px-3 py-1.5 font-mono text-xs text-soft-white transition-colors hover:border-accent hover:text-accent-text"
+                            rel="noopener noreferrer"
+                            className={channelLink}
                           >
                             {social.label}
                           </a>
@@ -138,20 +106,22 @@ export default async function ContactPage() {
                       </div>
                     )}
                   </div>
-                </div>
-              )}
-            </div>
-
-            <div className="glass-metal hud-corners rounded-lg p-6 sm:p-8 lg:col-span-7">
-              <div className="mb-6 border-b border-border pb-4">
-                <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                  DIRECT MESSAGE
-                </span>
-                <h2 className="mt-1 font-display text-2xl font-bold text-soft-white">
-                  Send a Message
-                </h2>
+                )}
               </div>
-              <ContactForm />
+
+              <div className="lg:col-span-7">
+                <div className="flex flex-col gap-gutter-lg rounded-md border border-soft-border bg-clean-off-white p-gutter-lg md:p-gutter-xl">
+                  <div className="flex flex-col gap-gutter-xs border-b border-soft-border pb-gutter-md">
+                    <span className="font-mono text-mono-sm uppercase text-outline">
+                      Direct Message
+                    </span>
+                    <h2 className="font-headline text-headline-md text-on-surface">
+                      Send a Message
+                    </h2>
+                  </div>
+                  <ContactForm />
+                </div>
+              </div>
             </div>
           </div>
         </section>

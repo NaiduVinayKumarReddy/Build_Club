@@ -1,19 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { LoginRequiredGate } from "@/components/forms/LoginRequiredGate";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
-import { triggerForgeSparkBurst } from "@/components/cinematic/AmbientAtelierCanvas";
-import { useCinematic } from "@/components/cinematic/CinematicProvider";
+import { Icon } from "@/components/ui/Icon";
 import { contactMessageSchema } from "@/lib/validations/schemas";
 
 export function ContactForm() {
   const { user, loading } = useAuth();
-  const { reduceEffects } = useCinematic();
   const [name, setName] = useState<string | null>(null);
   const [topic, setTopic] = useState("General");
   const [subject, setSubject] = useState("");
@@ -22,7 +18,7 @@ export function ContactForm() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [sentMode, setSentMode] = useState<"mongodb" | "supabase" | "demo" | null>(null);
+  const [sent, setSent] = useState(false);
 
   const effectiveName = name ?? user?.name ?? "";
 
@@ -30,6 +26,7 @@ export function ContactForm() {
     e.preventDefault();
     setErrorMsg(null);
     setFieldErrors({});
+    setSent(false);
 
     const parsed = contactMessageSchema.safeParse({
       name: effectiveName,
@@ -63,8 +60,7 @@ export function ContactForm() {
         if (json.fieldErrors) setFieldErrors(json.fieldErrors);
         return;
       }
-      triggerForgeSparkBurst(0.8);
-      setSentMode(json.mode);
+      setSent(true);
       setSubject("");
       setMessage("");
     } catch {
@@ -74,87 +70,63 @@ export function ContactForm() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-secondary p-5 text-sm text-text-secondary">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        <span>Checking your @vishnu.edu.in session...</span>
-      </div>
-    );
-  }
-
-  if (!user) {
+  // Signed-out visitors see the sign-in panel straight away instead of a loading message
+  if (loading || !user) {
     return (
       <LoginRequiredGate
         title="Sign in to message BUILD CLUB"
-        description="Direct workshop messages require your verified @vishnu.edu.in Google account so student organizers can reply to you accurately."
+        description={
+          <>
+            Direct workshop messages require your verified{" "}
+            <span className="font-mono text-mono-md text-on-surface">@vishnu.edu.in</span> Google
+            account so student organizers can reply to you accurately.
+          </>
+        }
       />
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-      {sentMode && (
-        <motion.div
-          initial={reduceEffects ? false : { opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          role="status"
-          className="glass-metal relative overflow-hidden rounded-xl border border-accent-secondary/60 p-5 text-sm shadow-[0_0_28px_rgba(198,242,78,0.16)]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold tracking-widest text-accent-secondary">
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>MESSAGE SENT</span>
-            </div>
-            <Sparkles className="h-4 w-4 text-accent-text" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-text-primary">
-            Message delivered to BUILD CLUB student organizers.
-          </p>
-        </motion.div>
-      )}
-
-      {errorMsg && (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md" noValidate>
+      {sent && (
         <div
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-status-error bg-surface-secondary p-3.5 text-sm text-status-error"
+          role="status"
+          className="flex flex-col items-start gap-gutter-sm rounded-md border border-soft-border bg-success-container p-gutter-lg"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errorMsg}</span>
+          <Icon name="mark_email_read" size={24} className="text-secondary" />
+          <h3 className="font-headline text-title-md text-on-success-container">
+            Message sent to workshop organizers
+          </h3>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            We will reply to your @vishnu.edu.in account soon.
+          </p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {errorMsg && (
+        <p role="alert" className="font-body text-body-sm text-error">
+          {errorMsg}
+        </p>
+      )}
+
+      <p className="font-body text-body-sm text-on-surface-variant">
+        Signed in as <span className="break-all text-on-surface">{user.email}</span>
+      </p>
+
+      <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
         <FieldWrapper label="Your Name" htmlFor="contact-name" required error={fieldErrors.name}>
           <input
             id="contact-name"
             type="text"
+            autoComplete="name"
             required
+            aria-invalid={Boolean(fieldErrors.name)}
             value={effectiveName}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Full name"
             className={inputBaseClass}
           />
         </FieldWrapper>
 
-        <FieldWrapper
-          label="Verified Email Address"
-          htmlFor="contact-email"
-          required
-          error={fieldErrors.email}
-        >
-          <input
-            id="contact-email"
-            type="email"
-            required
-            readOnly
-            value={user.email}
-            className={`${inputBaseClass} opacity-80`}
-          />
-        </FieldWrapper>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FieldWrapper label="Topic" htmlFor="contact-topic" required error={fieldErrors.topic}>
           <select
             id="contact-topic"
@@ -168,42 +140,39 @@ export function ContactForm() {
             <option value="Lab Access">Workbench / Lab Access</option>
           </select>
         </FieldWrapper>
-
-        <FieldWrapper label="Subject" htmlFor="contact-subject" required error={fieldErrors.subject}>
-          <input
-            id="contact-subject"
-            type="text"
-            required
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            placeholder="Brief subject line"
-            className={inputBaseClass}
-          />
-        </FieldWrapper>
       </div>
 
-      <FieldWrapper label="Message" htmlFor="contact-message" required error={fieldErrors.message}>
-        <textarea
-          id="contact-message"
-          rows={5}
+      <FieldWrapper label="Subject" htmlFor="contact-subject" required error={fieldErrors.subject}>
+        <input
+          id="contact-subject"
+          type="text"
           required
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="How can BUILD CLUB help or collaborate with you?"
+          aria-invalid={Boolean(fieldErrors.subject)}
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="e.g., Robotics workshop collaboration"
           className={inputBaseClass}
         />
       </FieldWrapper>
 
-      <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-fit">
-        {submitting ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Sending...</span>
-          </>
-        ) : (
-          <span>Send Message</span>
-        )}
-      </Button>
+      <FieldWrapper label="Message" htmlFor="contact-message" required error={fieldErrors.message}>
+        <textarea
+          id="contact-message"
+          rows={4}
+          required
+          aria-invalid={Boolean(fieldErrors.message)}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Write your question or proposal for BUILD CLUB..."
+          className={inputBaseClass}
+        />
+      </FieldWrapper>
+
+      <div className="flex justify-end pt-gutter-xs">
+        <Button type="submit" disabled={submitting}>
+          {submitting ? "Sending..." : "Send Message"}
+        </Button>
+      </div>
     </form>
   );
 }

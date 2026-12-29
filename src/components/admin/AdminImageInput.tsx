@@ -88,7 +88,7 @@ export function AdminImageInput({
             type="button"
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3 py-1.5 font-mono text-[11px] font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent-text disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-strong bg-surface-secondary px-3 py-1.5 font-label text-label-lg text-text-primary transition-colors hover:border-accent hover:text-accent-text disabled:opacity-60"
           >
             {uploading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -105,7 +105,7 @@ export function AdminImageInput({
                 onChange("");
               }}
               aria-label={`Clear ${label}`}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 font-mono text-[11px] text-status-error hover:bg-surface-secondary"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-2.5 py-1.5 font-mono text-[11px] text-status-error hover:bg-surface-secondary"
             >
               <Trash2 className="h-3 w-3" aria-hidden="true" />
               <span>Clear</span>
@@ -115,7 +115,7 @@ export function AdminImageInput({
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-secondary">
+        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-secondary">
           {isImageUrl && !brokenPreview ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img

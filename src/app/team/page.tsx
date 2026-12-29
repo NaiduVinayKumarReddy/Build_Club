@@ -2,7 +2,7 @@ import React from "react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
-import { TeamCastClient } from "@/components/team/TeamCastClient";
+import { TeamDirectory } from "@/components/team/TeamDirectory";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
 import {
@@ -29,10 +29,10 @@ export default async function TeamPage() {
 
   if (!sections.team) {
     return (
-      <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+      <div className="flex min-h-screen flex-col bg-surface text-on-surface">
         <SiteHeader />
 
-        <main id="main-content" tabIndex={-1} className="flex-1">
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <PageBanner
             eyebrow="OUR TEAM"
             title="Meet Our Team."
@@ -41,10 +41,9 @@ export default async function TeamPage() {
 
           <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-          <section className="py-[clamp(24px,3vw,40px)]">
-            <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+          <section className="bg-surface">
+            <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
               <ComingSoonPanel
-                eyebrow="TEAM COMING SOON"
                 title="Team members & mentors will be shared soon."
                 description="We are updating the list of student leads, mentors, and team members. Want to join us?"
                 ctaHref="/join"
@@ -67,23 +66,22 @@ export default async function TeamPage() {
   const members = await getPublishedTeam();
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
           eyebrow="OUR TEAM"
           title="Meet Our Team."
-          description="Faculty mentors, student leads, and workshop coordinators guiding BUILD CLUB."
+          description="Faculty mentors, student leads, core builders, and workshop coordinators guiding BUILD CLUB."
         />
 
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-        <section className="scroll-mt-24 py-[clamp(28px,4vw,52px)]">
-          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+        <section className="bg-surface">
+          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
             {members.length === 0 ? (
               <ComingSoonPanel
-                eyebrow="TEAM DIRECTORY"
                 title="No team members published yet."
                 description="Profiles of our faculty mentors, student leads and builders will appear here soon."
                 ctaHref="/join"
@@ -92,7 +90,7 @@ export default async function TeamPage() {
                 secondaryLabel="Contact Us"
               />
             ) : (
-              <TeamCastClient members={members} />
+              <TeamDirectory members={members} />
             )}
           </div>
         </section>

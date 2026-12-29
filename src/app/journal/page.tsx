@@ -27,22 +27,21 @@ export default async function JournalPage() {
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-text-primary">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
           eyebrow="JOURNAL"
           title="What we built, what broke, what we learned."
           description="Build logs and lab notes written by the students who did the work."
         />
         <CmsSlotRenderer components={cmsComponents} slot="top" />
-        <section className="py-[clamp(24px,3vw,48px)]">
-          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+        <section className="bg-surface">
+          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
             {posts.length > 0 ? (
               <JournalIndex posts={posts} />
             ) : (
               <ComingSoonPanel
-                eyebrow="FIRST ENTRY PENDING"
                 title="The logbook is still blank."
                 description="The first build logs will be published here once projects get under way."
                 ctaHref="/events"

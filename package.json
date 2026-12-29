@@ -7,10 +7,7 @@
     "node": ">=22.0.0 <23.0.0"
   },
   "scripts": {
-    "hero:manifest": "node scripts/hero-assets-manifest.mjs",
-    "predev": "npm run hero:manifest",
     "dev": "next dev",
-    "prebuild": "npm run hero:manifest",
     "build": "next build",
     "start": "node scripts/start-server.mjs",
     "lint": "eslint",
@@ -20,23 +17,15 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@react-three/drei": "10.7.9",
-    "@react-three/fiber": "9.8.2",
-    "@react-three/postprocessing": "3.2.2",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.100.0",
-    "gsap": "^3.14.0",
     "jose": "^6.3.1",
-    "lenis": "^1.3.30",
     "lucide-react": "^1.0.0",
     "mongodb": "^7.10.1",
-    "motion": "^12.0.0",
     "next": "^16.0.0",
-    "postprocessing": "6.39.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "sharp": "^0.35.6",
-    "three": "^0.187.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
@@ -45,7 +34,6 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/three": "^0.187.0",
     "d3-force": "^3.0.1",
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.0.0",

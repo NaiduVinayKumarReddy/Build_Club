@@ -1,11 +1,11 @@
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DraftPreviewBanner } from "@/components/site/DraftPreviewBanner";
 import { canPreviewDrafts } from "@/lib/auth/draft-preview";
 import { ArrowLeft, ArrowUpRight, Calendar, MapPin, Users } from "lucide-react";
+import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { Badge } from "@/components/ui/Badge";
@@ -56,19 +56,19 @@ export default async function EventDetailPage({
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
       {!event.is_published && <DraftPreviewBanner />}
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="atelier-grid border-b border-border bg-surface-secondary py-10 lg:py-14">
-          <div className="mx-auto flex max-w-[1360px] flex-col gap-6 px-[clamp(16px,4vw,48px)]">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <section className="border-b border-soft-border bg-mist-mint py-section-sm md:py-section-md">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-gutter-md md:px-gutter-lg">
             <Link
               href="/events"
-              className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
+              className="inline-flex w-fit items-center gap-1.5 font-label text-label-lg text-accent-secondary hover:underline"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>BACK TO EVENTS</span>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Back to events</span>
             </Link>
 
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -88,7 +88,7 @@ export default async function EventDetailPage({
                   <Badge variant="secondary">{event.category}</Badge>
                 </div>
 
-                <h1 className="font-display text-3xl font-bold tracking-tight text-soft-white sm:text-5xl">
+                <h1 className="max-w-4xl text-balance font-display text-display-md-mobile text-on-surface md:text-display-md">
                   {event.title}
                 </h1>
                 <p className="text-base leading-relaxed text-titanium">{event.summary}</p>
@@ -97,10 +97,10 @@ export default async function EventDetailPage({
                   <div className="flex items-start gap-2">
                     <Calendar className="mt-0.5 h-4 w-4 text-accent-text" aria-hidden="true" />
                     <div>
-                      <span className="block font-mono text-[10px] uppercase text-text-muted">
+                      <span className="block font-mono text-mono-sm uppercase text-outline">
                         DATE
                       </span>
-                      <span className="text-xs font-medium text-soft-white">
+                      <span className="font-body text-body-md text-on-surface">
                         {event.event_date_label}
                       </span>
                     </div>
@@ -108,19 +108,19 @@ export default async function EventDetailPage({
                   <div className="flex items-start gap-2">
                     <MapPin className="mt-0.5 h-4 w-4 text-accent-secondary" aria-hidden="true" />
                     <div>
-                      <span className="block font-mono text-[10px] uppercase text-text-muted">
+                      <span className="block font-mono text-mono-sm uppercase text-outline">
                         VENUE
                       </span>
-                      <span className="text-xs font-medium text-soft-white">{event.venue}</span>
+                      <span className="font-body text-body-md text-on-surface">{event.venue}</span>
                     </div>
                   </div>
                   <div className="flex items-start gap-2">
                     <Users className="mt-0.5 h-4 w-4 text-accent-text" aria-hidden="true" />
                     <div>
-                      <span className="block font-mono text-[10px] uppercase text-text-muted">
+                      <span className="block font-mono text-mono-sm uppercase text-outline">
                         CAPACITY
                       </span>
-                      <span className="font-mono text-xs font-medium text-accent-secondary tabular-nums">
+                      <span className="font-body text-body-md text-on-surface tabular-nums">
                         {event.registered_count} / {event.capacity} Seats
                       </span>
                     </div>
@@ -128,15 +128,12 @@ export default async function EventDetailPage({
                 </div>
               </div>
 
-              <div className="relative h-64 overflow-hidden rounded-lg border border-border bg-surface sm:h-80 lg:col-span-5">
-                <Image
+              <div className="relative h-64 overflow-hidden rounded-md border border-border bg-surface sm:h-80 lg:col-span-5">
+                <CinematicImage
                   src={event.cover_image}
                   alt={event.title}
                   fill
-                  unoptimized={
-                    event.cover_image.startsWith("/api/") ||
-                    /^https?:\/\//i.test(event.cover_image)
-                  }
+                  priority
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   className="object-cover"
                 />
@@ -146,10 +143,10 @@ export default async function EventDetailPage({
         </section>
 
         <section className="py-12 lg:py-16">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-gutter-md md:px-gutter-lg lg:grid-cols-12">
             <div className="flex flex-col gap-8 lg:col-span-7">
               <div>
-                <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                <span className="font-mono text-mono-sm uppercase text-secondary">
                   About This Event
                 </span>
                 <p className="mt-3 text-base leading-relaxed whitespace-pre-line text-titanium">
@@ -159,7 +156,7 @@ export default async function EventDetailPage({
 
               {schedule.length > 0 && (
                 <div>
-                  <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                  <span className="font-mono text-mono-sm uppercase text-secondary">
                     Event Schedule
                   </span>
                   <div className="mt-3 flex flex-col gap-3">
@@ -172,7 +169,7 @@ export default async function EventDetailPage({
                           {slot.time}
                         </span>
                         <div>
-                          <h3 className="font-display text-base font-bold text-soft-white">
+                          <h3 className="font-headline text-title-md text-on-surface">
                             {slot.title}
                           </h3>
                           <p className="text-xs text-titanium">{slot.detail}</p>
@@ -185,7 +182,7 @@ export default async function EventDetailPage({
 
               {requirements.length > 0 && (
                 <div>
-                  <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                  <span className="font-mono text-mono-sm uppercase text-secondary">
                     What to Bring &amp; Who Can Join
                   </span>
                   <p className="mt-2 text-sm font-medium text-soft-white">
@@ -201,12 +198,12 @@ export default async function EventDetailPage({
             </div>
 
             <aside id="register" className="lg:col-span-5">
-              <div className="sticky top-24 flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+              <div className="sticky top-24 flex flex-col gap-4 rounded-md border border-border bg-surface p-6">
                 <div>
-                  <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
+                  <span className="font-mono text-mono-sm uppercase text-secondary">
                     {isPast ? "THIS EVENT HAS ENDED" : "REGISTER NOW"}
                   </span>
-                  <h2 className="mt-1 font-display text-2xl font-bold text-soft-white">
+                  <h2 className="mt-1 font-headline text-headline-md text-on-surface">
                     Event Registration
                   </h2>
                   <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
@@ -215,7 +212,7 @@ export default async function EventDetailPage({
                       style={{ width: `${seatPercent}%` }}
                     />
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-titanium tabular-nums">
+                  <p className="mt-1.5 font-mono text-xs text-titanium tabular-nums">
                     {event.registered_count} of {event.capacity} seats filled
                   </p>
                 </div>
@@ -225,7 +222,7 @@ export default async function EventDetailPage({
                     href={event.registration_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-on-accent hover:bg-accent-hover"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded bg-accent px-5 py-3 font-label text-label-lg text-on-accent hover:bg-accent-hover"
                   >
                     <span>Open registration page</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

@@ -7,7 +7,7 @@ function CtaAction({ label, href }: { label?: string | null; href?: string | nul
   if (!label || !href) return null;
   const isExternal = /^https?:\/\//i.test(href);
   const cls =
-    "inline-flex w-fit items-center gap-2 rounded bg-accent px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.12em] text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary";
+    "inline-flex w-fit items-center gap-2 rounded bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary";
 
   if (isExternal) {
     return (
@@ -44,16 +44,16 @@ export function CmsSlotRenderer({
           data-cms-component={block.id}
           className="border-y border-border bg-surface-secondary/40 py-[clamp(24px,3.2vw,42px)]"
         >
-          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg">
             {block.component_type === "banner" && (
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-accent/40 bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
+              <div className="flex flex-col justify-between gap-4 rounded-md border border-accent/40 bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
                 <div className="max-w-2xl">
                   {block.eyebrow && (
                     <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-accent-secondary">
                       {block.eyebrow}
                     </span>
                   )}
-                  <h2 className="mt-1 font-display text-2xl font-bold text-text-primary sm:text-3xl">
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-text-primary sm:text-3xl">
                     {block.title}
                   </h2>
                   {(block.subtitle || block.body) && (
@@ -67,13 +67,13 @@ export function CmsSlotRenderer({
             )}
 
             {block.component_type === "callout_cta" && (
-              <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+              <div className="rounded-md border border-border bg-surface p-6 sm:p-8">
                 {block.eyebrow && (
                   <span className="font-mono text-[11px] uppercase tracking-widest text-accent-text">
                     {block.eyebrow}
                   </span>
                 )}
-                <h2 className="mt-1.5 font-display text-[clamp(24px,3.4vw,40px)] font-bold leading-tight text-text-primary">
+                <h2 className="mt-1.5 font-display text-[clamp(24px,3.4vw,40px)] font-semibold leading-tight text-text-primary">
                   {block.title}
                 </h2>
                 {block.subtitle && (
@@ -91,13 +91,13 @@ export function CmsSlotRenderer({
             )}
 
             {block.component_type === "rich_text" && (
-              <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+              <div className="rounded-md border border-border bg-surface p-6 sm:p-8">
                 {block.eyebrow && (
                   <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
                     {block.eyebrow}
                   </span>
                 )}
-                <h2 className="mt-1 font-display text-2xl font-bold text-text-primary sm:text-3xl">
+                <h2 className="mt-1 font-display text-2xl font-semibold text-text-primary sm:text-3xl">
                   {block.title}
                 </h2>
                 {block.subtitle && (
@@ -115,14 +115,14 @@ export function CmsSlotRenderer({
             )}
 
             {block.component_type === "media_split" && (
-              <div className="grid grid-cols-1 items-center gap-8 rounded-2xl border border-border bg-surface p-6 lg:grid-cols-12 lg:p-8">
+              <div className="grid grid-cols-1 items-center gap-8 rounded-md border border-border bg-surface p-6 lg:grid-cols-12 lg:p-8">
                 <div className="flex flex-col gap-3 lg:col-span-7">
                   {block.eyebrow && (
                     <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
                       {block.eyebrow}
                     </span>
                   )}
-                  <h2 className="font-display text-2xl font-bold text-text-primary sm:text-3xl">
+                  <h2 className="font-display text-2xl font-semibold text-text-primary sm:text-3xl">
                     {block.title}
                   </h2>
                   {block.subtitle && (
@@ -138,7 +138,7 @@ export function CmsSlotRenderer({
                   </div>
                 </div>
                 {block.image_url && (
-                  <div className="relative h-64 overflow-hidden rounded-xl border border-border bg-surface-secondary lg:col-span-5">
+                  <div className="relative h-64 overflow-hidden rounded-md border border-border bg-surface-secondary lg:col-span-5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={block.image_url}
@@ -158,7 +158,7 @@ export function CmsSlotRenderer({
                       {block.eyebrow}
                     </span>
                   )}
-                  <h2 className="mt-1 font-display text-2xl font-bold text-text-primary sm:text-3xl">
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-text-primary sm:text-3xl">
                     {block.title}
                   </h2>
                   {(block.subtitle || block.body) && (
@@ -171,14 +171,14 @@ export function CmsSlotRenderer({
                   {block.items.map((item, i) => (
                     <div
                       key={`${item.title}-${i}`}
-                      className="rounded-xl border border-border bg-surface p-5"
+                      className="rounded-md border border-border bg-surface p-5"
                     >
                       {item.badge && (
                         <span className="inline-block rounded border border-border bg-surface-secondary px-2 py-0.5 font-mono text-[10px] uppercase text-accent-text">
                           {item.badge}
                         </span>
                       )}
-                      <h3 className="mt-2 font-display text-lg font-bold text-text-primary">
+                      <h3 className="mt-2 font-display text-lg font-semibold text-text-primary">
                         {item.title}
                       </h3>
                       {item.detail && (
@@ -193,21 +193,21 @@ export function CmsSlotRenderer({
             )}
 
             {block.component_type === "faq_list" && (
-              <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+              <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-6 sm:p-8">
                 <div>
                   {block.eyebrow && (
                     <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
                       {block.eyebrow}
                     </span>
                   )}
-                  <h2 className="mt-1 font-display text-2xl font-bold text-text-primary">
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-text-primary">
                     {block.title}
                   </h2>
                 </div>
                 <div className="divide-y divide-border">
                   {block.items.map((item, i) => (
                     <div key={`${item.title}-${i}`} className="py-3.5 first:pt-0 last:pb-0">
-                      <h3 className="font-display text-base font-bold text-text-primary">
+                      <h3 className="font-display text-base font-semibold text-text-primary">
                         {item.title}
                       </h3>
                       {item.detail && (
@@ -220,7 +220,7 @@ export function CmsSlotRenderer({
             )}
 
             {block.component_type === "stats_strip" && (
-              <div className="rounded-2xl border border-border bg-surface p-6">
+              <div className="rounded-md border border-border bg-surface p-6">
                 {(block.eyebrow || block.title) && (
                   <div className="mb-4">
                     {block.eyebrow && (
@@ -229,7 +229,7 @@ export function CmsSlotRenderer({
                       </span>
                     )}
                     {block.title && (
-                      <h2 className="mt-1 font-display text-xl font-bold text-text-primary">
+                      <h2 className="mt-1 font-display text-xl font-semibold text-text-primary">
                         {block.title}
                       </h2>
                     )}
@@ -239,9 +239,9 @@ export function CmsSlotRenderer({
                   {block.items.map((item, i) => (
                     <div
                       key={`${item.title}-${i}`}
-                      className="rounded-xl border border-border bg-surface-secondary p-4"
+                      className="rounded-md border border-border bg-surface-secondary p-4"
                     >
-                      <p className="font-display text-2xl font-bold text-accent-text tabular-nums">
+                      <p className="font-display text-2xl font-semibold text-accent-text tabular-nums">
                         {item.title}
                       </p>
                       {item.detail && (

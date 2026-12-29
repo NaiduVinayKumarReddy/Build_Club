@@ -25,16 +25,16 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <div className="atelier-grid flex min-h-screen flex-col justify-between bg-obsidian p-4 text-soft-white sm:p-8">
-      <header className="mx-auto flex w-full max-w-[1440px] items-center justify-between">
+    <div className="flex min-h-screen flex-col justify-between bg-obsidian p-4 text-soft-white sm:p-8">
+      <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between">
         <Link
           href="/"
-          className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
+          className="font-label text-label-lg text-secondary hover:underline"
         >
           ← Return to BUILD CLUB
         </Link>
-        <span className="font-mono text-[11px] uppercase tracking-widest text-titanium">
-          BUILD CLUB // ATELIER ADMIN
+        <span className="font-mono text-mono-sm text-outline">
+          BUILD CLUB Admin
         </span>
       </header>
 
@@ -46,8 +46,8 @@ export default async function AdminLoginPage() {
         <AdminLoginForm configured={configured} />
       </main>
 
-      <footer className="text-center font-mono text-[11px] text-text-muted">
-        BUILD CLUB // VISHNU INSTITUTE OF TECHNOLOGY — PROTECTED COORDINATOR PORTAL
+      <footer className="text-center font-mono text-mono-sm text-outline">
+        BUILD CLUB · Vishnu Institute of Technology
       </footer>
     </div>
   );

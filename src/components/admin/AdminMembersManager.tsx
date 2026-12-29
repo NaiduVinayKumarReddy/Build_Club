@@ -58,7 +58,7 @@ export function AdminMembersManager({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -109,8 +109,8 @@ export function AdminMembersManager({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-border bg-surface p-12 text-center">
-          <p className="font-display text-lg font-bold text-text-primary">
+        <div className="rounded-md border border-border bg-surface p-12 text-center">
+          <p className="font-display text-lg font-semibold text-text-primary">
             No matching member profiles found
           </p>
           <p className="mt-1 text-sm text-text-secondary">
@@ -122,7 +122,7 @@ export function AdminMembersManager({
           {filtered.map((m) => (
             <div
               key={m.id}
-              className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3.5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-secondary">
@@ -139,7 +139,7 @@ export function AdminMembersManager({
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate font-display text-base font-bold text-text-primary">
+                    <h2 className="truncate font-display text-base font-semibold text-text-primary">
                       {m.name}
                     </h2>
                     <Badge variant="secondary" mono>
@@ -165,7 +165,7 @@ export function AdminMembersManager({
                 {m.resumeFileId && (
                   <a
                     href={`/api/profile/files/${m.resumeFileId}?download=1`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-secondary px-3 py-1.5 font-mono text-[11px] font-semibold text-text-primary hover:border-accent-secondary"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-secondary px-3 py-1.5 font-label text-label-lg text-text-primary hover:border-accent-secondary"
                   >
                     <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Resume</span>
@@ -176,7 +176,7 @@ export function AdminMembersManager({
                     href={m.linkedinUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-secondary px-3 py-1.5 font-mono text-[11px] font-semibold text-text-primary hover:border-accent"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-secondary px-3 py-1.5 font-label text-label-lg text-text-primary hover:border-accent"
                   >
                     <span>LinkedIn</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -225,7 +225,7 @@ export function AdminMembersManager({
 
       {inspectMember && (
         <AdminDialog label="Member profile" onClose={() => setInspectMember(null)}>
-          <div className="flex w-full max-w-lg flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+          <div className="flex w-full max-w-lg flex-col gap-4 rounded-md border border-border bg-surface p-6">
             <div className="flex items-start justify-between gap-4 border-b border-border pb-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-secondary">
@@ -241,7 +241,7 @@ export function AdminMembersManager({
                   )}
                 </div>
                 <div>
-                  <h3 className="font-display text-lg font-bold text-text-primary">
+                  <h3 className="font-display text-lg font-semibold text-text-primary">
                     {inspectMember.name}
                   </h3>
                   <p className="font-mono text-xs text-text-muted">
@@ -253,7 +253,7 @@ export function AdminMembersManager({
                 type="button"
                 onClick={() => setInspectMember(null)}
                 aria-label="Close member dialog"
-                className="rounded-lg border border-border bg-surface-secondary p-1.5"
+                className="rounded-md border border-border bg-surface-secondary p-1.5"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -302,13 +302,13 @@ export function AdminMembersManager({
                   Resume
                 </span>
                 {inspectMember.resumeFileId ? (
-                  <div className="mt-1 flex items-center justify-between rounded-lg border border-border bg-surface-secondary px-3 py-2">
+                  <div className="mt-1 flex items-center justify-between rounded-md border border-border bg-surface-secondary px-3 py-2">
                     <span className="truncate text-xs font-medium text-text-primary">
                       {inspectMember.resumeFileName}
                     </span>
                     <a
                       href={`/api/profile/files/${inspectMember.resumeFileId}?download=1`}
-                      className="inline-flex items-center gap-1 font-mono text-xs font-bold text-accent-text underline"
+                      className="inline-flex items-center gap-1 font-label text-label-lg text-accent-text underline"
                     >
                       Download Resume
                     </a>

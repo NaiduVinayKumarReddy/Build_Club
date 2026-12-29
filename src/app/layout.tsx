@@ -1,63 +1,38 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import {
-  Bricolage_Grotesque,
-  Instrument_Serif,
-  JetBrains_Mono,
-  Manrope,
-} from "next/font/google";
+import { DM_Sans, IBM_Plex_Mono, Manrope } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
-import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { CinematicProvider } from "@/components/cinematic/CinematicProvider";
-import { DeferredCinematicSystems } from "@/components/cinematic/DeferredEffects";
-import { FilmOverlay } from "@/components/cinematic/FilmOverlay";
-import { PageTransition } from "@/components/cinematic/PageTransition";
-import { Preloader } from "@/components/cinematic/Preloader";
 import { LiveContentSync } from "@/components/live/LiveContentSync";
 import { SiteChromeProvider } from "@/components/site/SiteChromeProvider";
 import { getContentRevision } from "@/lib/data/content-revision";
 import { getSiteChrome } from "@/lib/data/repository";
 
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-bricolage",
-  display: "swap",
-  preload: true,
-});
-
 const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["600", "700"],
   variable: "--font-manrope",
   display: "swap",
-  preload: true,
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jetbrains-mono",
+  weight: ["400", "600"],
+  variable: "--font-dm-sans",
   display: "swap",
-  preload: true,
 });
 
-const instrumentSerif = Instrument_Serif({
+const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: "400",
-  style: ["italic", "normal"],
-  variable: "--font-instrument-serif",
+  weight: "500",
+  variable: "--font-plex-mono",
   display: "swap",
-  preload: false,
 });
-
-const THEME_INIT_SCRIPT = `(function(){try{var k="buildclub-theme";var t=localStorage.getItem(k);var r=(t==="dark"||t==="light")?t:"light";var d=document.documentElement;if(r==="dark"){d.classList.add("dark");}else{d.classList.remove("dark");}d.dataset.theme=r;}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: {
-    default: "BUILD CLUB — The Forge Film | Vishnu Institute of Technology",
+    default: "BUILD CLUB — Vishnu Institute of Technology, Bhimavaram",
     template: "%s | BUILD CLUB — VIT Bhimavaram",
   },
   description:
@@ -66,7 +41,6 @@ export const metadata: Metadata = {
     "BUILD CLUB",
     "Vishnu Institute of Technology",
     "Bhimavaram",
-    "The Forge Film",
     "Engineering Workshop",
     "Hardware",
     "Robotics",
@@ -83,7 +57,7 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: "BUILD CLUB — The Forge Film | Vishnu Institute of Technology",
+    title: "BUILD CLUB — Vishnu Institute of Technology, Bhimavaram",
     description:
       "Ideas don't build themselves. We do. Hardware, robotics, software, and hands-on engineering at VIT Bhimavaram.",
     images: [{ url: "/brand/og-image-light.png", width: 1200, height: 630, alt: "BUILD CLUB" }],
@@ -91,7 +65,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "BUILD CLUB — The Forge Film | VIT Bhimavaram",
+    title: "BUILD CLUB — Vishnu Institute of Technology, Bhimavaram",
     description:
       "Student engineering workshop at Vishnu Institute of Technology, Bhimavaram.",
     images: ["/brand/og-image-light.png"],
@@ -111,27 +85,12 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
-      className={`${bricolage.variable} ${manrope.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable}`}
+      className={`${manrope.variable} ${dmSans.variable} ${plexMono.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
-      <body className="min-h-screen bg-background text-text-primary font-sans antialiased">
+      <body className="min-h-screen bg-surface font-body text-on-surface antialiased">
         <AuthProvider>
-          <ThemeProvider>
-            <CinematicProvider>
-              <Preloader />
-              <LiveContentSync revision={revision} />
-              <DeferredCinematicSystems />
-              <FilmOverlay />
-              <div id="bc-page-shell" className="relative z-10">
-                <SiteChromeProvider value={chrome}>
-                  <PageTransition>{children}</PageTransition>
-                </SiteChromeProvider>
-              </div>
-            </CinematicProvider>
-          </ThemeProvider>
+          <LiveContentSync revision={revision} />
+          <SiteChromeProvider value={chrome}>{children}</SiteChromeProvider>
         </AuthProvider>
       </body>
     </html>

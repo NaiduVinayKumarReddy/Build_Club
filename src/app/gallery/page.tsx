@@ -5,6 +5,7 @@ import { PageBanner } from "@/components/layout/PageBanner";
 import { GalleryClient } from "@/components/gallery/GalleryClient";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { ComingSoonPanel } from "@/components/ui/ComingSoonPanel";
+import { DEFAULT_GALLERY } from "@/lib/data/editorial-photos";
 import {
   getClubSettings,
   getPublishedGallery,
@@ -28,10 +29,10 @@ export default async function GalleryPage() {
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
           eyebrow="GALLERY"
           title="Inside the Workshop"
@@ -44,13 +45,12 @@ export default async function GalleryPage() {
 
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-        <section className="py-[clamp(24px,3vw,40px)]">
-          <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
+        <section className="bg-surface">
+          <div className="mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg py-section-sm md:py-section-md">
             {sections.gallery ? (
-              <GalleryClient items={items} />
+              <GalleryClient items={items.length > 0 ? items : DEFAULT_GALLERY} />
             ) : (
               <ComingSoonPanel
-                eyebrow="GALLERY COMING SOON"
                 title="Workshop photos will be added soon."
                 description="Photos from upcoming build sessions, soldering classes, and hardware demos will appear here once sessions start."
                 ctaHref="/join"

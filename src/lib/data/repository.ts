@@ -493,6 +493,8 @@ export async function createMembershipApplication(input: {
   full_name: string;
   email: string;
   primary_track: string;
+  branch?: string;
+  year_of_study?: string;
   skills_or_tools: string;
   why_join: string;
   portfolio_url?: string;
@@ -524,6 +526,9 @@ export async function createMembershipApplication(input: {
             email: normalizedEmail,
             roll_number: derivedRoll,
             primary_track: input.primary_track,
+            // Older clients do not send these: keep what is already stored
+            ...(input.branch && { branch: input.branch }),
+            ...(input.year_of_study && { year_of_study: input.year_of_study }),
             skills_or_tools: input.skills_or_tools,
             why_join: input.why_join,
             portfolio_url: input.portfolio_url || null,
@@ -549,6 +554,8 @@ export async function createMembershipApplication(input: {
       email: normalizedEmail,
       roll_number: derivedRoll,
       primary_track: input.primary_track,
+      ...(input.branch && { branch: input.branch }),
+      ...(input.year_of_study && { year_of_study: input.year_of_study }),
       skills_or_tools: input.skills_or_tools,
       why_join: input.why_join,
       portfolio_url: input.portfolio_url || null,

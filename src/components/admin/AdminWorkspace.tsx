@@ -467,7 +467,7 @@ export function AdminWorkspace({
         {toast && <ToastBanner toast={toast} />}
 
         {/* Quick Actions & Become a Member ON/STOP Switch */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-strong bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-strong bg-surface p-5">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -502,21 +502,21 @@ export function AdminWorkspace({
             </Button>
             <Link
               href="/admin/events"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 font-mono text-xs font-bold text-on-accent hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 font-label text-label-lg text-on-accent hover:bg-accent-hover"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Create / Manage Events</span>
             </Link>
             <Link
               href="/admin/components"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3.5 py-2 font-mono text-xs font-semibold text-text-primary hover:border-accent"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-secondary px-3.5 py-2 font-label text-label-lg text-text-primary hover:border-accent"
             >
               <span>Components &amp; Sections</span>
             </Link>
             {allowed("registrations", "read") && (
             <a
               href="/api/admin/registrations/export"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3.5 py-2 font-mono text-xs font-semibold text-text-primary hover:border-accent"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-secondary px-3.5 py-2 font-label text-label-lg text-text-primary hover:border-accent"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Export CSV</span>
@@ -530,12 +530,12 @@ export function AdminWorkspace({
             <Link
               key={st.label}
               href={st.href}
-              className="rounded-lg border border-border bg-surface p-5 transition-colors hover:border-accent"
+              className="rounded-md border border-border bg-surface p-5 transition-colors hover:border-accent"
             >
               <span className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
                 {st.label}
               </span>
-              <div className="mt-2 font-display text-3xl font-bold text-text-primary tabular-nums">
+              <div className="mt-2 font-display text-3xl font-semibold text-text-primary tabular-nums">
                 {st.value}
               </div>
             </Link>
@@ -544,9 +544,9 @@ export function AdminWorkspace({
 
         {allowed("registrations", "read") && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-lg border border-border bg-surface p-6">
+          <div className="rounded-md border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="font-display text-lg font-bold text-text-primary">
+              <h2 className="font-display text-lg font-semibold text-text-primary">
                 Recent Event Registrations
               </h2>
               <Link
@@ -581,9 +581,9 @@ export function AdminWorkspace({
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-6">
+          <div className="rounded-md border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="font-display text-lg font-bold text-text-primary">
+              <h2 className="font-display text-lg font-semibold text-text-primary">
                 Recent Membership Applications
               </h2>
               <Link
@@ -798,7 +798,7 @@ export function AdminWorkspace({
       .map((t) => ({
         id: t.id,
         primary: t.name,
-        secondary: `${t.role} · ${t.working_group}`,
+        secondary: [t.role, t.working_group].filter(Boolean).join(" · "),
         meta: `${t.branch} ${t.year_label}`.trim(),
         status: t.is_published ? "visible" : "hidden",
         statusVariant: t.is_published ? "success" : "neutral",
@@ -868,9 +868,7 @@ export function AdminWorkspace({
       .map((a) => ({
         id: a.id,
         primary: a.roll_number ? `${a.full_name} (${a.roll_number})` : a.full_name,
-        secondary: a.branch
-          ? `${a.email} · ${a.branch} · ${a.primary_track}`
-          : `${a.email} · ${a.primary_track}`,
+        secondary: [a.email, a.branch, a.year_of_study, a.primary_track].filter(Boolean).join(" · "),
         meta: formatDateShort(a.created_at),
         status: a.status,
         statusVariant:
@@ -948,7 +946,7 @@ export function AdminWorkspace({
       {toast && <ToastBanner toast={toast} />}
 
       {isSectionPubliclyHidden && toggleableSectionKey && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-warning/50 bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-status-warning/50 bg-surface p-4">
           <div className="flex items-center gap-2.5 text-sm text-text-primary">
             <AlertTriangle className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
             <span>
@@ -976,7 +974,7 @@ export function AdminWorkspace({
       )}
 
       {section === "applications" && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-strong bg-surface p-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border-strong bg-surface p-4 sm:px-5">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
@@ -1014,7 +1012,7 @@ export function AdminWorkspace({
       )}
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {filterOptions.map((opt) => (
             <button
@@ -1098,8 +1096,8 @@ export function AdminWorkspace({
 
       {/* Records List */}
       {pagedRows.length === 0 ? (
-        <div className="rounded-lg border border-border bg-surface p-12 text-center">
-          <p className="font-display text-lg font-bold text-text-primary">
+        <div className="rounded-md border border-border bg-surface p-12 text-center">
+          <p className="font-display text-lg font-semibold text-text-primary">
             {search || filter !== "all" || lifecycle !== "current"
               ? "Nothing matches these filters"
               : "Nothing here yet"}
@@ -1117,7 +1115,7 @@ export function AdminWorkspace({
           {pagedRows.map((row) => (
             <div
               key={row.id}
-              className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3.5">
                 {row.thumbUrl && (
@@ -1137,7 +1135,7 @@ export function AdminWorkspace({
                     </Badge>
                     <span className="font-mono text-[11px] text-text-muted">{row.meta}</span>
                   </div>
-                  <h2 className="mt-1.5 truncate font-display text-base font-bold text-text-primary">
+                  <h2 className="mt-1.5 truncate font-display text-base font-semibold text-text-primary">
                     {row.primary}
                   </h2>
                   <p className="truncate text-xs text-text-secondary">{row.secondary}</p>
@@ -1180,7 +1178,7 @@ export function AdminWorkspace({
                           successMessage: "Registration status updated.",
                         })
                       }
-                      className="rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
+                      className="rounded-md border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
                     >
                       <option value="pending">pending</option>
                       <option value="confirmed">confirmed</option>
@@ -1250,7 +1248,7 @@ export function AdminWorkspace({
                           successMessage: "Application status updated.",
                         })
                       }
-                      className="rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
+                      className="rounded-md border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
                     >
                       <option value="pending">pending</option>
                       <option value="shortlisted">shortlisted</option>
@@ -1308,7 +1306,7 @@ export function AdminWorkspace({
                           successMessage: "Message status updated.",
                         })
                       }
-                      className="rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
+                      className="rounded-md border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
                     >
                       <option value="unread">unread</option>
                       <option value="read">read</option>
@@ -1350,7 +1348,7 @@ export function AdminWorkspace({
                           successMessage: `Registration set to ${e.target.value}.`,
                         })
                       }
-                      className="rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
+                      className="rounded-md border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-text-primary"
                     >
                       <option value="open">open</option>
                       <option value="closing_soon">closing soon</option>
@@ -1364,7 +1362,7 @@ export function AdminWorkspace({
                   <Link
                     href={`${PREVIEW_PATHS[resourceName]}/${String(row.raw.slug)}`}
                     target="_blank"
-                    className="inline-flex items-center gap-1 rounded border border-border bg-surface-secondary px-2.5 py-1.5 font-mono text-[11px] font-semibold text-text-primary hover:border-accent"
+                    className="inline-flex items-center gap-1 rounded border border-border bg-surface-secondary px-2.5 py-1.5 font-label text-label-lg text-text-primary hover:border-accent"
                   >
                     <span>{row.raw.is_published ? "View" : "Preview"}</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -1535,16 +1533,16 @@ export function AdminWorkspace({
 
       {detailModal && (
         <AdminDialog label={detailModal.title} onClose={() => setDetailModal(null)}>
-          <div className="flex w-full max-w-lg flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+          <div className="flex w-full max-w-lg flex-col gap-4 rounded-md border border-border bg-surface p-6">
             <div className="flex items-start justify-between gap-4">
-              <h3 className="font-display text-lg font-bold text-text-primary">
+              <h3 className="font-display text-lg font-semibold text-text-primary">
                 {detailModal.title}
               </h3>
               <button
                 type="button"
                 onClick={() => setDetailModal(null)}
                 aria-label="Close detail dialog"
-                className="rounded-lg border border-border bg-surface-secondary p-1.5"
+                className="rounded-md border border-border bg-surface-secondary p-1.5"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1566,7 +1564,7 @@ export function AdminWorkspace({
                       href={lnk.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-secondary px-3 py-1.5 font-mono text-xs font-semibold text-accent-text hover:border-accent"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-secondary px-3 py-1.5 font-label text-label-lg text-accent-text hover:border-accent"
                     >
                       {lnk.label}
                     </a>
@@ -1621,8 +1619,8 @@ function ConfirmDialog({
 }) {
   return (
     <AdminDialog label="Confirm deletion" onClose={onCancel}>
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-border bg-surface p-6">
-        <h3 className="font-display text-lg font-bold text-text-primary">
+      <div className="flex w-full max-w-md flex-col gap-4 rounded-md border border-border bg-surface p-6">
+        <h3 className="font-display text-lg font-semibold text-text-primary">
           Confirm Deletion
         </h3>
         <p className="text-sm text-text-secondary">
@@ -1630,7 +1628,7 @@ function ConfirmDialog({
           <span className="font-semibold text-text-primary">{label}</span>?
         </p>
         {note && (
-          <p className="rounded-lg border border-status-error/30 bg-status-error/10 px-3 py-2 text-xs text-status-error">
+          <p className="rounded-md border border-status-error/30 bg-status-error/10 px-3 py-2 text-xs text-status-error">
             {note}
           </p>
         )}
@@ -1683,14 +1681,14 @@ function EditorModal({
       <form
         onSubmit={onSubmit}
         className={cn(
-          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-2xl",
+          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-md border border-border-strong bg-surface shadow-2xl",
           resource === "events" ? "max-w-3xl" : "max-w-2xl"
         )}
       >
         {/* Pinned Top Header */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-4 sm:px-6">
           <div>
-            <h3 className="font-display text-lg font-bold capitalize text-text-primary">
+            <h3 className="font-display text-lg font-semibold capitalize text-text-primary">
               {mode === "create" ? "New" : "Edit"} {RESOURCE_LABELS[resource] ?? "record"}
             </h3>
             {resource === "events" && (
@@ -1721,7 +1719,7 @@ function EditorModal({
             type="button"
             onClick={requestClose}
             aria-label="Close editor"
-            className="cursor-pointer rounded-lg border border-border bg-surface-secondary p-1.5 text-text-primary hover:border-accent"
+            className="cursor-pointer rounded-md border border-border bg-surface-secondary p-1.5 text-text-primary hover:border-accent"
           >
             <X className="h-4 w-4" />
           </button>
@@ -2628,7 +2626,7 @@ function TeamCardPreview({ draft }: { draft: Record<string, unknown> }) {
     <div className="flex flex-col gap-2">
       <span className="text-xs font-semibold">Preview</span>
       <div className="flex gap-4 border border-border bg-background p-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-accent/70 bg-surface-secondary font-display text-lg font-bold text-accent-text">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-accent/70 bg-surface-secondary font-display text-lg font-semibold text-accent-text">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} alt="" className="h-full w-full object-cover" />
@@ -2641,7 +2639,7 @@ function TeamCardPreview({ draft }: { draft: Record<string, unknown> }) {
           )}
         </div>
         <div className="min-w-0 text-sm">
-          <p className="font-display text-lg font-bold">{name}</p>
+          <p className="font-display text-lg font-semibold">{name}</p>
           <p className="text-accent-secondary">{String(draft.role || "Role")}</p>
           <p className="mt-1 text-xs text-text-muted">
             {[draft.branch, draft.year_label].filter(Boolean).join(" · ")}
@@ -2700,9 +2698,9 @@ function SettingsSection({
             ...Object.fromEntries(SETTINGS_TEXT_FIELDS.map((f) => [f.key, settings[f.key] ?? ""])),
           });
         }}
-        className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6"
+        className="flex flex-col gap-4 rounded-md border border-border bg-surface p-6"
       >
-        <h2 className="font-display text-xl font-bold text-text-primary">
+        <h2 className="font-display text-xl font-semibold text-text-primary">
           Club &amp; Intake Settings
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -2756,10 +2754,10 @@ function SettingsSection({
         </Button>
       </form>
 
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+      <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl font-bold text-text-primary">
+            <h2 className="font-display text-xl font-semibold text-text-primary">
               Authorized Administrators
             </h2>
             <p className="text-xs text-text-secondary">

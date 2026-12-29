@@ -1,11 +1,8 @@
-"use client";
-
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import Image, { type ImageProps } from "next/image";
-import { useTheme } from "@/components/theme/ThemeProvider";
-import { getBlurDataURL } from "@/lib/data/blur-placeholders";
 import { cn } from "@/lib/utilities/cn";
 
+/** Built-in photos that have a daylight version. CMS content may still point at the originals. */
 const LIGHT_ASSET_SET = new Set<string>([
   "/images/about-blueprint-sketch.webp",
   "/images/about-cnc-laser.webp",
@@ -52,71 +49,30 @@ const LIGHT_ASSET_SET = new Set<string>([
   "/images/team/solder-spark-sprite.webp",
 ]);
 
-export function resolveThemeImageSrc(src: string, theme: "light" | "dark"): string {
-  if (theme === "dark") return src;
+function resolveImageSrc(src: string): string {
   const normalized = src.replace(/\.jpg$/i, ".webp");
-  if (LIGHT_ASSET_SET.has(normalized)) {
-    return normalized.replace("/images/", "/images/light/");
-  }
-  return src;
+  return LIGHT_ASSET_SET.has(normalized)
+    ? normalized.replace("/images/", "/images/light/")
+    : src;
 }
 
-export function CinematicImage({ src, alt, className, onLoad, ...props }: ImageProps) {
-  const { resolvedTheme } = useTheme();
-  const rawSrcKey = typeof src === "string" ? src : "";
-  const resolvedSrc =
-    typeof src === "string" ? resolveThemeImageSrc(src, resolvedTheme) : src;
+export function CinematicImage({ src, alt, className, ...props }: ImageProps) {
+  const resolvedSrc = typeof src === "string" ? resolveImageSrc(src) : src;
+  // External and uploaded images are not sent through the optimizer
   const isDynamicSrc =
     typeof resolvedSrc === "string" &&
     (/^(https?:)?\/\//i.test(resolvedSrc) ||
       resolvedSrc.startsWith("/api/") ||
       resolvedSrc.startsWith("data:"));
-  const blurDataURL = isDynamicSrc ? undefined : getBlurDataURL(rawSrcKey);
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
-      const id = requestAnimationFrame(() => setLoaded(true));
-      return () => cancelAnimationFrame(id);
-    }
-  }, [rawSrcKey, resolvedTheme]);
 
   return (
-    <div
+    <span
       className={cn(
-        "relative overflow-hidden",
-        props.fill ? "h-full w-full" : "inline-block"
+        "relative overflow-hidden bg-surface-container-low",
+        props.fill ? "block h-full w-full" : "inline-block"
       )}
-      style={
-        blurDataURL && resolvedTheme === "dark"
-          ? {
-              backgroundImage: `url(${blurDataURL})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }
-          : undefined
-      }
     >
-      <Image
-        ref={imgRef}
-        src={resolvedSrc}
-        alt={alt}
-        unoptimized={isDynamicSrc}
-        placeholder={blurDataURL && resolvedTheme === "dark" ? "blur" : undefined}
-        blurDataURL={resolvedTheme === "dark" ? blurDataURL : undefined}
-        onLoad={(e) => {
-          setLoaded(true);
-          onLoad?.(e);
-        }}
-        className={cn(
-          "transition-opacity duration-500 ease-out",
-          // Priority images are visible in the server HTML instead of waiting for JavaScript
-          loaded || props.priority ? "opacity-100" : "opacity-0",
-          className
-        )}
-        {...props}
-      />
-    </div>
+      <Image src={resolvedSrc} alt={alt} unoptimized={isDynamicSrc} className={className} {...props} />
+    </span>
   );
 }

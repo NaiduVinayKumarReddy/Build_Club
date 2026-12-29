@@ -1,24 +1,14 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Cpu,
-  FlaskConical,
-  Terminal,
-  Users,
-} from "lucide-react";
-import { SiteHeader } from "@/components/navigation/SiteHeader";
-import { SiteFooter } from "@/components/footer/SiteFooter";
-import { RoboticsHero } from "@/components/home/hero/RoboticsHero";
-import { AtelierMarqueeStrip } from "@/components/home/AtelierScrollStory";
-import { HomeMotionChoreography } from "@/components/home/HomeMotionChoreography";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
-import { TiltCard } from "@/components/cinematic/TiltCard";
-import { FacultyCoordinators } from "@/components/team/FacultyCoordinators";
-import { JournalIndex } from "@/components/journal/JournalIndex";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
-import { Badge } from "@/components/ui/Badge";
+import { SiteFooter } from "@/components/footer/SiteFooter";
+import { JournalIndex } from "@/components/journal/JournalIndex";
+import { SiteHeader } from "@/components/navigation/SiteHeader";
+import { ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { EDITORIAL_PHOTOS } from "@/lib/data/editorial-photos";
 import {
   getClubSettings,
   getPublishedAnnouncements,
@@ -26,76 +16,108 @@ import {
   getPublishedGallery,
   getPublishedJournal,
   getPublishedProjects,
-  getPublishedTeam,
   getVisibleCmsComponents,
   resolveSectionVisibility,
 } from "@/lib/data/repository";
+import { cn } from "@/lib/utilities/cn";
 
 export const dynamic = "force-dynamic";
 
-const DISCIPLINES = [
+const DEFAULT_TAGLINE = "Ideas don't build themselves. We do.";
+const DEFAULT_INTRO =
+  "A community of curious minds, creative thinkers, and ambitious builders turning imagination into working hardware, software, and experimental technology.";
+
+const BUILD_LOOP = [
   {
-    code: "Smart Devices & Coding",
-    title: "Learn",
-    description:
-      "Start with beginner-friendly workshops—make circuit boards, code small microcontrollers like ESP32, and build websites.",
-    footer: "Workshops & Mentors",
-    image: "/images/workshop/backdrop-iot-desk.webp",
-    Icon: Terminal,
-    accentColor: "text-accent-secondary",
+    title: "THINK",
+    detail: "Question how things work.",
+    tone: "bg-surface",
+    number: "text-outline",
   },
   {
-    code: "Robotics & Motors",
-    title: "Build",
-    description:
-      "Turn ideas into working projects—moving rovers, motor-driven arms, wireless weather sensors, and 3D-printed cases.",
-    footer: "Hardware & Software",
-    image: "/images/workshop/backdrop-robot-servo.webp",
-    Icon: Cpu,
-    accentColor: "text-accent-text",
+    title: "EXPERIMENT",
+    detail: "Wire up rough proofs fast.",
+    tone: "bg-mist-mint",
+    number: "text-on-mist-mint",
   },
   {
-    code: "3D Printing & Testing",
-    title: "Experiment",
-    description:
-      "Test your ideas, find what breaks, and improve it using 3D printers, laser cutters, and electronics test scopes.",
-    footer: "Testing & Making",
-    image: "/images/workshop/backdrop-cnc-printer.webp",
-    Icon: FlaskConical,
-    accentColor: "text-accent-secondary",
+    title: "BUILD",
+    detail: "Solder, code, and assemble.",
+    tone: "bg-surface",
+    number: "text-outline",
   },
   {
-    code: "Team Projects",
-    title: "Collaborate",
-    description:
-      "Team up with students from every branch—pairing computer, electronics, mechanical, and civil students on shared builds.",
-    footer: "All Branches Welcome",
-    image: "/images/workshop/backdrop-drone-pcb.webp",
-    Icon: Users,
-    accentColor: "text-accent-text",
+    title: "BREAK",
+    detail: "Stress-test until limits show.",
+    tone: "bg-surface",
+    number: "text-outline",
+  },
+  { title: "CREATE", detail: "Ship a working system.", tone: "bg-surface", number: "text-outline" },
+  {
+    title: "REPEAT",
+    detail: "Document and start the next.",
+    tone: "bg-surface-container-low",
+    number: "text-secondary",
   },
 ];
 
-function CircuitDividerSvg() {
+const TRACKS = [
+  ["Robotics & Hardware", "Autonomous rovers, custom actuators, and mechanical chassis builds."],
+  ["Sensors & Electronics", "KiCad PCB layouts, embedded microcontrollers, and live telemetry."],
+  ["Software & AI", "ROS2 navigation stacks, web interfaces, and edge inference tools."],
+  ["3D & Product Design", "CAD enclosures, functional 3D prints, and ergonomic housings."],
+  ["Hands-on Technology", "Peer-led build nights where first-year beginners work beside leads."],
+];
+
+const WORKSHOP_PHOTOS = [
+  {
+    id: "soldering",
+    src: EDITORIAL_PHOTOS.soldering.media_url,
+    alt: "Precision soldering station, custom green circuit board, and oscilloscope in the student electronics workshop",
+    title: "Soldering & PCB Bench",
+  },
+  {
+    id: "rover",
+    src: EDITORIAL_PHOTOS.rover.media_url,
+    alt: "Student-built autonomous rover prototype with aluminum frame and sensors",
+    title: "Robotics & IoT Rover",
+  },
+  {
+    id: "fabrication",
+    src: EDITORIAL_PHOTOS.fabrication.media_url,
+    alt: "3D printer, calipers, and mechanical sketches on a studio desk",
+    title: "3D Design & Enclosures",
+  },
+];
+
+const container = "mx-auto max-w-[1200px] px-gutter-md md:px-gutter-lg";
+const textLink =
+  "inline-flex items-center gap-gutter-xs border-b border-primary pb-gutter-xs font-label text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary";
+
+function SectionHeading({
+  eyebrow,
+  title,
+  href,
+  linkLabel,
+}: {
+  eyebrow: string;
+  title: string;
+  href: string;
+  linkLabel: string;
+}) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 1200 18"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute -top-[9px] right-0 left-0 z-20 h-[18px] w-full"
-    >
-      <path
-        d="M 0 9 H 310 L 328 2 H 580 L 598 15 H 910 L 926 9 H 1200"
-        fill="none"
-        stroke="rgba(224,101,47,0.48)"
-        strokeWidth="1.2"
-        pathLength="100"
-        data-circuit-draw
-      />
-      <circle cx="328" cy="2" r="2.2" fill="var(--accent-secondary)" />
-      <circle cx="598" cy="15" r="2.2" fill="var(--accent)" />
-      <circle cx="926" cy="9" r="2.2" fill="var(--accent-secondary)" />
-    </svg>
+    <div className="flex items-baseline justify-between gap-gutter-md border-b border-soft-border pb-gutter-sm">
+      <div className="flex flex-col gap-gutter-xs">
+        <span className="font-mono text-mono-sm uppercase text-outline">{eyebrow}</span>
+        <h2 className="font-headline text-headline-md text-on-surface">{title}</h2>
+      </div>
+      <Link
+        href={href}
+        className="shrink-0 font-label text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:text-secondary"
+      >
+        {linkLabel} →
+      </Link>
+    </div>
   );
 }
 
@@ -106,734 +128,395 @@ export default async function HomePage() {
   ]);
   const sections = resolveSectionVisibility(settings);
 
-  const [events, projects, team, gallery, announcements, journal] = await Promise.all([
+  const [events, projects, gallery, announcements, journal] = await Promise.all([
     sections.events ? getPublishedEvents() : Promise.resolve([]),
     sections.projects ? getPublishedProjects() : Promise.resolve([]),
-    sections.team || sections.mentors ? getPublishedTeam() : Promise.resolve([]),
     sections.gallery ? getPublishedGallery() : Promise.resolve([]),
     sections.announcements ? getPublishedAnnouncements() : Promise.resolve([]),
     sections.journal ? getPublishedJournal() : Promise.resolve([]),
   ]);
 
   const openEvents = events.filter((e) => e.status !== "past");
-  const featuredEvent = openEvents.find((e) => e.featured) ?? openEvents[0] ?? null;
-  const flagshipProject = projects.find((p) => p.featured) ?? projects[0] ?? null;
-  const secondaryProjects = projects
-    .filter((p) => p.id !== flagshipProject?.id)
-    .slice(0, 2);
-  const facultyMembers = team.filter((m) => m.group_type === "faculty");
-  const studentMembers = team.filter((m) => m.group_type !== "faculty");
-  const previewTeam = studentMembers.slice(0, 4);
-  const previewGallery = gallery.slice(0, 3);
-  const latestNotice = announcements[0] ?? null;
-  const hasCommunityRightColumn =
-    (sections.mentors && facultyMembers.length > 0) ||
-    (sections.team && previewTeam.length > 0) ||
-    (sections.gallery && previewGallery.length > 0) ||
-    (sections.announcements && Boolean(latestNotice));
-  const hasPendingSections =
-    !sections.activities ||
-    !sections.projects ||
-    !sections.events ||
-    !sections.mentors ||
-    !sections.team ||
-    !sections.gallery ||
-    !sections.announcements;
+  const event = openEvents.find((e) => e.featured) ?? openEvents[0] ?? null;
+  const previewProjects = [...projects]
+    .sort((a, b) => Number(b.featured) - Number(a.featured))
+    .slice(0, 3);
+  const photos = [
+    ...gallery
+      .filter((item) => item.media_type === "image" || item.thumbnail_url)
+      .map((item) => ({
+        id: item.id,
+        src: item.thumbnail_url || item.media_url,
+        alt: item.caption || item.title,
+        title: item.title,
+      })),
+    ...WORKSHOP_PHOTOS,
+  ].slice(0, 3);
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
-        {/* ROBOTICS + IoT HERO */}
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {sections.hero && (
-          <RoboticsHero tagline={settings.hero_tagline} intro={settings.hero_intro} />
+          <section className="border-b border-soft-border bg-mist-mint">
+            <div className={cn(container, "py-section-sm md:py-section-lg")}>
+              <div className="grid grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12">
+                <div className="flex flex-col items-start gap-gutter-lg lg:col-span-7">
+                  <span className="font-mono text-mono-sm uppercase tracking-wider text-on-surface-variant">
+                    Vishnu Institute of Technology · Student Building Community
+                  </span>
+                  <h1 className="text-balance font-display text-display-lg-mobile text-on-mist-mint md:text-display-lg">
+                    BUILD BEYOND THE BLUEPRINT.
+                  </h1>
+                  <div className="flex max-w-prose flex-col gap-gutter-sm">
+                    <p className="font-headline text-headline-sm text-on-mist-mint">
+                      {settings.hero_tagline || DEFAULT_TAGLINE}
+                    </p>
+                    <p className="text-pretty font-body text-body-lg text-on-surface-variant">
+                      {settings.hero_intro || DEFAULT_INTRO}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+                    <ButtonLink href="#what-we-build">
+                      Enter the Workshop
+                      <Icon name="arrow_downward" size={18} />
+                    </ButtonLink>
+                    <ButtonLink href="/join" variant="secondary">
+                      Become a Member
+                    </ButtonLink>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5">
+                  <figure className="overflow-hidden rounded-md border border-soft-border bg-surface">
+                    <Image
+                      src={EDITORIAL_PHOTOS.workbench.media_url}
+                      alt="Student engineering workbench with custom robotics chassis, circuit boards, and multimeter in natural daylight"
+                      width={1200}
+                      height={896}
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 460px"
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                    <figcaption className="flex items-center justify-between gap-gutter-sm border-t border-soft-border bg-clean-off-white px-gutter-md py-gutter-sm">
+                      <span className="font-mono text-mono-sm text-outline">
+                        OPEN LAB BENCH · VISHNUPUR
+                      </span>
+                      <span className="font-mono text-mono-sm text-secondary">
+                        HARDWARE &amp; SOFTWARE
+                      </span>
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </section>
         )}
 
-        <HomeMotionChoreography>
-          {/* DARK CINEMATIC MANIFESTO STRIP */}
-          {sections.marquee && <AtelierMarqueeStrip />}
+        <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-          <CmsSlotRenderer components={cmsComponents} slot="top" />
-
-          {/* SINGLE PRE-LAUNCH OVERVIEW WHEN ANY SHOWCASE SECTION IS STILL BEING PREPARED */}
-          {hasPendingSections && sections.join_banner && (
-            <section
-              data-section-id="building-toward"
-              className="relative z-10 border-b border-border bg-obsidian py-[clamp(20px,4vw,38px)]"
+        {(sections.marquee || sections.disciplines) && (
+          <section
+            id="what-we-build"
+            className="scroll-mt-[72px] border-b border-soft-border bg-clean-off-white"
+          >
+            <div
+              className={cn(
+                container,
+                "flex flex-col gap-gutter-xl py-section-sm md:py-section-md",
+              )}
             >
-              <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
-              <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-                <TiltCard className="p-5 sm:p-7">
-                  <div className="grid grid-cols-1 items-end gap-5 lg:grid-cols-12">
-                    <div className="flex flex-col gap-2.5 lg:col-span-8">
-                      <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-                        OPEN TO ALL STUDENTS
-                      </span>
-                      <h2 className="font-display text-[clamp(26px,3.6vw,46px)] font-bold leading-[1.06] tracking-tight text-soft-white [text-wrap:balance]">
-                        What we build together
-                      </h2>
-                      <p className="max-w-2xl text-[clamp(15px,1.1vw,17px)] leading-relaxed text-titanium [text-wrap:pretty]">
-                        Build Club brings Vishnu Institute of Technology students from every branch
-                        together to turn curiosity into real hardware, software, robotics, and tech
-                        projects.
-                      </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {[
-                          "Robots & Hardware",
-                          "Sensors & Electronics",
-                          "Software & AI",
-                          "3D & Product Design",
-                          "Hands-On Tech",
-                        ].map((track) => (
-                          <span
-                            key={track}
-                            className="rounded border border-border bg-surface-secondary px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-text-secondary"
-                          >
-                            {track}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex lg:col-span-4 lg:justify-end">
-                      <Link
-                        href="/join"
-                        className="anamorphic-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded bg-accent px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-on-accent hover:bg-accent-hover"
+              {sections.marquee && (
+                <div className="flex flex-col gap-gutter-md">
+                  <div className="flex flex-col justify-between gap-gutter-xs sm:flex-row sm:items-baseline">
+                    <span className="font-mono text-mono-sm uppercase text-outline">
+                      Our Build Loop
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      Try ideas, test them, fix what breaks, and start again.
+                    </span>
+                  </div>
+                  <ol className="grid grid-cols-2 border-l border-t border-soft-border sm:grid-cols-3 lg:grid-cols-6">
+                    {BUILD_LOOP.map((step, index) => (
+                      <li
+                        key={step.title}
+                        className={cn(
+                          "flex flex-col gap-gutter-xs border-b border-r border-soft-border p-gutter-md",
+                          step.tone,
+                        )}
                       >
-                        <span>Join Build Club</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <span className={cn("font-mono text-mono-sm", step.number)}>
+                          {`0${index + 1}`}
+                        </span>
+                        <span className="font-headline text-title-md text-on-surface">
+                          {step.title}
+                        </span>
+                        <span className="font-body text-body-sm text-on-surface-variant">
+                          {step.detail}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {sections.disciplines && (
+                <div
+                  className={cn(
+                    "grid grid-cols-1 gap-gutter-xl lg:grid-cols-12",
+                    sections.marquee && "border-t border-soft-border pt-gutter-md",
+                  )}
+                >
+                  <div className="flex flex-col gap-gutter-md lg:col-span-5">
+                    <span className="font-mono text-mono-sm uppercase text-outline">
+                      Open to All Students
+                    </span>
+                    <h2 className="text-balance font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+                      What we build together
+                    </h2>
+                    <p className="text-pretty font-body text-body-md text-on-surface-variant">
+                      BUILD CLUB brings Vishnu Institute of Technology students from every branch
+                      together to turn curiosity into real hardware, software, robotics, and tech
+                      projects.
+                    </p>
+                    <div className="pt-gutter-xs">
+                      <Link href="/about#how-we-build" className={textLink}>
+                        Read our 7-step build process
+                        <Icon name="arrow_forward" size={18} />
                       </Link>
                     </div>
                   </div>
-                </TiltCard>
-              </div>
-            </section>
-          )}
 
-          {/* WHAT WE DO */}
-          {sections.activities && sections.disciplines && (
-            <section
-              data-section-id="disciplines"
-            className="relative z-10 border-b border-border bg-obsidian py-[clamp(28px,6vw,52px)] lg:py-[clamp(44px,5.5vw,68px)]"
-          >
-            <div
-              aria-hidden="true"
-              className="pcb-trace-backdrop pointer-events-none absolute inset-0 opacity-35 dark:opacity-20"
-            />
-            <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
-            <CircuitDividerSvg />
-
-            <div className="relative z-10 mx-auto flex max-w-[1360px] flex-col gap-7 px-[clamp(16px,4vw,48px)]">
-              <div
-                data-home-heading
-                className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end lg:gap-6"
-              >
-                <div className="lg:col-span-7">
-                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-                    What We Do
-                  </span>
-                  <h2 className="mt-2 font-display text-[clamp(30px,4.5vw,64px)] font-bold leading-[1.04] tracking-tight text-soft-white [text-wrap:balance]">
-                    Four ways we learn and build together.
-                  </h2>
-                </div>
-                <div className="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end lg:text-right">
-                  <p className="text-[clamp(15px,1.15vw,18px)] leading-relaxed text-titanium [text-wrap:pretty]">
-                    From beginner soldering sessions to complete hardware and software builds,
-                    every activity helps you turn ideas into real working projects.
-                  </p>
-                  <Link
-                    href="/activities"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
-                  >
-                    <span>Explore all activities</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-
-              <div
-                data-home-stagger
-                className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 lg:pb-4"
-              >
-                  {DISCIPLINES.map((item, idx) => {
-                    const Icon = item.Icon;
-                    return (
+                  <div className="border-t border-soft-border lg:col-span-7">
+                    {TRACKS.map(([title, detail]) => (
                       <div
-                        key={item.title}
-                        data-home-card
-                        className={idx % 2 === 1 ? "lg:translate-y-4" : undefined}
+                        key={title}
+                        className="flex flex-col justify-between gap-gutter-sm border-b border-soft-border py-gutter-md sm:flex-row sm:items-center"
                       >
-                        <TiltCard className="group relative flex h-full min-h-[215px] flex-col justify-between p-4 sm:min-h-[265px] sm:p-6">
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-                          >
-                            <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
-                              <CinematicImage
-                                src={item.image}
-                                alt=""
-                                fill
-                                loading="eager"
-                                sizes="(max-width: 768px) 100vw, 25vw"
-                                className="object-cover opacity-22 transition-transform duration-700 group-hover:scale-110 dark:opacity-50"
-                              />
-                            </div>
-                            <div
-                              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(251,249,244,0.82)_0%,rgba(251,249,244,0.92)_50%,rgba(251,249,244,0.98)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,15,14,0.62)_0%,rgba(11,15,14,0.82)_55%,rgba(11,15,14,0.95)_100%)]"
-                            />
-                          </div>
-
-                          <div className="relative z-10 flex flex-col gap-3">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className={`font-mono text-xs font-semibold ${item.accentColor}`}>
-                                {item.code}
-                              </span>
-                              <Icon
-                                className={`h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 ${item.accentColor}`}
-                                aria-hidden="true"
-                              />
-                            </div>
-                            <h3 className="font-display text-2xl font-bold tracking-tight text-soft-white">
-                              {item.title}
-                            </h3>
-                            <p className="text-[15px] leading-relaxed text-titanium [text-wrap:pretty]">
-                              {item.description}
-                            </p>
-                          </div>
-                          <div className="relative z-10 border-t border-border pt-3 font-mono text-xs font-medium text-text-muted">
-                            {item.footer}
-                          </div>
-                        </TiltCard>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* FEATURED STUDENT PROJECTS */}
-          {sections.projects && flagshipProject && (
-            <section
-              data-section-id="projects"
-            className="relative z-10 border-b border-border bg-surface-secondary/75 py-[clamp(28px,6vw,52px)] lg:py-[clamp(44px,5.5vw,68px)]"
-          >
-            <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
-            <CircuitDividerSvg />
-
-            <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-[clamp(16px,4vw,48px)]">
-              <div
-                data-home-heading
-                className="flex flex-wrap items-end justify-between gap-4"
-              >
-                <div>
-                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-                    Our Projects
-                  </span>
-                  <h2 className="mt-2 font-display text-[clamp(30px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
-                    Featured Student Projects
-                  </h2>
-                </div>
-                <Link
-                  href="/projects"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-text hover:text-accent"
-                >
-                  <span>View all projects</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              {flagshipProject && (
-                <div data-home-stagger className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  <Link
-                    href={`/projects/${flagshipProject.slug}`}
-                    data-cursor="VIEW"
-                    data-home-card
-                    className="group lg:col-span-7"
-                  >
-                    <TiltCard className="flex h-full flex-col">
-                      <div
-                        data-blueprint-wipe
-                        className="relative h-64 shrink-0 overflow-hidden sm:h-[380px]"
-                      >
-                        <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
-                          <CinematicImage
-                            src={flagshipProject.cover_image}
-                            alt={flagshipProject.title}
-                            fill
-                            loading="eager"
-                            sizes="(max-width: 1024px) 100vw, 58vw"
-                            className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
-                          />
-                        </div>
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface/75 via-transparent to-transparent" />
-                        <div className="absolute top-4 left-4 z-10">
-                          <Badge variant="highlight">{flagshipProject.status}</Badge>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-3 p-5 sm:p-8">
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
-                            {flagshipProject.category}
-                          </span>
-                          <ArrowUpRight
-                            className="h-4 w-4 text-titanium transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
-                            aria-hidden="true"
-                          />
-                        </div>
-                        <h3 className="font-display text-2xl font-bold text-soft-white sm:text-3xl">
-                          {flagshipProject.title}
-                        </h3>
-                        <p className="text-sm leading-relaxed text-titanium [text-wrap:pretty]">
-                          {flagshipProject.tagline}
+                        <h3 className="font-headline text-headline-sm text-on-surface">{title}</h3>
+                        <p className="max-w-sm font-body text-body-md text-on-surface-variant sm:text-right">
+                          {detail}
                         </p>
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {flagshipProject.technologies.map((tech) => (
-                            <Badge key={tech} variant="neutral">
-                              {tech}
-                            </Badge>
-                          ))}
-                        </div>
                       </div>
-                    </TiltCard>
-                  </Link>
-
-                  <div className="flex flex-col gap-6 lg:col-span-5">
-                    {secondaryProjects.map((project) => (
-                      <Link
-                        key={project.id}
-                        href={`/projects/${project.slug}`}
-                        data-cursor="VIEW"
-                        data-home-card
-                        className="group flex-1"
-                      >
-                        <TiltCard className="flex h-full flex-col">
-                          <div data-blueprint-wipe className="relative h-44 overflow-hidden sm:h-48">
-                            <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
-                              <CinematicImage
-                                src={project.cover_image}
-                                alt={project.title}
-                                fill
-                                loading="eager"
-                                sizes="(max-width: 1024px) 100vw, 42vw"
-                                className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
-                              />
-                            </div>
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface/70 via-transparent to-transparent" />
-                            <div className="absolute top-3 left-3 z-10">
-                              <Badge variant="secondary">{project.status}</Badge>
-                            </div>
-                          </div>
-                          <div className="flex flex-1 flex-col justify-between gap-2 p-5">
-                            <div>
-                              <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
-                                {project.category}
-                              </span>
-                              <h3 className="mt-1 font-display text-xl font-bold text-soft-white transition-colors group-hover:text-accent">
-                                {project.title}
-                              </h3>
-                              <p className="mt-1.5 text-sm leading-relaxed text-titanium">
-                                {project.tagline}
-                              </p>
-                            </div>
-                            <span className="mt-2 inline-flex items-center gap-1 font-mono text-xs text-accent-secondary">
-                              View Project Details →
-                            </span>
-                          </div>
-                        </TiltCard>
-                      </Link>
                     ))}
                   </div>
                 </div>
               )}
             </div>
-            </section>
-          )}
+          </section>
+        )}
 
-          <CmsSlotRenderer components={cmsComponents} slot="middle" />
+        <CmsSlotRenderer components={cmsComponents} slot="middle" />
 
-          {/* UPCOMING EVENTS */}
-          {sections.events && featuredEvent && (
-            <section
-              data-section-id="events"
-            className="relative z-10 border-b border-border bg-obsidian py-[clamp(28px,6vw,52px)] lg:py-[clamp(44px,5.5vw,68px)]"
-          >
-            <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
-            <CircuitDividerSvg />
-
-            <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-[clamp(16px,4vw,48px)]">
-              <div
-                data-home-heading
-                className="flex flex-wrap items-end justify-between gap-4"
-              >
-                <div>
-                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-                    Events
-                  </span>
-                  <h2 className="mt-2 font-display text-[clamp(30px,4.5vw,64px)] font-bold tracking-tight text-soft-white [text-wrap:balance]">
-                    Upcoming Events
-                  </h2>
-                </div>
-                <Link
-                  href="/events"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary hover:text-accent"
-                >
-                  <span>View all events</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div data-home-stagger>
-                <div data-home-card>
-                  <TiltCard className="grid grid-cols-1 lg:grid-cols-12" maxTilt={3}>
-                      <div
-                        data-blueprint-wipe
-                        className="relative min-h-[240px] overflow-hidden lg:col-span-6 lg:min-h-[400px]"
+        {sections.workshop_showcase && (
+          <section className="border-b border-soft-border bg-surface">
+            <div className={cn(container, "py-section-sm md:py-section-md")}>
+              <div className="grid grid-cols-1 gap-gutter-xl lg:grid-cols-12">
+                <div className="flex flex-col gap-gutter-md lg:col-span-7">
+                  <SectionHeading
+                    eyebrow="Inside the Workshop"
+                    title="Shared workbenches & student builds"
+                    href="/gallery"
+                    linkLabel="Open gallery"
+                  />
+                  <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
+                    {photos.map((item) => (
+                      <figure
+                        key={item.id}
+                        className="self-start overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
                       >
-                        <div data-home-parallax className="bc-home-parallax-img absolute -inset-4">
+                        <div className="aspect-[4/3]">
                           <CinematicImage
-                            src={featuredEvent.cover_image}
-                            alt={featuredEvent.title}
+                            src={item.src}
+                            alt={item.alt}
                             fill
-                            sizes="(max-width: 1024px) 100vw, 50vw"
+                            sizes="(max-width: 640px) 100vw, 210px"
                             className="object-cover"
                           />
                         </div>
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-surface/40 via-transparent to-surface/20 dark:from-obsidian/55 dark:to-obsidian/30" />
-                        <div className="absolute top-4 left-4 z-10 flex gap-2">
-                          <Badge
-                            variant={
-                              featuredEvent.registration_status === "open"
-                                ? "success"
-                                : featuredEvent.registration_status === "closing_soon"
-                                ? "warning"
-                                : "error"
-                            }
-                          >
-                            {featuredEvent.registration_status.replace("_", " ")}
-                          </Badge>
-                        </div>
-                      </div>
+                        <figcaption className="p-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+                          {item.title}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
 
-                      <div className="flex flex-col justify-between gap-4 p-4 sm:gap-5 sm:p-8 lg:col-span-6">
-                        <div className="flex flex-col gap-3.5">
-                          <span className="font-mono text-xs text-titanium">
-                            {featuredEvent.category.toUpperCase()}
+                <div className="flex flex-col gap-gutter-md lg:col-span-5">
+                  <SectionHeading
+                    eyebrow="Schedule"
+                    title="Upcoming Events"
+                    href="/events"
+                    linkLabel="All events"
+                  />
+                  <div className="flex flex-1 flex-col items-start justify-between gap-gutter-md rounded-md border border-soft-border bg-surface-container-low p-gutter-lg">
+                    <div className="flex flex-col gap-gutter-sm">
+                      <Icon name="event_note" size={24} className="text-secondary" />
+                      {event ? (
+                        <>
+                          <span className="font-mono text-mono-sm uppercase text-outline">
+                            {event.category} · {event.event_date_label}
                           </span>
-                          <h3 className="font-display text-2xl font-bold tracking-tight text-soft-white sm:text-4xl">
-                            {featuredEvent.title}
+                          <h3 className="text-balance font-headline text-headline-sm text-on-surface">
+                            {event.title}
                           </h3>
-                          <p className="text-sm leading-relaxed text-titanium sm:text-base [text-wrap:pretty]">
-                            {featuredEvent.summary}
+                          <p className="text-pretty font-body text-body-md text-on-surface-variant">
+                            {event.summary}
                           </p>
-
-                          <div className="glass-metal-subtle rounded p-4">
-                            <div className="flex items-center justify-between font-mono text-xs">
-                              <span className="text-titanium">Available Seats</span>
-                              <span className="text-accent-secondary tabular-nums">
-                                <span data-countup={String(featuredEvent.registered_count)}>
-                                  {featuredEvent.registered_count}
-                                </span>{" "}
-                                / {featuredEvent.capacity} seats
-                              </span>
-                            </div>
-                            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-obsidian">
-                              <div
-                                className="h-full bg-accent-secondary dark:shadow-[0_0_8px_#C6F24E]"
-                                style={{
-                                  width: `${Math.min(
-                                    100,
-                                    Math.round(
-                                      (featuredEvent.registered_count /
-                                        Math.max(1, featuredEvent.capacity)) *
-                                        100
-                                    )
-                                  )}%`,
-                                }}
-                              />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-3 border-t border-border pt-3.5 sm:grid-cols-2 sm:gap-4">
-                            <div>
-                              <span className="block font-mono text-xs uppercase text-text-muted">
-                                Venue
-                              </span>
-                              <span className="text-sm font-medium text-soft-white">
-                                {featuredEvent.venue}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="block font-mono text-xs uppercase text-text-muted">
-                                Who Can Join
-                              </span>
-                              <span className="text-sm font-medium text-soft-white">
-                                {featuredEvent.eligibility}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3">
-                          <Link
-                            href={`/events/${featuredEvent.slug}#register`}
-                            className="anamorphic-btn inline-flex items-center justify-center rounded bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-on-accent hover:bg-accent-hover sm:px-6"
-                          >
-                            REGISTER NOW
-                          </Link>
-                          <Link
-                            href={`/events/${featuredEvent.slug}`}
-                            className="glass-metal-subtle inline-flex items-center justify-center rounded px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-soft-white hover:border-accent-secondary sm:px-6"
-                          >
-                            VIEW DETAILS
-                          </Link>
-                        </div>
-                      </div>
-                    </TiltCard>
+                          <p className="font-body text-body-sm text-on-surface-variant">
+                            {event.venue} · {event.registered_count} of {event.capacity} seats
+                            filled
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <h3 className="text-balance font-headline text-headline-sm text-on-surface">
+                            No workshops scheduled right now
+                          </h3>
+                          <p className="text-pretty font-body text-body-md text-on-surface-variant">
+                            New build nights, hardware jams, and open lab sessions are published on
+                            the Events board as soon as dates are confirmed.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                    <Link href={event ? `/events/${event.slug}` : "/events"} className={textLink}>
+                      {event ? "View details and register" : "Check events archive"}
+                      <Icon name="arrow_forward" size={16} />
+                    </Link>
                   </div>
                 </div>
               </div>
-            </section>
-          )}
+            </div>
+          </section>
+        )}
 
-          {/* WORKSHOP, FACULTY, TEAM, GALLERY & ANNOUNCEMENTS PREVIEW */}
-          {sections.workshop_showcase && (
-          <section
-            data-section-id="workshop"
-            className="relative z-10 border-b border-border bg-surface-secondary/60 py-[clamp(24px,3.6vw,44px)]"
-          >
-            <div data-home-divider className="bc-home-divider absolute top-0 right-0 left-0" />
-            <CircuitDividerSvg />
-
+        {/* Optional sections: only shown once switched on and filled in the CMS */}
+        {previewProjects.length > 0 && (
+          <section className="border-b border-soft-border bg-clean-off-white">
             <div
-              data-home-stagger
-              className="mx-auto grid max-w-[1360px] grid-cols-1 items-stretch gap-6 px-[clamp(16px,4vw,48px)] lg:grid-cols-12"
+              className={cn(
+                container,
+                "flex flex-col gap-gutter-md py-section-sm md:py-section-md",
+              )}
             >
-              <div
-                data-home-card
-                className={hasCommunityRightColumn ? "flex lg:col-span-5" : "flex lg:col-span-12"}
-              >
-                <TiltCard
-                  className={
-                    hasCommunityRightColumn
-                      ? "flex flex-1 flex-col gap-5 p-5 sm:p-6"
-                      : "grid flex-1 grid-cols-1 items-center gap-6 p-5 sm:p-8 lg:grid-cols-12"
-                  }
-                >
-                  <div
-                    className={
-                      hasCommunityRightColumn
-                        ? "flex flex-col gap-3"
-                        : "flex flex-col gap-3 lg:col-span-6"
-                    }
+              <SectionHeading
+                eyebrow="Student Projects"
+                title="Built on our benches"
+                href="/projects"
+                linkLabel="All projects"
+              />
+              <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-3">
+                {previewProjects.map((project) => (
+                  <Link
+                    key={project.id}
+                    href={`/projects/${project.slug}`}
+                    className="group flex flex-col gap-gutter-sm"
                   >
-                    <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-secondary">
-                      Our Workshop
-                    </span>
-                    <h2 className="font-display text-2xl font-bold tracking-tight text-soft-white sm:text-3xl [text-wrap:balance]">
-                      Shared workbenches, tools, and student-led build sessions.
-                    </h2>
-                    <p className="text-[15px] leading-relaxed text-titanium [text-wrap:pretty]">
-                      Open to students from every branch—turning classroom ideas into real
-                      software and hardware using soldering stations, 3D design tools, and sensors.
-                    </p>
-                  </div>
-
-                  <div
-                    data-blueprint-wipe
-                    className={
-                      hasCommunityRightColumn
-                        ? "relative min-h-[240px] flex-1 overflow-hidden rounded border border-border sm:min-h-[280px]"
-                        : "relative min-h-[240px] overflow-hidden rounded border border-border sm:min-h-[300px] lg:col-span-6"
-                    }
-                  >
-                    <div data-home-parallax className="bc-home-parallax-img absolute -inset-3">
+                    <div className="aspect-[4/3] overflow-hidden rounded-md border border-soft-border">
                       <CinematicImage
-                        src="/images/campus-studio.webp"
-                        alt="Students working together inside the workshop"
+                        src={project.cover_image}
+                        alt=""
                         fill
-                        sizes="(max-width: 1024px) 100vw, 40vw"
+                        sizes="(max-width: 768px) 100vw, 370px"
                         className="object-cover"
                       />
                     </div>
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/85 via-background/15 to-transparent"
-                    />
-                    <div className="relative z-10 flex h-full items-end p-3.5 sm:p-4">
-                      <div className="flex flex-wrap gap-1.5">
-                        {["Soldering stations", "3D design", "Sensors"].map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded border border-border-strong bg-surface/90 px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-text-primary backdrop-blur-xs"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </TiltCard>
+                    <span className="font-mono text-mono-sm uppercase text-outline">
+                      {project.category}
+                    </span>
+                    <h3 className="font-headline text-title-md text-on-surface group-hover:text-secondary">
+                      {project.title}
+                    </h3>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      {project.tagline}
+                    </p>
+                  </Link>
+                ))}
               </div>
-
-              {hasCommunityRightColumn && (
-                <div className="flex flex-col gap-6 lg:col-span-7">
-                  {((sections.mentors && facultyMembers.length > 0) ||
-                    (sections.team && previewTeam.length > 0)) && (
-                    <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
-                      {sections.mentors && facultyMembers.length > 0 && (
-                        <div data-home-card className="flex">
-                          <FacultyCoordinators variant="compact" faculty={facultyMembers} />
-                        </div>
-                      )}
-
-                      {sections.team && previewTeam.length > 0 && (
-                        <div
-                          data-home-card
-                          className="glass-metal hud-corners flex flex-col gap-4 rounded-lg p-5"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                            <div>
-                              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-secondary">
-                                Our Team
-                              </span>
-                              <h3 className="font-display text-lg font-bold text-soft-white">
-                                Student Leads &amp; Coordinators
-                              </h3>
-                            </div>
-                            <Link
-                              href="/team"
-                              className="font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
-                            >
-                              Meet our team →
-                            </Link>
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-2.5">
-                            {previewTeam.slice(0, 3).map((m) => (
-                              <div
-                                key={m.id}
-                                className="glass-metal-subtle flex items-center justify-between gap-3 rounded px-3.5 py-2.5"
-                              >
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-soft-white">
-                                    {m.name}
-                                  </p>
-                                  <p className="truncate font-mono text-xs text-titanium">
-                                    {m.role} · {m.working_group}
-                                  </p>
-                                </div>
-                                <Badge variant="neutral">{m.branch || "Member"}</Badge>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {sections.gallery && previewGallery.length > 0 && (
-                    <div data-home-card className="glass-metal hud-corners flex flex-col gap-4 rounded-lg p-5 sm:p-6">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                        <div>
-                          <span className="font-mono text-xs font-semibold uppercase text-accent-secondary">
-                            Gallery
-                          </span>
-                          <h3 className="font-display text-xl font-bold text-soft-white">
-                            Inside the Workshop
-                          </h3>
-                        </div>
-                        <Link
-                          href="/gallery"
-                          className="font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
-                        >
-                          Open gallery →
-                        </Link>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-3">
-                        {previewGallery.map((g) => (
-                          <Link
-                            key={g.id}
-                            href="/gallery"
-                            data-cursor="crosshair"
-                            className="group relative h-24 overflow-hidden rounded border border-border sm:h-32"
-                          >
-                            <CinematicImage
-                              src={g.media_url}
-                              alt={g.title}
-                              fill
-                              sizes="240px"
-                              className="object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {sections.announcements && latestNotice && (
-                    <div
-                      data-home-card
-                      className="glass-metal-subtle flex flex-col justify-between gap-3 rounded-lg p-5"
-                    >
-                      <div>
-                        <span className="font-mono text-xs font-semibold uppercase text-accent-secondary">
-                          Announcements
-                        </span>
-                        <div className="mt-2.5">
-                          <Badge variant="highlight">{latestNotice.category}</Badge>
-                          <h4 className="mt-2 font-display text-lg font-bold text-soft-white">
-                            {latestNotice.title}
-                          </h4>
-                          <p className="mt-1 text-sm leading-relaxed text-titanium">
-                            {latestNotice.summary}
-                          </p>
-                        </div>
-                      </div>
-                      <Link
-                        href="/announcements"
-                        className="inline-flex min-h-[40px] items-center gap-1 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
-                      >
-                        <span>View all announcements</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           </section>
-          )}
+        )}
 
-          {sections.journal && journal.length > 0 && (
-            <section
-              data-section-id="journal"
-              className="relative z-10 border-b border-border bg-obsidian py-[clamp(28px,6vw,68px)]"
+        {announcements.length > 0 && (
+          <section className="border-b border-soft-border bg-surface">
+            <div
+              className={cn(
+                container,
+                "flex flex-col gap-gutter-md py-section-sm md:py-section-md",
+              )}
             >
-              <div className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,48px)]">
-                <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                  <h2 className="font-display text-[clamp(30px,4.5vw,64px)] font-bold leading-[1.04] tracking-tight text-text-primary">
-                    From the logbook
-                  </h2>
-                  <Link
-                    href="/journal"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-text hover:text-accent"
+              <SectionHeading
+                eyebrow="Notices"
+                title="Announcements"
+                href="/announcements"
+                linkLabel="All notices"
+              />
+              <ul>
+                {announcements.slice(0, 3).map((notice) => (
+                  <li
+                    key={notice.id}
+                    className="flex flex-col gap-gutter-xs border-b border-soft-border py-gutter-sm"
                   >
-                    <span>Read the journal</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
-                <JournalIndex posts={journal.slice(0, 3)} />
-              </div>
-            </section>
-          )}
+                    <h3 className="font-headline text-title-md text-on-surface">{notice.title}</h3>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      {notice.summary}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
 
-          <CmsSlotRenderer components={cmsComponents} slot="bottom" />
-        </HomeMotionChoreography>
+        {journal.length > 0 && (
+          <section className="border-b border-soft-border bg-clean-off-white">
+            <div
+              className={cn(
+                container,
+                "flex flex-col gap-gutter-md py-section-sm md:py-section-md",
+              )}
+            >
+              <SectionHeading
+                eyebrow="Journal"
+                title="From the logbook"
+                href="/journal"
+                linkLabel="Read the journal"
+              />
+              <JournalIndex posts={journal.slice(0, 3)} />
+            </div>
+          </section>
+        )}
+
+        <CmsSlotRenderer components={cmsComponents} slot="bottom" />
+
+        {sections.join_banner && (
+          <section className="border-b border-soft-border bg-muted-teal">
+            <div
+              className={cn(
+                container,
+                "flex flex-col justify-between gap-gutter-lg py-section-sm md:flex-row md:items-center md:py-section-md",
+              )}
+            >
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-mono text-mono-sm uppercase text-on-muted-teal">
+                  BUILD CLUB · VIT BHIMAVARAM
+                </span>
+                <h2 className="text-balance font-display text-display-md-mobile text-on-muted-teal md:text-display-md">
+                  THE END? NO, THE NEXT BUILD STARTS HERE.
+                </h2>
+              </div>
+              <ButtonLink href="/join" size="lg" className="shrink-0">
+                Join Us
+                <Icon name="arrow_forward" size={18} />
+              </ButtonLink>
+            </div>
+          </section>
+        )}
       </main>
 
-      <SiteFooter />
+      <SiteFooter divider={false} />
     </div>
   );
 }

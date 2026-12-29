@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BUILD CLUB — The Forge Film | VIT Bhimavaram",
+    name: "BUILD CLUB — VIT Bhimavaram",
     short_name: "BUILD CLUB",
     description:
       "Student engineering workshop at Vishnu Institute of Technology, Bhimavaram — hardware, electronics, robotics, software, and hands-on building.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0B0F0E",
-    theme_color: "#0B0F0E",
+    background_color: "#F8FBFA",
+    theme_color: "#F8FBFA",
     icons: [
       {
         src: "/brand/icon-192.png",

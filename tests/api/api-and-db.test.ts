@@ -628,6 +628,8 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
         full_name: "Normal Student",
         email: studentEmail,
         primary_track: "Hardware & Robotics",
+        branch: "ECE",
+        year_of_study: "2nd Year",
         skills_or_tools: "KiCad, ESP32",
         why_join: "Building robotics kits and circuit boards.",
       }),
@@ -655,12 +657,21 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     expect(appRes2.status).toBe(200);
     const appJson2 = (await appRes2.json()) as {
       replaced: boolean;
-      application: { id: string; status: string; primary_track: string };
+      application: {
+        id: string;
+        status: string;
+        primary_track: string;
+        branch: string;
+        year_of_study: string;
+      };
     };
     expect(appJson2.replaced).toBe(true);
     expect(appJson2.application.id).toBe(appJson1.application.id);
     expect(appJson2.application.status).toBe("pending");
     expect(appJson2.application.primary_track).toBe("IoT & Embedded Systems");
+    // A client that leaves these out must not erase them
+    expect(appJson2.application.branch).toBe("ECE");
+    expect(appJson2.application.year_of_study).toBe("2nd Year");
     expect(
       await testDb.collection("membership_applications").countDocuments({ email: studentEmail })
     ).toBe(1);

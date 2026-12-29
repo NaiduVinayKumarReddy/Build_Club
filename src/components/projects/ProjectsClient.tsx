@@ -2,19 +2,20 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, FolderGit2, Search } from "lucide-react";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
-import { TiltCard } from "@/components/cinematic/TiltCard";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { inputBaseClass } from "@/components/ui/FormField";
+import { Icon } from "@/components/ui/Icon";
+import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import type { ClubProject } from "@/lib/types/domain";
-import { cn } from "@/lib/utilities/cn";
 
-const CATEGORIES = [
-  "all",
-  "Robotics & Hardware",
-  "IoT & Embedded",
-  "Creative Tech",
-  "Software Systems",
+const TABS = [
+  { id: "all", label: "All Projects" },
+  { id: "Robotics & Hardware", label: "Robotics & Hardware" },
+  { id: "IoT & Embedded", label: "IoT & Embedded" },
+  { id: "Creative Tech", label: "Creative Tech" },
+  { id: "Software Systems", label: "Software Systems" },
 ];
 
 export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
@@ -23,206 +24,102 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return projects.filter((p) => {
-      if (category !== "all" && p.category !== category) return false;
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.tagline.toLowerCase().includes(q) ||
-        p.technologies.some((t) => t.toLowerCase().includes(q))
-      );
-    });
+    return projects.filter(
+      (p) =>
+        (category === "all" || p.category === category) &&
+        (!q || [p.title, p.tagline, ...p.technologies].some((t) => t.toLowerCase().includes(q)))
+    );
   }, [projects, category, query]);
 
-  const flagship = filtered[0] ?? null;
-  const rest = filtered.slice(1);
-
   return (
-    <div className="flex flex-col gap-10">
-      {/* Filter Toolbar */}
-      <div className="glass-metal flex flex-col gap-4 rounded-lg p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          {CATEGORIES.map((cat) => {
-            const active = category === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setCategory(cat);
-                }}
-                className={cn(
-                  "min-h-[38px] rounded px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-secondary",
-                  active
-                    ? "bg-accent text-on-accent"
-                    : "border border-border bg-surface-secondary text-titanium hover:text-soft-white"
-                )}
-              >
-                {cat === "all" ? "ALL PROJECTS" : cat}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="relative w-full sm:w-64">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
-            aria-hidden="true"
+    <>
+      <div className="mb-gutter-xl flex flex-col justify-between gap-gutter-lg border-b border-soft-border pb-gutter-md lg:flex-row lg:items-end">
+        <UnderlineTabs
+          tabs={TABS}
+          active={category}
+          onChange={setCategory}
+          label="Project categories"
+          panelId="panel-projects"
+        />
+        <label className="relative flex min-w-[240px] items-center">
+          <span className="sr-only">Search projects</span>
+          <Icon
+            name="search"
+            size={18}
+            className="pointer-events-none absolute left-gutter-md text-outline"
           />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by tool or technology..."
-            aria-label="Search projects"
-            className="w-full rounded border border-border bg-surface-secondary py-2 pr-3 pl-9 font-mono text-xs text-soft-white placeholder:text-text-muted focus:border-accent-secondary focus:outline-none"
+            placeholder="Search projects..."
+            className={`${inputBaseClass.replace("px-gutter-md", "pr-gutter-md")} pl-10`}
           />
-        </div>
+        </label>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="glass-metal flex flex-col items-center gap-3 rounded-lg p-12 text-center">
-          <FolderGit2 className="h-9 w-9 text-text-muted" aria-hidden="true" />
-          <h2 className="font-display text-xl font-bold text-soft-white">
-            No matching projects found
-          </h2>
-          <p className="text-sm text-titanium">
-            Reset category or search filters to view all student projects.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-10">
-          {/* Feature Film Poster — Flagship Project */}
-          {flagship && (
-            <TiltCard className="group grid grid-cols-1 lg:grid-cols-12" maxTilt={3.5}>
-              <Link
-                href={`/projects/${flagship.slug}`}
-                data-cursor="VIEW"
-                className="relative min-h-[300px] overflow-hidden lg:col-span-7 lg:min-h-[440px]"
+      <div id="panel-projects" role="tabpanel" aria-label="Projects">
+        {filtered.length === 0 ? (
+          <div className="flex flex-col items-start gap-gutter-md py-gutter-lg">
+            <p className="font-body text-body-md text-on-surface-variant">
+              {projects.length === 0
+                ? "Student projects will be listed here once they are published."
+                : "No projects match these filters."}
+            </p>
+            {projects.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setCategory("all");
+                  setQuery("");
+                }}
               >
-                <CinematicImage
-                  src={flagship.cover_image}
-                  alt={flagship.title}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 58vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-surface/92 via-surface/25 to-transparent dark:from-obsidian dark:via-obsidian/20" />
-                <div className="absolute top-4 left-4 flex gap-2">
-                  <Badge variant="highlight">{flagship.status}</Badge>
+                Reset Filters
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((project, index) => (
+              <article
+                key={project.id}
+                className="flex flex-col overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
+              >
+                <div className="aspect-[4/3] border-b border-soft-border">
+                  <CinematicImage
+                    src={project.cover_image}
+                    alt=""
+                    fill
+                    priority={index === 0}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 370px"
+                    className="object-cover"
+                  />
                 </div>
-                <div className="absolute bottom-4 left-4 hidden font-mono text-xs tracking-wider text-soft-white/90 sm:block">
-                  Student Project
-                </div>
-              </Link>
-
-              <div className="flex flex-col justify-between gap-6 p-6 sm:p-10 lg:col-span-5">
-                <div className="flex flex-col gap-3">
-                  <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
-                    {flagship.category}
-                  </span>
-                  <Link href={`/projects/${flagship.slug}`}>
-                    <h2 className="font-display text-3xl font-bold tracking-tight text-soft-white transition-colors group-hover:text-accent sm:text-4xl">
-                      {flagship.title}
-                    </h2>
-                  </Link>
-                  <p className="text-sm leading-relaxed text-titanium">{flagship.tagline}</p>
-
-                  <div className="glass-metal-subtle mt-2 rounded p-3.5">
-                    <span className="block font-mono text-xs uppercase text-titanium">
-                      Tools &amp; Tech
+                <div className="flex flex-1 flex-col gap-gutter-sm p-gutter-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span className="font-mono text-mono-sm uppercase text-secondary">
+                      {project.category}
                     </span>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {flagship.technologies.map((tech) => (
-                        <Badge key={tech} variant="neutral">
-                          {tech}
-                        </Badge>
-                      ))}
-                    </div>
+                    <Badge>{project.status}</Badge>
                   </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                  <span className="truncate font-mono text-[11px] text-titanium">
-                    {flagship.contributors.join(", ")}
-                  </span>
-                  <Link
-                    href={`/projects/${flagship.slug}`}
-                    className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-accent-secondary hover:text-accent"
-                  >
-                    <span>VIEW PROJECT DETAILS</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </TiltCard>
-          )}
-
-          {/* Movie Poster Tilt Cards */}
-          {rest.length > 0 && (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {rest.map((proj) => (
-                <TiltCard
-                  key={proj.id}
-                  className="group flex flex-col justify-between"
-                  maxTilt={5.5}
-                >
-                  <div>
-                    <Link
-                      href={`/projects/${proj.slug}`}
-                      data-cursor="VIEW"
-                      className="relative block h-60 overflow-hidden"
-                    >
-                      <CinematicImage
-                        src={proj.cover_image}
-                        alt={proj.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-surface/92 via-surface/25 to-transparent dark:from-obsidian dark:via-obsidian/20" />
-                      <div className="absolute top-3 left-3 flex gap-2">
-                        <Badge variant="secondary">{proj.status}</Badge>
-                      </div>
+                  <h2 className="font-headline text-headline-sm text-on-surface">
+                    <Link href={`/projects/${project.slug}`} className="hover:text-secondary">
+                      {project.title}
                     </Link>
-
-                    <div className="flex flex-col gap-2.5 p-6">
-                      <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
-                        {proj.category}
-                      </span>
-                      <Link href={`/projects/${proj.slug}`}>
-                        <h2 className="font-display text-xl font-bold text-soft-white transition-colors group-hover:text-accent">
-                          {proj.title}
-                        </h2>
-                      </Link>
-                      <p className="text-sm leading-relaxed text-titanium">{proj.tagline}</p>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {proj.technologies.slice(0, 4).map((tech) => (
-                          <Badge key={tech} variant="neutral">
-                            {tech}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-border px-6 py-4">
-                    <span className="truncate font-mono text-[11px] text-text-muted">
-                      {proj.contributors.join(", ")}
-                    </span>
-                    <Link
-                      href={`/projects/${proj.slug}`}
-                      className="shrink-0 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
-                    >
-                      VIEW DETAILS →
-                    </Link>
-                  </div>
-                </TiltCard>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+                  </h2>
+                  <p className="text-pretty font-body text-body-md text-on-surface-variant">
+                    {project.tagline}
+                  </p>
+                  <p className="mt-auto border-t border-soft-border pt-gutter-sm font-body text-body-sm text-outline">
+                    {project.technologies.slice(0, 4).join(", ")}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

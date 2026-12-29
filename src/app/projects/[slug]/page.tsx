@@ -8,7 +8,6 @@ import { ArrowLeft, ExternalLink, GitBranch } from "lucide-react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
-import { LineMaskReveal } from "@/components/motion/Reveal";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { getProjectBySlug } from "@/lib/data/repository";
@@ -47,20 +46,20 @@ export default async function ProjectDetailPage({
   const photos = project.gallery_images ?? [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian text-soft-white">
+    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
       <SiteHeader />
       {!project.is_published && <DraftPreviewBanner />}
 
-      <main id="main-content" tabIndex={-1} className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {/* Cinema Title Header */}
-        <section className="atelier-grid relative overflow-hidden border-b border-border bg-surface-secondary/80 py-12 lg:py-16">
-          <div className="relative z-10 mx-auto flex max-w-[1360px] flex-col gap-6 px-[clamp(16px,4vw,48px)]">
+        <section className="border-b border-soft-border bg-mist-mint py-section-sm md:py-section-md">
+          <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col gap-6 px-gutter-md md:px-gutter-lg">
             <Link
               href="/projects"
-              className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-accent-secondary hover:text-accent"
+              className="inline-flex w-fit items-center gap-1.5 font-label text-label-lg text-accent-secondary hover:underline"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>BACK TO PROJECTS</span>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Back to projects</span>
             </Link>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -71,11 +70,9 @@ export default async function ProjectDetailPage({
               </span>
             </div>
 
-            <LineMaskReveal>
-              <h1 className="max-w-4xl font-display text-4xl font-bold leading-[0.98] tracking-tight text-soft-white sm:text-5xl lg:text-[58px]">
+              <h1 className="max-w-4xl text-balance font-display text-display-md-mobile text-on-surface md:text-display-md">
                 {project.title}
               </h1>
-            </LineMaskReveal>
             <p className="max-w-3xl text-base leading-relaxed text-titanium sm:text-lg">
               {project.tagline}
             </p>
@@ -84,11 +81,11 @@ export default async function ProjectDetailPage({
 
         {/* Hero Frame & Production Credits */}
         <section className="py-12 lg:py-16">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-[clamp(16px,4vw,48px)] lg:grid-cols-12">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-gutter-md md:px-gutter-lg lg:grid-cols-12">
             <div className="flex flex-col gap-8 lg:col-span-8">
               <div
                 data-sensor="scan"
-                className="glass-metal hud-corners relative h-72 overflow-hidden rounded-lg sm:h-[470px]"
+                className="glass-metal relative h-72 overflow-hidden rounded-md sm:h-[470px]"
               >
                 <CinematicImage
                   src={project.cover_image}
@@ -98,11 +95,10 @@ export default async function ProjectDetailPage({
                   sizes="(max-width: 1024px) 100vw, 66vw"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-surface/75 via-transparent to-transparent" />
               </div>
 
               <div>
-                <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                <span className="font-mono text-mono-sm uppercase text-secondary">
                   About This Project
                 </span>
                 <p className="mt-3 text-base leading-relaxed whitespace-pre-line text-titanium">
@@ -111,7 +107,7 @@ export default async function ProjectDetailPage({
               </div>
 
               {project.build_notes && (
-                <div className="glass-metal rounded-lg border-accent/35 p-6 text-soft-white shadow-xl">
+                <div className="glass-metal rounded-md border-accent/35 p-6 text-soft-white shadow-xl">
                   <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent-text">
                     BUILD NOTES &amp; LESSONS LEARNED
                   </span>
@@ -123,7 +119,7 @@ export default async function ProjectDetailPage({
 
               {photos.length > 0 && (
                 <div className="flex flex-col gap-3">
-                  <span className="font-mono text-xs uppercase tracking-wider text-accent-secondary">
+                  <span className="font-mono text-mono-sm uppercase text-secondary">
                     Project Photos
                   </span>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -149,8 +145,8 @@ export default async function ProjectDetailPage({
 
             {/* Film Credits Sidebar */}
             <aside className="flex flex-col gap-6 lg:col-span-4">
-              <div className="glass-metal hud-corners rounded-lg p-6">
-                <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
+              <div className="glass-metal rounded-md p-6">
+                <span className="font-mono text-mono-sm uppercase text-secondary">
                   PROJECT TEAM
                 </span>
                 <ul className="mt-3 space-y-2 text-sm text-soft-white">
@@ -160,7 +156,7 @@ export default async function ProjectDetailPage({
                       className="glass-metal-subtle flex items-center justify-between rounded px-3 py-2 font-mono text-xs"
                     >
                       <span>{c}</span>
-                      <span className="text-[10px] text-text-muted">
+                      <span className="text-xs text-text-muted">
                         #{String(idx + 1).padStart(2, "0")}
                       </span>
                     </li>
@@ -168,8 +164,8 @@ export default async function ProjectDetailPage({
                 </ul>
               </div>
 
-              <div className="glass-metal hud-corners rounded-lg p-6">
-                <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
+              <div className="glass-metal rounded-md p-6">
+                <span className="font-mono text-mono-sm uppercase text-secondary">
                   TOOLS &amp; TECHNOLOGY
                 </span>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -181,8 +177,8 @@ export default async function ProjectDetailPage({
                 </div>
               </div>
 
-              <div className="glass-metal hud-corners rounded-lg p-6">
-                <span className="font-mono text-xs uppercase tracking-widest text-accent-secondary">
+              <div className="glass-metal rounded-md p-6">
+                <span className="font-mono text-mono-sm uppercase text-secondary">
                   SOURCE &amp; DOCUMENTATION
                 </span>
                 <div className="mt-3 flex flex-col gap-2.5">

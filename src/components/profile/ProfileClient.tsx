@@ -198,7 +198,7 @@ export function ProfileClient({
       {message && (
         <div
           role={message.type === "error" ? "alert" : "status"}
-          className={`flex items-start gap-2.5 rounded-xl border p-4 text-sm font-medium ${
+          className={`flex items-start gap-2.5 rounded-md border p-4 text-sm font-medium ${
             message.type === "success"
               ? "border-status-success bg-surface text-status-success"
               : "border-status-error bg-surface text-status-error"
@@ -216,7 +216,7 @@ export function ProfileClient({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Left Column: Avatar, Identity & Resume */}
         <div className="flex flex-col gap-6 lg:col-span-4">
-          <div className="rounded-2xl border border-border bg-surface p-6">
+          <div className="rounded-md border border-border bg-surface p-6">
             <div className="flex items-center gap-4">
               <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-strong bg-surface-secondary">
                 {profile.picture ? (
@@ -233,7 +233,7 @@ export function ProfileClient({
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate font-display text-xl font-bold text-text-primary">
+                  <h2 className="truncate font-display text-xl font-semibold text-text-primary">
                     {profile.name}
                   </h2>
                   <Badge variant={profile.role !== "member" ? "success" : "secondary"} mono>
@@ -251,6 +251,7 @@ export function ProfileClient({
               <input
                 ref={avatarInputRef}
                 type="file"
+                aria-label="Upload custom photo"
                 accept="image/png,image/jpeg,image/webp"
                 className="sr-only"
                 onChange={(e) => {
@@ -296,7 +297,7 @@ export function ProfileClient({
               <div className="mt-4 border-t border-border pt-4">
                 <Link
                   href="/admin/dashboard"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-on-accent transition-colors hover:bg-accent-hover"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 font-label text-label-lg text-on-accent transition-colors hover:bg-accent-hover"
                 >
                   <Shield className="h-4 w-4" aria-hidden="true" />
                   <span>Open Admin CMS Console</span>
@@ -306,11 +307,11 @@ export function ProfileClient({
           </div>
 
           {/* Resume Upload Card */}
-          <div className="rounded-2xl border border-border bg-surface p-6">
+          <div className="rounded-md border border-border bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
-                <h3 className="font-display text-lg font-bold text-text-primary">Resume</h3>
+                <h3 className="font-display text-lg font-semibold text-text-primary">Resume</h3>
               </div>
               <Badge variant={profile.resumeFileId ? "success" : "neutral"} mono>
                 {profile.resumeFileId ? "uploaded" : "missing"}
@@ -322,7 +323,7 @@ export function ProfileClient({
             </p>
 
             {profile.resumeFileId && (
-              <div className="mt-4 rounded-xl border border-border bg-surface-secondary p-3.5">
+              <div className="mt-4 rounded-md border border-border bg-surface-secondary p-3.5">
                 <p className="truncate text-sm font-semibold text-text-primary">
                   {profile.resumeFileName}
                 </p>
@@ -337,7 +338,7 @@ export function ProfileClient({
                     href={`/api/profile/files/${profile.resumeFileId}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded border border-border-strong bg-surface px-3 py-1.5 font-mono text-[11px] font-semibold text-text-primary hover:border-accent"
+                    className="inline-flex items-center gap-1.5 rounded border border-border-strong bg-surface px-3 py-1.5 font-label text-label-lg text-text-primary hover:border-accent"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>View / Download</span>
@@ -360,6 +361,7 @@ export function ProfileClient({
               <input
                 ref={resumeInputRef}
                 type="file"
+                aria-label="Upload resume"
                 accept=".pdf,.doc,.docx,application/pdf"
                 className="sr-only"
                 onChange={(e) => {
@@ -390,14 +392,14 @@ export function ProfileClient({
         <div className="flex flex-col gap-6 lg:col-span-8">
           <form
             onSubmit={handleSaveProfile}
-            className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-6"
+            className="flex flex-col gap-5 rounded-md border border-border bg-surface p-6"
             noValidate
           >
             <div className="border-b border-border pb-3">
               <span className="font-mono text-[11px] uppercase tracking-widest text-accent-secondary">
                 MEMBER PROFILE SETTINGS
               </span>
-              <h2 className="mt-1 font-display text-2xl font-bold text-text-primary">
+              <h2 className="mt-1 font-display text-2xl font-semibold text-text-primary">
                 LinkedIn Profile &amp; Workshop Bio
               </h2>
             </div>
@@ -470,12 +472,12 @@ export function ProfileClient({
 
           {/* User's Club Activity */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <div className="flex flex-col justify-between rounded-md border border-border bg-surface p-5 sm:p-6">
               <div>
                 <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
-                    <h3 className="font-display text-lg font-bold text-text-primary">
+                    <h3 className="font-display text-lg font-semibold text-text-primary">
                       Event Registrations
                     </h3>
                   </div>
@@ -485,13 +487,13 @@ export function ProfileClient({
                 </div>
 
                 {registrations.length === 0 ? (
-                  <div className="mt-4 rounded-xl border border-dashed border-border-strong bg-surface-secondary p-4">
+                  <div className="mt-4 rounded-md border border-dashed border-border-strong bg-surface-secondary p-4">
                     <p className="text-sm text-text-secondary">
                       You have not registered for any upcoming workshops or events yet.
                     </p>
                     <Link
                       href="/events"
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3.5 py-2 font-mono text-xs font-semibold text-accent-text transition-colors hover:border-accent"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3.5 py-2 font-label text-label-lg text-accent-text transition-colors hover:border-accent"
                     >
                       <span>Browse Events</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -502,7 +504,7 @@ export function ProfileClient({
                     {registrations.map((reg) => (
                       <div
                         key={reg.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface-secondary px-3.5 py-2.5"
                       >
                         <div className="min-w-0">
                           {reg.event_slug ? (
@@ -540,12 +542,12 @@ export function ProfileClient({
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <div className="flex flex-col justify-between rounded-md border border-border bg-surface p-5 sm:p-6">
               <div>
                 <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
                   <div className="flex items-center gap-2">
                     <UserPlus className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
-                    <h3 className="font-display text-lg font-bold text-text-primary">
+                    <h3 className="font-display text-lg font-semibold text-text-primary">
                       Membership Application
                     </h3>
                   </div>
@@ -555,7 +557,7 @@ export function ProfileClient({
                 </div>
 
                 {!application ? (
-                  <div className="mt-4 rounded-xl border border-dashed border-border-strong bg-surface-secondary p-4">
+                  <div className="mt-4 rounded-md border border-dashed border-border-strong bg-surface-secondary p-4">
                     {membershipOpen ? (
                       <>
                         <p className="text-sm text-text-secondary">
@@ -563,7 +565,7 @@ export function ProfileClient({
                         </p>
                         <Link
                           href="/join"
-                          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 font-mono text-xs font-bold text-on-accent transition-colors hover:bg-accent-hover"
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 font-label text-label-lg text-on-accent transition-colors hover:bg-accent-hover"
                         >
                           <span>Apply to Join</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -576,7 +578,7 @@ export function ProfileClient({
                     )}
                   </div>
                 ) : (
-                  <div className="mt-4 rounded-xl border border-border bg-surface-secondary p-4">
+                  <div className="mt-4 rounded-md border border-border bg-surface-secondary p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-text-primary">
                         {application.primary_track}
@@ -598,13 +600,13 @@ export function ProfileClient({
                       Updated {formatDateShort(application.created_at)} · ID {application.id}
                     </p>
                     {application.reviewer_notes && (
-                      <p className="mt-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
+                      <p className="mt-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
                         Note: {application.reviewer_notes}
                       </p>
                     )}
                     <Link
                       href="/join"
-                      className="mt-3 inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-accent-text hover:underline"
+                      className="mt-3 inline-flex items-center gap-1.5 font-label text-label-lg text-accent-text hover:underline"
                     >
                       <span>{membershipOpen ? "View / Update Application" : "View Status"}</span>
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />

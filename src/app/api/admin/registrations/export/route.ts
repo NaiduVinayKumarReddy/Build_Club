@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
         "Team ID",
         "Team Pass",
         ...slots.flatMap((i) =>
-          ["Name", "Roll Number", "Year", "Branch"].map((label) => `Member ${i + 1} ${label}`)
+          ["Name", "Mobile", "Roll Number", "Year", "Branch"].map((label) => `Member ${i + 1} ${label}`)
         ),
       ]
     : [];
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
           r.status === "confirmed" && r.pass ? `${siteUrl()}/team-pass/${r.pass.token}` : null,
           ...slots.flatMap((i) => {
             const m = r.team_members?.[i];
-            return [m?.full_name, m?.roll_number, m?.year_of_study, m?.branch];
+            return [m?.full_name, m?.phone, m?.roll_number, m?.year_of_study, m?.branch];
           }),
         ].map((value) => formatCsvCell(value))
       : [];

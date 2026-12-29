@@ -16,6 +16,7 @@ import {
   BRANCHES,
   YEARS,
   emptyTeamMember,
+  normalizePhone,
   normalizeRoll,
   teamRegistrationSchema,
   type TeamRules,
@@ -166,7 +167,7 @@ function MemberFields({
   });
   const control = (key: keyof EventTeamMember) => ({
     id: `member-${index}-${key}`,
-    value: member[key],
+    value: member[key] ?? "",
     required: rules.fields.includes(key),
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       onChange({ [key]: e.target.value }),
@@ -195,6 +196,15 @@ function MemberFields({
             {...control("full_name")}
             maxLength={100}
             autoComplete={index === 0 ? "name" : "off"}
+          />
+        </FieldWrapper>
+        <FieldWrapper label="Mobile number" hint="Only the club sees this." {...field("phone")}>
+          <input
+            {...control("phone")}
+            type="tel"
+            inputMode="tel"
+            maxLength={18}
+            autoComplete={index === 0 ? "tel-national" : "off"}
           />
         </FieldWrapper>
         <FieldWrapper label="Roll number" {...field("roll_number")}>
@@ -240,6 +250,11 @@ function Roster({ members }: { members: EventTeamMember[] }) {
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {member.phone && (
+              <span className="block font-mono text-mono-md text-on-surface-variant">
+                {normalizePhone(member.phone)}
+              </span>
+            )}
           </span>
         </li>
       ))}
@@ -287,15 +302,37 @@ function statusText(reg: EventRegistration): string {
     : "Your team registration has been submitted successfully. The Build Club team will review it.";
 }
 
+function WhatsAppGroup({ href }: { href: string }) {
+  return (
+    <section
+      aria-label="WhatsApp group"
+      data-testid="whatsapp-group"
+      className="flex flex-col items-start gap-gutter-md rounded-md border border-border-strong bg-mist-mint p-gutter-lg sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex min-w-0 flex-col gap-gutter-xs">
+        <h3 className={subheading}>Join the WhatsApp group</h3>
+        <p className={muted}>
+          The club posts updates for registered teams there. Send the link to your team members only.
+        </p>
+      </div>
+      <ButtonLink href={href} external className="shrink-0">
+        Open WhatsApp group
+      </ButtonLink>
+    </section>
+  );
+}
+
 function RegistrationStatus({
   event,
   registration: reg,
+  groupLink,
   justSubmitted,
   headingRef,
   onCorrect,
 }: {
   event: TeamEventInfo;
   registration: EventRegistration;
+  groupLink: string | null;
   justSubmitted: boolean;
   headingRef: React.Ref<HTMLHeadingElement>;
   onCorrect: () => void;
@@ -333,6 +370,7 @@ function RegistrationStatus({
       {reg.status === "confirmed" && reg.pass && (
         <TeamPassCard pass={reg.pass} teamName={reg.team_name ?? ""} />
       )}
+      {groupLink && <WhatsAppGroup href={groupLink} />}
       <Facts
         rows={[
           ["Registration reference", <strong key="code">{reg.code ?? reg.id}</strong>],
@@ -373,11 +411,14 @@ function RegistrationStatus({
 function TeamWizard({
   event,
   existing,
+  groupLink,
   leader,
   closedReason,
 }: {
   event: TeamEventInfo;
   existing: EventRegistration | null;
+  /** WhatsApp invitation, only sent along for a registered team. */
+  groupLink: string | null;
   leader: { full_name: string; roll_number: string; email: string };
   /** Why no new team can register, or null while registration is open. */
   closedReason: string | null;
@@ -399,6 +440,7 @@ function TeamWizard({
   const [submitting, setSubmitting] = useState(false);
   const inFlight = useRef(false);
   const [submitted, setSubmitted] = useState<EventRegistration | null>(null);
+  const [submittedLink, setSubmittedLink] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -507,6 +549,7 @@ function TeamWizard({
       });
       const json = (await res.json().catch(() => ({}))) as {
         registration?: EventRegistration;
+        groupLink?: string | null;
         error?: string;
         fieldErrors?: Record<string, string>;
       };
@@ -519,6 +562,7 @@ function TeamWizard({
       }
       sessionStorage.removeItem(storageKey);
       setSubmitted(json.registration);
+      setSubmittedLink(json.groupLink ?? null);
       setCorrecting(false);
       showTop();
     } catch {
@@ -538,6 +582,7 @@ function TeamWizard({
         <RegistrationStatus
           event={event}
           registration={current}
+          groupLink={current === submitted ? submittedLink : groupLink}
           justSubmitted={current === submitted}
           headingRef={heading}
           onCorrect={() => {
@@ -661,7 +706,7 @@ function TeamWizard({
             <>
               {title(
                 "Team members",
-                "Use each person’s name and roll number as the college has them. Member 01 is the team leader: you."
+                "Use each person’s name and roll number as the college has them, and a mobile number the club can reach. Member 01 is the team leader: you."
               )}
               {errors.members && (
                 <p role="alert" className="font-body text-body-sm text-error">

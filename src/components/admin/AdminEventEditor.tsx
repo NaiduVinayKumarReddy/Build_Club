@@ -63,7 +63,7 @@ const SECTIONS = [
   {
     id: "registration",
     label: "Registration",
-    fields: ["registration", "capacity", "eligibility", "custom_fields", "team", "payment"],
+    fields: ["registration", "capacity", "eligibility", "custom_fields", "team", "payment", "whatsapp"],
   },
   {
     id: "extras",
@@ -190,6 +190,13 @@ function TeamSettings({ draft, errors, onChange }: SettingsProps) {
               ))}
             </div>
           </fieldset>
+          <Field
+            label="WhatsApp group link (optional)"
+            hint="Teams see it as soon as they have registered and sent their payment. Nobody else does. In WhatsApp: open the group, then Invite via link."
+            value={draft.whatsapp_url}
+            error={errors.whatsapp_url}
+            onChange={(whatsapp_url) => onChange({ whatsapp_url })}
+          />
         </>
       )}
     </div>

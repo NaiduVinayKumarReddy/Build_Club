@@ -173,14 +173,14 @@ export const isPublicEvent = () => ({
   ],
 });
 
-/** The online meeting link is private, so event lists never carry it. */
+/** The online meeting link and the WhatsApp group are private, so event lists never carry them. */
 export async function getPublishedEvents(): Promise<ClubEvent[]> {
   if (!isMongoConfigured()) return [];
   try {
     const db = await getMongoDb();
     const docs = await db
       .collection<ClubEvent>("events")
-      .find(isPublicEvent(), { projection: { meeting_url: 0 } })
+      .find(isPublicEvent(), { projection: { meeting_url: 0, whatsapp_url: 0 } })
       .toArray();
     return sortEventsForDisplay(docs.map((d) => withCurrentLifecycle(stripMongoId(d))));
   } catch {
@@ -197,7 +197,10 @@ export async function getEventBySlug(
     const db = await getMongoDb();
     const doc = await db
       .collection<ClubEvent>("events")
-      .findOne(includeDrafts ? { slug } : { slug, ...isPublicEvent() });
+      .findOne(
+        includeDrafts ? { slug } : { slug, ...isPublicEvent() },
+        { projection: { whatsapp_url: 0 } }
+      );
     return doc ? withCurrentLifecycle(stripMongoId(doc)) : null;
   } catch {
     return null;

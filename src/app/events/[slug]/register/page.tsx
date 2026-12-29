@@ -13,7 +13,7 @@ import {
   getMemberEventRegistration,
   getRenamedEventSlug,
 } from "@/lib/data/repository";
-import { teamPlacesTaken, toMemberRegistration } from "@/lib/data/team-registrations";
+import { teamGroupLink, teamPlacesTaken, toMemberRegistration } from "@/lib/data/team-registrations";
 import { ensureTeamPass } from "@/lib/data/team-passes";
 import { getMongoDb } from "@/lib/db/mongodb";
 import type { ClubEvent } from "@/lib/types/domain";
@@ -63,6 +63,7 @@ export default async function TeamRegistrationPage({ params }: Props) {
     whyClosed(event),
   ]);
   const existing = found && (await ensureTeamPass(await getMongoDb(), found));
+  const groupLink = existing && (await teamGroupLink(await getMongoDb(), existing));
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-on-surface">
@@ -105,6 +106,7 @@ export default async function TeamRegistrationPage({ params }: Props) {
                       : null,
                 }}
                 existing={existing ? toMemberRegistration(existing) : null}
+                groupLink={groupLink}
                 leader={{
                   full_name: member.name,
                   roll_number: member.rollNumber,

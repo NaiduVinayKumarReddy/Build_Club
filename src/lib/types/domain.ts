@@ -76,9 +76,12 @@ export interface EventResult {
   detail: string;
 }
 
-export type TeamMemberField = "full_name" | "roll_number" | "year_of_study" | "branch";
+export type TeamMemberField = "full_name" | "phone" | "roll_number" | "year_of_study" | "branch";
 
-export type EventTeamMember = Record<TeamMemberField, string>;
+/** Teams saved before mobile numbers were collected have none. */
+export type EventTeamMember = Record<Exclude<TeamMemberField, "phone">, string> & {
+  phone?: string;
+};
 
 export type PaymentStatus = "pending" | "verified" | "rejected";
 
@@ -150,6 +153,8 @@ export interface ClubEvent {
   payment_instructions?: string;
   /** Verifying the payment also confirms the registration. */
   payment_confirms?: boolean;
+  /** Private: invitation to the WhatsApp group, shown only to teams that have registered. */
+  whatsapp_url?: string;
   cover_alt?: string;
   gallery?: EventPhoto[];
   speakers?: EventSpeaker[];

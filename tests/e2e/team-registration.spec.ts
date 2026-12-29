@@ -71,6 +71,7 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { level:
 async function fillMember(page: Page, index: number) {
   const group = page.getByRole("group", { name: new RegExp(`Team member 0${index + 1}`, "i") });
   await group.getByLabel("Full name").fill(`Student Number ${index + 1}`);
+  await group.getByLabel("Mobile number").fill(`+91 98480 1230${index}`);
   await group.getByLabel("Roll number").fill(`26pa5a120${index}`);
   await group.getByLabel("Year of study").selectOption("2nd Year");
   await group.getByLabel("Branch").selectOption("AI-DS");
@@ -126,6 +127,11 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
     name: "test-code.png", mimeType: "image/png", buffer: await picture("TEST CODE"),
   });
   await expect(editor.getByAltText("Payment QR code preview")).toBeVisible();
+  await expect(editor.getByRole("checkbox", { name: "Mobile number" })).toBeChecked();
+  await editor.getByLabel(/^WhatsApp group link/).fill("https://example.com/group");
+  await editor.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(editor.getByText(/Paste the group's invite link/)).toBeVisible();
+  await editor.getByLabel(/^WhatsApp group link/).fill("https://chat.whatsapp.com/TestInviteCode123");
   await editor.screenshot({ path: path.join(SHOTS, "cms-settings-1280.png") });
   await editor.getByRole("button", { name: "Publish", exact: true }).click();
   await expect.poll(async () => (await server.db.collection("events").findOne({ id: eventId }))?.is_published).toBe(true);
@@ -158,7 +164,8 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await expect(page.getByRole("group", { name: /Team member/i })).toHaveCount(4);
   await next(page);
   await expect(page.getByText("Choose the branch.")).toHaveCount(4);
-  await expect(page.getByLabel("Year of study").first()).toBeFocused();
+  await expect(page.getByText("Enter a 10-digit mobile number.")).toHaveCount(4);
+  await expect(page.getByLabel("Mobile number").first()).toBeFocused();
   for (const index of [0, 1, 2, 3]) await fillMember(page, index);
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByText("5 members", { exact: true }).click();
@@ -228,6 +235,8 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await expect(heading(page, "Registration submitted")).toBeVisible();
   await expect(page.getByText("Your payment details are pending verification by the Build Club team.")).toBeVisible();
   await expect(page.getByText(/^NEXORA-[A-Z2-9]{6}$/)).toBeVisible();
+  const group = page.getByTestId("whatsapp-group").getByRole("link", { name: "Open WhatsApp group" });
+  await expect(group).toHaveAttribute("href", "https://chat.whatsapp.com/TestInviteCode123");
   expect(await server.db.collection("event_registrations").countDocuments({})).toBe(1);
   const stored = (await server.db.collection("event_registrations").findOne({}))!;
   expect(stored.team_members).toHaveLength(5);
@@ -235,6 +244,7 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await checkScreens(page, "step5");
   await page.reload();
   await expect(page.getByTestId("team-status")).toContainText("Payment pending verification");
+  await expect(group).toBeVisible();
   await page.goto("/profile");
   await expect(page.getByText("Payment pending verification")).toBeVisible();
 
@@ -246,6 +256,7 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await staff.getByRole("button", { name: /^Review/ }).click();
   const reviewer = staff.getByRole("dialog", { name: /Registration of Torque Titans/ });
   await expect(reviewer.getByText("Student Number 5")).toBeVisible();
+  await expect(reviewer.getByRole("link", { name: "9848012304" })).toHaveAttribute("href", "tel:+919848012304");
   await expect
     .poll(() => reviewer.getByAltText(/Payment screenshot of/).evaluate((el: HTMLImageElement) => el.naturalHeight))
     .toBe(1100);
@@ -269,6 +280,7 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await page.goto("/events/nexora/register");
   await expect(page.getByText("The reference does not match.")).toBeVisible();
   await expect(page.getByText("Asked the treasurer.")).toHaveCount(0);
+  await expect(group).toHaveCount(0);
   await page.getByRole("button", { name: "Correct payment details" }).click();
   await page.getByLabel(/Transaction ID/).fill("UTR 999988887777");
   await next(page);
@@ -289,6 +301,7 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   expect(csv).toContain("Student Number 5");
   await page.reload();
   await expect(page.getByText("Your payment is verified and your team has its place.")).toBeVisible();
+  await expect(group).toBeVisible();
 
   // ---- The approved team gets a number and a QR code, and anybody who scans it sees the team
   const card = page.getByTestId("team-pass-card");
@@ -302,6 +315,7 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   for (const text of ["NEXORA-T001", "Approved team", "Student Number 5", "Leader"]) {
     await expect(phone.getByText(text, { exact: true })).toBeVisible();
   }
+  await expect(phone.getByText(/984801230/)).toHaveCount(0);
   await checkScreens(phone, "pass");
   const [saved] = await Promise.all([page.waitForEvent("download"), card.getByRole("link", { name: "Download QR code" }).click()]);
   expect(saved.suggestedFilename()).toBe("NEXORA-T001.png");

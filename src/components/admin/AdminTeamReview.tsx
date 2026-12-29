@@ -147,6 +147,14 @@ export function AdminTeamReview({
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
+                    {member.phone && (
+                      <a
+                        href={`tel:+91${member.phone}`}
+                        className="inline-flex min-h-[28px] items-center font-mono text-accent-text underline underline-offset-4"
+                      >
+                        {member.phone}
+                      </a>
+                    )}
                   </span>
                 </li>
               ))}

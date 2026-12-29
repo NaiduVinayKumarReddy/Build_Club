@@ -193,10 +193,10 @@ export const adminEventSchema = z.object({
   team_min_size: z.coerce.number().int().min(1).max(20).optional().default(2),
   team_max_size: z.coerce.number().int().min(1).max(20).optional().default(5),
   team_member_fields: z
-    .array(z.enum(["full_name", "roll_number", "year_of_study", "branch"]))
-    .max(4)
+    .array(z.enum(["full_name", "phone", "roll_number", "year_of_study", "branch"]))
+    .max(5)
     .optional()
-    .default(["full_name", "roll_number", "year_of_study", "branch"]),
+    .default(["full_name", "phone", "roll_number", "year_of_study", "branch"]),
   payment_enabled: z.boolean().optional().default(false),
   payment_amount: z.coerce
     .number()
@@ -208,6 +208,15 @@ export const adminEventSchema = z.object({
   payment_qr: mediaPath.or(z.literal("")).optional().default(""),
   payment_instructions: z.string().trim().max(1000).optional().default(""),
   payment_confirms: z.boolean().optional().default(true),
+  whatsapp_url: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((v) => !v || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9/]+(\?\S*)?$/.test(v), {
+      message: "Paste the group's invite link. It starts with https://chat.whatsapp.com/.",
+    })
+    .optional()
+    .default(""),
   gallery: z
     .array(
       z.object({

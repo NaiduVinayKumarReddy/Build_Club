@@ -8,6 +8,7 @@ import { eventRuleErrors } from "@/lib/validations/event-rules";
 import { fieldErrorsFrom } from "@/lib/validations/messages";
 import { adminEventDraftSchema } from "@/lib/validations/schemas";
 import {
+  normalizePhone,
   paymentReferenceKey,
   teamRegistrationSchema,
   teamRules,
@@ -17,6 +18,7 @@ const event = nexoraDraft() as unknown as ClubEvent;
 const rules = teamRules(event)!;
 const member = (n: number) => ({
   full_name: `Member ${n}`,
+  phone: `984801230${n}`,
   roll_number: `26pa5a12${10 + n}`,
   year_of_study: "2nd Year",
   branch: "ECE",
@@ -38,7 +40,7 @@ describe("NEXORA draft", () => {
     expect(rules).toEqual({
       min: 4,
       max: 5,
-      fields: ["full_name", "roll_number", "year_of_study", "branch"],
+      fields: ["full_name", "phone", "roll_number", "year_of_study", "branch"],
     });
     expect(event.is_published).toBe(false);
     for (const key of ["summary", "description", "event_date_label", "venue", "eligibility", "cover_image", "payment_qr"] as const) {
@@ -78,6 +80,18 @@ describe("team submission rules", () => {
     expect(paymentReferenceKey(data.payment_reference)).toBe("412356789012");
   });
 
+  it("treats every way of writing a mobile number as the same ten digits", () => {
+    for (const written of ["9848012345", "+91 98480 12345", "919848012345", "098480-12345", "(98480) 12345"]) {
+      expect(normalizePhone(written), written).toBe("9848012345");
+    }
+    // A number that itself starts with 91 stays whole
+    expect(normalizePhone("9198480123")).toBe("9198480123");
+    // Teams saved, or events set up, before numbers were collected still work
+    const older = teamRules({ ...event, team_member_fields: ["roll_number", "year_of_study", "branch"] } as ClubEvent)!;
+    const members = team(4).members.map((m) => ({ ...m, phone: undefined }));
+    expect(teamRegistrationSchema(older, true).safeParse({ ...team(4), members }).success).toBe(true);
+  });
+
   it("refuses three and six members", () => {
     for (const size of [0, 3, 6]) {
       expect(errorsOf(team(size)).members).toBe("A team needs 4 to 5 members.");
@@ -86,11 +100,12 @@ describe("team submission rules", () => {
 
   it("points at each missing or repeated detail", () => {
     const input = team(4);
-    input.members[1] = { full_name: " ", roll_number: "", year_of_study: "", branch: "Magic" };
+    input.members[1] = { full_name: " ", phone: "", roll_number: "", year_of_study: "", branch: "Magic" };
     input.members[3].roll_number = " 26PA5A1210 ";
     expect(Object.keys(errorsOf(input)).sort()).toEqual([
       "members.1.branch",
       "members.1.full_name",
+      "members.1.phone",
       "members.1.roll_number",
       "members.1.year_of_study",
       "members.3.roll_number",
@@ -112,9 +127,9 @@ describe("event settings", () => {
     expect(eventRuleErrors({ payment_enabled: true, team_enabled: false })).toHaveProperty("payment_enabled");
   });
 
-  it("never copies the fee or QR code to a duplicated event", () => {
-    const copy = duplicateEventDraft({ ...event, payment_amount: 100, payment_qr: "/api/media/x" });
-    expect([copy.payment_enabled, copy.payment_amount, copy.payment_qr]).toEqual([false, null, ""]);
+  it("never copies the fee, QR code or WhatsApp group to a duplicated event", () => {
+    const copy = duplicateEventDraft({ ...event, payment_amount: 100, payment_qr: "/api/media/x", whatsapp_url: "https://chat.whatsapp.com/x" });
+    expect([copy.payment_enabled, copy.payment_amount, copy.payment_qr, copy.whatsapp_url]).toEqual([false, null, "", ""]);
     expect([copy.team_enabled, copy.team_min_size, copy.team_max_size]).toEqual([true, 4, 5]);
   });
 });

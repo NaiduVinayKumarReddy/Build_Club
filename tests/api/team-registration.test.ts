@@ -7,6 +7,7 @@ import { sampleEvent, startTestServer, type TestRole, type TestServer } from "..
 let server: TestServer;
 let eventId = "";
 const FEE = 250;
+const GROUP = "https://chat.whatsapp.com/TestInviteCode123";
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const cookie = (role: TestRole) => ({ Cookie: `bc_member_jwt=${server.tokens[role]}` });
@@ -37,6 +38,7 @@ async function submit(role: TestRole | null, body: Json, headers: Record<string,
 const members = (size: number, prefix = "26PA5A1") =>
   Array.from({ length: size }, (_, i) => ({
     full_name: `Student ${i + 1}`,
+    phone: `984801230${i}`,
     roll_number: `${prefix}${200 + i}`,
     year_of_study: "1st Year",
     branch: "CSE",
@@ -120,6 +122,21 @@ describe("NEXORA registration", () => {
     expect(text.status).toBe(200);
   });
 
+  it("keeps the WhatsApp group private", async () => {
+    for (const wrong of ["https://evil.example/join", "javascript:alert(1)", "http://chat.whatsapp.com/abc", "https://chat.whatsapp.com.evil.example/a"]) {
+      const res = await update(eventId, { whatsapp_url: wrong });
+      expect(res.status, wrong).toBe(400);
+      expect(res.json.fieldErrors, wrong).toHaveProperty("whatsapp_url");
+    }
+    expect((await update(eventId, { whatsapp_url: GROUP })).status).toBe(200);
+    for (const path of ["/", "/events", "/events/nexora", "/events/nexora/register"]) {
+      for (const role of [null, "student"] as const) {
+        const html = await (await fetch(server.base + path, { headers: role ? cookie(role) : {} })).text();
+        expect(html, `${path} ${role}`).not.toContain("chat.whatsapp.com");
+      }
+    }
+  });
+
   it("accepts only real PNG, JPG and WebP screenshots from signed-in students", async () => {
     expect((await upload(null, await image())).status).toBe(401);
     expect((await upload("student", Buffer.from("<svg onload=alert(1)>".padEnd(50)))).status).toBe(400);
@@ -146,14 +163,23 @@ describe("NEXORA registration", () => {
     const twice = members(4);
     twice[2].roll_number = twice[0].roll_number.toLowerCase();
     expect((await submit("student", entry({ members: twice, payment_proof_id: proof }))).json.fieldErrors).toHaveProperty(["members.2.roll_number"]);
-    expect((await submit("student", entry({ payment_reference: " ", payment_proof_id: proof }))).status).toBe(400);
+    const phones = ["", "12345", "5848012345", "98480123456"];
+    const unreachable = await submit("student", entry({
+      members: members(4).map((m, n) => ({ ...m, phone: phones[n] })), payment_reference: " ", payment_proof_id: proof,
+    }));
+    expect(unreachable.status).toBe(400);
+    expect(unreachable.json.fieldErrors).toHaveProperty("payment_reference");
+    phones.forEach((phone, n) => expect(unreachable.json.fieldErrors[`members.${n}.phone`], phone).toBe("Enter a 10-digit mobile number."));
     expect((await submit("student", entry())).json.fieldErrors).toHaveProperty("payment_proof_id");
     expect((await submit("moderator", entry({ payment_proof_id: proof }))).json.fieldErrors).toHaveProperty("payment_proof_id");
     expect(await regs().countDocuments({})).toBe(0);
   });
 
   it("stores one registration even when it is sent several times at once", async () => {
-    const body = entry({ payment_proof_id: proof, payment: { status: "verified" }, status: "confirmed" });
+    const team = members(4);
+    team[0].phone = "+91 98480-12300";
+    team[1].phone = "098480 12301";
+    const body = entry({ members: team, payment_proof_id: proof, payment: { status: "verified" }, status: "confirmed" });
     const results = await Promise.all([1, 2, 3, 4, 5, 6].map(() => submit("student", body)));
     expect(results.every((r) => r.status === 200 || r.status === 201)).toBe(true);
     expect(results.filter((r) => r.status === 201)).toHaveLength(1);
@@ -166,6 +192,14 @@ describe("NEXORA registration", () => {
       payment: { status: "pending", amount: FEE, reference: "UTR 412356789012", proof_id: proof },
     });
     expect(stored.team_members).toHaveLength(4);
+    expect(stored.team_members.map((m: Json) => m.phone)).toEqual(["9848012300", "9848012301", "9848012302", "9848012303"]);
+    expect(stored.phone).toBe("9848012300");
+    // The team that sent its payment gets the group, nobody else does
+    expect(results.every((r) => r.json.groupLink === GROUP)).toBe(true);
+    const register = async (role: TestRole) =>
+      (await fetch(`${server.base}/events/nexora/register`, { headers: cookie(role) })).text();
+    expect(await register("student")).toContain(GROUP);
+    expect(await register("editor")).not.toContain("chat.whatsapp.com");
     expect(stored.code).toMatch(/^NEXORA-[A-Z2-9]{6}$/);
     const file = await proofs().findOne({ id: proof });
     expect(file!.registration_id).toBe(regId);
@@ -226,6 +260,7 @@ describe("NEXORA registration", () => {
     const page = await (await fetch(`${server.base}/events/nexora/register`, { headers: cookie("student") })).text();
     expect(page).toContain("The amount is wrong.");
     expect(page).not.toContain("Called the leader.");
+    expect(page).not.toContain("chat.whatsapp.com");
     expect(page).not.toContain("qa-moderator@vishnu.edu.in");
   });
 
@@ -272,7 +307,7 @@ describe("NEXORA registration", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
     const html = await res.text();
     for (const text of ["NEXORA-T001", "Torque Titans", "Student 4", "26PA5A1203", "noindex"]) expect(html).toContain(text);
-    for (const secret of ["qa-student@vishnu.edu.in", "999988887777", "Called the leader", proof, regId]) expect(html).not.toContain(secret);
+    for (const secret of ["984801230", "chat.whatsapp.com", "qa-student@vishnu.edu.in", "999988887777", "Called the leader", proof, regId]) expect(html).not.toContain(secret);
 
     const picture = await sharp(Buffer.from(await (await fetch(code)).arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const scanned = jsQR(new Uint8ClampedArray(picture.data), picture.info.width, picture.info.height);
@@ -318,8 +353,8 @@ describe("NEXORA registration", () => {
     expect((await csv("editor")).status).toBe(403);
     const text = await (await csv("moderator")).text();
     const [header, row] = text.split("\n");
-    for (const name of ["Transaction Reference", "Payment Status", "Member 1 Name", "Member 4 Branch", "Team ID"]) expect(header).toContain(name);
-    for (const value of ["Torque Titans", "UTR 999988887777", "verified", "26PA5A1203", "NEXORA-T001", "/team-pass/"]) expect(row).toContain(value);
+    for (const name of ["Transaction Reference", "Payment Status", "Member 1 Name", "Member 1 Mobile", "Member 4 Branch", "Team ID"]) expect(header).toContain(name);
+    for (const value of ["Torque Titans", "UTR 999988887777", "verified", "26PA5A1203", "9848012303", "NEXORA-T001", "/team-pass/"]) expect(row).toContain(value);
   });
 
   it("closes, reopens and keeps late payers on the waiting list", async () => {
@@ -339,6 +374,7 @@ describe("NEXORA registration", () => {
     const late = await attempt();
     expect(late.status, JSON.stringify(late.json)).toBe(201);
     expect(late.json.registration.status).toBe("waitlisted");
+    expect(late.json.groupLink).toBeNull();
   });
 
   it("deletes the screenshots together with the event", async () => {

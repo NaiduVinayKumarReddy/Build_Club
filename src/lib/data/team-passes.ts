@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Db } from "mongodb";
 import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
-import type { ClubEvent, EventRegistration } from "@/lib/types/domain";
+import type { ClubEvent, EventRegistration, EventTeamMember } from "@/lib/types/domain";
 
 /** The address is the only key to a pass, so it is long enough that nobody can guess one. */
 const TOKEN = /^[A-Za-z0-9_-]{24}$/;
@@ -37,12 +37,12 @@ export async function ensureTeamPass(db: Db, reg: EventRegistration): Promise<Ev
   return (updated ?? (await regs.findOne({ id: reg.id }, { projection })) ?? reg) as EventRegistration;
 }
 
-/** What anybody holding the QR code may see. No e-mail address, payment or staff notes. */
+/** What anybody holding the QR code may see. No phone number, e-mail address, payment or notes. */
 export interface TeamPassView {
   valid: boolean;
   teamId: string;
   teamName: string;
-  members: NonNullable<EventRegistration["team_members"]>;
+  members: Array<Omit<EventTeamMember, "phone">>;
   event: { title: string; dateLabel: string; venue: string };
 }
 
@@ -59,7 +59,14 @@ export async function getTeamPass(token: string): Promise<TeamPassView | null> {
     valid,
     teamId: reg.pass.team_id,
     teamName: valid ? (reg.team_name ?? "") : "",
-    members: valid ? (reg.team_members ?? []) : [],
+    members: valid
+      ? (reg.team_members ?? []).map(({ full_name, roll_number, year_of_study, branch }) => ({
+          full_name,
+          roll_number,
+          year_of_study,
+          branch,
+        }))
+      : [],
     event: {
       title: event?.title ?? reg.event_title ?? "",
       dateLabel: event?.event_date_label ?? "",

@@ -35,7 +35,7 @@ export function TeamPassCard({
         </div>
         <p className="font-body text-body-sm text-on-surface-variant">
           Scanning the code shows the team and the names, roll numbers, years and branches of its
-          members. Share it only with people who should see them.
+          members. Phone numbers and payment details are not shown.
         </p>
         <div className="flex flex-wrap gap-gutter-sm">
           <a href={code} download={`${pass.team_id}.png`} className={buttonClass("primary")}>

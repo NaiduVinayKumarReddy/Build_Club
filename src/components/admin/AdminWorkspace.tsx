@@ -649,7 +649,7 @@ export function AdminWorkspace({
             r.code,
             r.pass?.team_id,
             r.payment?.reference,
-            ...(r.team_members ?? []).flatMap((m) => [m.full_name, m.roll_number]),
+            ...(r.team_members ?? []).flatMap((m) => [m.full_name, m.roll_number, m.phone]),
           ].some((text) => text?.toLowerCase().includes(q))
       )
       .map((r) => ({

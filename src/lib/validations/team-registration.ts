@@ -6,6 +6,7 @@ export const YEARS = ["1st Year", "2nd Year", "3rd Year", "4th Year"] as const;
 
 export const TEAM_MEMBER_FIELDS: ReadonlyArray<{ id: TeamMemberField; label: string }> = [
   { id: "full_name", label: "Full name" },
+  { id: "phone", label: "Mobile number" },
   { id: "roll_number", label: "Roll number" },
   { id: "year_of_study", label: "Year of study" },
   { id: "branch", label: "Branch" },
@@ -32,6 +33,7 @@ export function teamRules(event: ClubEvent): TeamRules | null {
 
 export const emptyTeamMember = (): EventTeamMember => ({
   full_name: "",
+  phone: "",
   roll_number: "",
   year_of_study: "",
   branch: "",
@@ -41,6 +43,12 @@ const tidy = (value: string) => value.replace(/\s+/g, " ").trim();
 
 /** Same form for comparing: "26pa5a1212 " and "26PA5A1212" are one student. */
 export const normalizeRoll = (value: string) => value.replace(/\s+/g, "").toUpperCase();
+
+/** "+91 98480 12345", "098480 12345" and "9848012345" are one number, kept as its ten digits. */
+export const normalizePhone = (value: string) => {
+  const compact = value.replace(/[\s().-]/g, "");
+  return compact.replace(/^(?:\+91|91(?=\d{10}$)|0(?=\d{10}$))/, "");
+};
 
 /** Apps print the same reference with or without spaces and dashes. */
 export const paymentReferenceKey = (value: string) =>
@@ -63,6 +71,15 @@ const memberSchema = (required: TeamMemberField[]) => {
           .string()
           .max(100, "Use up to 100 characters.")
           .refine((v) => v.length >= 2, { message: "Enter the full name." })
+      ),
+    phone: z
+      .string()
+      .default("")
+      .transform(normalizePhone)
+      .pipe(
+        z.string().refine((v) => /^[6-9]\d{9}$/.test(v) || (!v && optional("phone")), {
+          message: "Enter a 10-digit mobile number.",
+        })
       ),
     roll_number: z
       .string()

@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     );
   }
   return NextResponse.json(
-    { registration: result.registration },
+    { registration: result.registration, groupLink: result.groupLink ?? null },
     { status: result.created ? 201 : 200 }
   );
 }

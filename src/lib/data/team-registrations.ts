@@ -15,7 +15,7 @@ import {
 } from "@/lib/validations/team-registration";
 
 export type TeamResult =
-  | { ok: true; registration: EventRegistration; created: boolean }
+  | { ok: true; registration: EventRegistration; created: boolean; groupLink?: string | null }
   | { ok: false; status: number; error: string; fieldErrors?: Record<string, string> };
 
 const refuse = (
@@ -48,6 +48,19 @@ export function toMemberRegistration(reg: EventRegistration): EventRegistration 
     visible.payment = payment;
   }
   return visible;
+}
+
+/**
+ * Invitation to the event's WhatsApp group. Only for a team that has sent everything the club asked
+ * for: not while its payment is refused, it waits for a place or it was cancelled.
+ */
+export async function teamGroupLink(db: Db, reg: EventRegistration): Promise<string | null> {
+  if (reg.status !== "pending" && reg.status !== "confirmed") return null;
+  if (reg.payment?.status === "rejected") return null;
+  const event = await db
+    .collection<ClubEvent>("events")
+    .findOne({ id: reg.event_id }, { projection: { whatsapp_url: 1 } });
+  return event?.whatsapp_url || null;
 }
 
 /** Event a student may currently register a team for, or the reason why not. */
@@ -102,7 +115,8 @@ export async function submitTeamRegistration(
   if (!isMongoConfigured()) return refuse(503, "Registration is unavailable right now.");
   const db = await getMongoDb();
   const result = await saveTeam(db, member, body);
-  if (result.ok || typeof body.submission_key !== "string") return result;
+  if (result.ok) return { ...result, groupLink: await teamGroupLink(db, result.registration) };
+  if (typeof body.submission_key !== "string") return result;
   const saved = await db.collection<EventRegistration>("event_registrations").findOne(
     {
       event_id: String(body.event_id),
@@ -112,7 +126,12 @@ export async function submitTeamRegistration(
     { projection: { _id: 0 } }
   );
   return saved
-    ? { ok: true, registration: toMemberRegistration(saved), created: false }
+    ? {
+        ok: true,
+        registration: toMemberRegistration(saved),
+        created: false,
+        groupLink: await teamGroupLink(db, saved),
+      }
     : result;
 }
 
@@ -206,6 +225,7 @@ async function saveTeam(
     event_title: event.title,
     user_id: member.id,
     full_name: leader.full_name,
+    phone: leader.phone || null,
     email,
     roll_number: leader.roll_number || normalizeRoll(member.rollNumber),
     branch: leader.branch,
@@ -233,7 +253,6 @@ async function saveTeam(
         id,
         event_id: event.id,
         code: registrationCode(event),
-        phone: null,
         notes: null,
         status: full ? "waitlisted" : "pending",
         created_at: now,

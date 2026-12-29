@@ -112,7 +112,7 @@ export function SiteHeader() {
 
           <nav
             aria-label="Primary navigation"
-            className={cn("hidden shrink-0 items-center gap-gutter-lg", showBar)}
+            className={cn("hidden shrink-0 items-center gap-gutter-md xl:gap-gutter-lg", showBar)}
           >
             {nav.map((item) => {
               const active = isActive(item.href);

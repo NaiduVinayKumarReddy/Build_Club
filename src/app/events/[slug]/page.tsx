@@ -169,7 +169,7 @@ function RegistrationPanel({
 
   return (
     <>
-      {heading(opensAt ? "Registration opens soon" : "Register")}
+      {heading(state === "not_open" ? "Registration opens soon" : "Register")}
       {!event.registration_url && capacity > 0 && (
         <div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-low">
@@ -202,6 +202,10 @@ function RegistrationPanel({
       {opensAt ? (
         <p className="font-body text-body-md text-on-surface">
           You can register from {formatIst(opensAt)}.
+        </p>
+      ) : state === "not_open" && !existing ? (
+        <p className="font-body text-body-md text-on-surface-variant">
+          The club will announce when you can register.
         </p>
       ) : event.registration_url && canRegisterNow(state) ? (
         <ButtonLink href={event.registration_url} external>

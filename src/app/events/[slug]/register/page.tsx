@@ -34,13 +34,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Told before anybody pays, not after. */
 async function whyClosed(event: ClubEvent): Promise<string | null> {
   const state = getRegistrationState(event);
-  if (state === "not_open" && event.registration_opens_at) {
-    return `Registration opens on ${formatIst(event.registration_opens_at)}.`;
+  if (state === "not_open") {
+    return event.registration_opens_at
+      ? `Registration opens on ${formatIst(event.registration_opens_at)}.`
+      : `Registration for ${event.title} has not opened yet.`;
   }
   if (!canRegisterNow(state)) return `Registration for ${event.title} is closed.`;
-  if (event.payment_enabled && !(event.payment_amount && event.payment_qr)) {
-    return "Payment for this event is being set up. Please come back later.";
-  }
   if (event.capacity && (await teamPlacesTaken(await getMongoDb(), event.id)) >= event.capacity) {
     return "All team places are taken.";
   }

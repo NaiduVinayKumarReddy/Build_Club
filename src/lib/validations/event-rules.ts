@@ -20,8 +20,9 @@ export function eventRuleErrors(event: Partial<ClubEvent>): Record<string, strin
   if (event.payment_enabled && !event.team_enabled) {
     errors.payment_enabled = "Payment collection works with team registration. Turn that on first.";
   }
-  // Nobody may be asked to pay before the club has said how much and where to
-  if (event.payment_enabled && event.is_published) {
+  // An event can be announced while the fee is still open, but registration cannot start: nobody
+  // may be asked to pay before the club has said how much and where to
+  if (event.payment_enabled && event.is_published && event.registration_status !== "closed") {
     if (!event.payment_amount) errors.payment_amount = "Enter the registration fee.";
     if (!event.payment_qr) errors.payment_qr = "Upload the payment QR code.";
   }

@@ -40,6 +40,8 @@ export type RegistrationState = "off" | "not_open" | "open" | "closing_soon" | "
 export function getRegistrationState(event: ClubEvent, now = Date.now()): RegistrationState {
   if (event.registration_enabled === false) return "off";
   if (withCurrentLifecycle(event, now).status === "past") return "closed";
+  // Announced before the fee and QR code are known: registration is still to come, not over
+  if (event.payment_enabled && !(event.payment_amount && event.payment_qr)) return "not_open";
   if (event.registration_status === "closed" || event.registration_status === "full") {
     return event.registration_status;
   }

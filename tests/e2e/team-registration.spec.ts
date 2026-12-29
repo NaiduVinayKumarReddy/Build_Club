@@ -86,6 +86,15 @@ test.afterAll(async () => {
   await server?.stop();
 });
 
+test("the announced event looks right before registration opens", async ({ browser }) => {
+  const { NEXORA_ANNOUNCEMENT, nexoraDraft } = await import("../../scripts/create-nexora-draft.mjs");
+  await server.db.collection("events").insertOne({ ...nexoraDraft(), ...NEXORA_ANNOUNCEMENT, slug: "nexora-announced" });
+  const page = await openAs(browser, "visitor", "/events/nexora-announced", 390);
+  await expect(page.getByText("The club will announce when you can register.")).toBeVisible();
+  await checkScreens(page, "announced");
+  await server.db.collection("events").deleteOne({ slug: "nexora-announced" });
+});
+
 test("NEXORA from draft to verified team", async ({ browser }) => {
   test.setTimeout(240_000);
 

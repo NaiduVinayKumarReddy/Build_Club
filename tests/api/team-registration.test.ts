@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createNexoraDraft } from "../../scripts/create-nexora-draft.mjs";
+import { announceNexora, createNexoraDraft } from "../../scripts/create-nexora-draft.mjs";
 import { sampleEvent, startTestServer, type TestRole, type TestServer } from "../helpers/test-server";
 
 let server: TestServer;
@@ -81,7 +81,20 @@ describe("NEXORA registration", () => {
     expect((await submit("student", entry())).status).toBe(404);
   });
 
-  it("cannot be published before the fee and QR code are set", async () => {
+  it("can be announced early without opening registration", async () => {
+    expect(await announceNexora(server.db)).toBe(true);
+    expect(await announceNexora(server.db)).toBe(false);
+    const read = async (path: string) => (await fetch(server.base + path)).text();
+    const page = await read("/events/nexora");
+    for (const text of ["Registration opens soon", "To be announced", "Maximum: 5 members"]) expect(page).toContain(text);
+    expect(page).not.toContain("Register your team");
+    expect(await read("/events/nexora/register")).toContain("has not opened yet");
+    expect((await submit("student", entry())).json.error).toMatch(/not opened yet/);
+    expect((await upload("student", await image())).status).toBe(400);
+    expect((await update(eventId, { registration_status: "open" })).status).toBe(400);
+  });
+
+  it("cannot open registration before the fee and QR code are set", async () => {
     const details = sampleEvent("nexora", { title: "NEXORA", capacity: null, is_published: true });
     const early = await update(eventId, details);
     expect(early.status).toBe(400);

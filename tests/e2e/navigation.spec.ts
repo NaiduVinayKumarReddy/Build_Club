@@ -47,6 +47,8 @@ for (const [label, sections] of [
     await setSections([...sections]);
     for (const role of ["visitor", "student", "admin"] as const) {
       const page = await openAs(browser, role, "/about", 1440);
+      // Text renders a little wider on other systems; the bar needs room to spare
+      await page.addStyleTag({ content: "header a, header button { letter-spacing: 0.35px !important }" });
       if (role !== "visitor") await expect(page.locator("header").getByText("Logout")).toHaveCount(1);
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });

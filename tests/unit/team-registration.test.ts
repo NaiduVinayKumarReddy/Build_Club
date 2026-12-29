@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { nexoraDraft } from "../../scripts/create-nexora-draft.mjs";
+import { NEXORA_ANNOUNCEMENT, nexoraDraft } from "../../scripts/create-nexora-draft.mjs";
 import type { ClubEvent } from "@/lib/types/domain";
 import { checkEventDraft, duplicateEventDraft, toEventDraft } from "@/lib/utilities/event-draft";
+import { getRegistrationState } from "@/lib/utilities/event-time";
 import { overallStatus } from "@/lib/utilities/registration-status";
 import { eventRuleErrors } from "@/lib/validations/event-rules";
 import { fieldErrorsFrom } from "@/lib/validations/messages";
@@ -51,10 +52,20 @@ describe("NEXORA draft", () => {
     expect(adminEventDraftSchema.safeParse(event).success).toBe(true);
     const draft = toEventDraft(event);
     expect(checkEventDraft(draft, false)).toEqual({});
-    expect(checkEventDraft(draft, true)).toMatchObject({
+    expect(checkEventDraft({ ...draft, registration_status: "open" }, true)).toMatchObject({
       payment_amount: expect.any(String),
       payment_qr: expect.any(String),
     });
+  });
+
+  it("can be announced early, but registration cannot open before the fee and code exist", () => {
+    const announced = { ...event, ...NEXORA_ANNOUNCEMENT } as unknown as ClubEvent;
+    expect(checkEventDraft(toEventDraft(announced), true)).toEqual({});
+    expect(getRegistrationState(announced)).toBe("not_open");
+    expect(getRegistrationState({ ...announced, registration_status: "open" })).toBe("not_open");
+    const ready = { ...announced, payment_amount: 100, payment_qr: "/api/media/x" };
+    expect(getRegistrationState(ready)).toBe("closed");
+    expect(getRegistrationState({ ...ready, registration_status: "open" })).toBe("open");
   });
 });
 

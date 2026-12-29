@@ -3,6 +3,9 @@
  *
  *   node --env-file=.env.local scripts/create-nexora-draft.mjs
  *
+ * With --publish it then announces the event, with registration closed and every open detail
+ * marked "to be announced". That only touches a NEXORA draft nobody has filled in yet.
+ *
  * Only adds: it stops if an event with this address exists and never changes other records.
  * Everything the club still has to decide (date, venue, description, fee, QR code) stays empty.
  */
@@ -71,6 +74,45 @@ export function nexoraDraft(now = new Date().toISOString()) {
   };
 }
 
+/** Says only what is known. The cover is a stock photo to be replaced in the CMS. */
+export const NEXORA_ANNOUNCEMENT = {
+  category: "Hackathon",
+  summary: "NEXORA is a team event for groups of 4 to 5 students. More details will be announced soon.",
+  description:
+    "NEXORA is a team event by Build Club. Each team has 4 to 5 members, and one member registers the whole team.\n\nThe date, venue, registration fee and other details will be announced here.",
+  event_date_label: "To be announced",
+  venue: "To be announced",
+  eligibility: "To be announced",
+  cover_image: "/images/event-hackathon.webp",
+  is_published: true,
+};
+
+/** Returns false when there is no untouched draft to announce. */
+export async function announceNexora(db) {
+  const now = new Date().toISOString();
+  const { modifiedCount } = await db
+    .collection("events")
+    .updateOne(
+      { slug: "nexora", is_published: false, summary: "", description: "", venue: "", cover_image: "" },
+      { $set: { ...NEXORA_ANNOUNCEMENT, updated_at: now } }
+    );
+  if (modifiedCount !== 1) return false;
+  // Pages that are open right now pick the event up without a reload
+  await db
+    .collection("content_state")
+    .updateOne({ key: "public" }, { $inc: { revision: 1 }, $set: { updated_at: now } }, { upsert: true });
+  await db.collection("admin_audit").insertOne({
+    at: now,
+    actor: "scripts/create-nexora-draft.mjs",
+    role: null,
+    resource: "events",
+    action: "update",
+    record_id: (await db.collection("events").findOne({ slug: "nexora" })).id,
+    fields: Object.keys(NEXORA_ANNOUNCEMENT),
+  });
+  return true;
+}
+
 /** Returns false when the event already exists. */
 export async function createNexoraDraft(db) {
   const { upsertedCount } = await db
@@ -92,8 +134,15 @@ async function main() {
     console.log(
       (await createNexoraDraft(client.db(dbName)))
         ? `Added the NEXORA draft to "${dbName}". It is not public yet.`
-        : `NEXORA already exists in "${dbName}". Nothing was changed.`
+        : `NEXORA already exists in "${dbName}".`
     );
+    if (process.argv.includes("--publish")) {
+      console.log(
+        (await announceNexora(client.db(dbName)))
+          ? "NEXORA is now public. Registration stays closed until the fee and QR code are set."
+          : "NEXORA was not published: somebody has already edited it. Publish it in the CMS."
+      );
+    }
   } finally {
     await client.close();
   }

@@ -103,6 +103,8 @@ test("the phone menu works on every public page", async ({ browser }) => {
   const menu = page.getByRole("navigation", { name: "Mobile navigation" });
   for (const address of PAGES) {
     await page.goto(address);
+    // The page eases in over a few pixels, so measure once it has settled
+    await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished)));
     const top = await page.evaluate(() => document.querySelector("main")!.getBoundingClientRect().top);
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await expect(menu.getByRole("link", { name: "CMS" }), address).toBeVisible();

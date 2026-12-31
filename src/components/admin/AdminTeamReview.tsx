@@ -9,6 +9,7 @@ import { Field } from "@/components/admin/EditorFields";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonClass } from "@/components/ui/Button";
 import type { ClubEvent, EventRegistration, RegistrationApprovalStatus } from "@/lib/types/domain";
+import { cn } from "@/lib/utilities/cn";
 import { formatIst } from "@/lib/utilities/event-time";
 import {
   PAYMENT_STATUS,
@@ -32,7 +33,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** One team registration: the team, its payment evidence, the decision and the staff notes. */
+/** One team registration: the team, its payment, the decision and the staff notes. */
 export function AdminTeamReview({
   registration: reg,
   event,
@@ -173,7 +174,13 @@ export function AdminTeamReview({
                   {PAYMENT_STATUS[payment.status].label}
                 </Badge>
               </div>
-              <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-[220px_1fr]">
+              <div
+                className={cn(
+                  "mt-3 grid grid-cols-1 gap-5",
+                  payment.proof_id && "sm:grid-cols-[220px_1fr]"
+                )}
+              >
+                {payment.proof_id && (
                 <a
                   href={`/api/registrations/payment-proof/${payment.proof_id}`}
                   target="_blank"
@@ -191,17 +198,31 @@ export function AdminTeamReview({
                     Open full size <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 </a>
+                )}
                 <div className="flex min-w-0 flex-col gap-4">
                   <dl>
-                    <Fact label="Fee at submission">{formatRupees(payment.amount)}</Fact>
-                    <Fact label="Transaction reference">
+                    <Fact label={payment.provider ? "Paid with Razorpay" : "Fee at submission"}>
+                      {formatRupees(payment.amount)}
+                    </Fact>
+                    {payment.order_id && (
+                      <Fact label="Order ID">
+                        <span className="font-mono">{payment.order_id}</span>
+                      </Fact>
+                    )}
+                    <Fact label={payment.provider ? "Payment ID" : "Transaction reference"}>
                       <span className="font-mono">{payment.reference}</span>
                     </Fact>
                     {payment.rejection_reason && (
                       <Fact label="Reason for rejection">{payment.rejection_reason}</Fact>
                     )}
                   </dl>
-                  {canUpdate && !cancelled && !rejecting && (
+                  {payment.provider && (
+                    <p className="text-sm text-text-secondary">
+                      Razorpay confirmed this payment. To return the money, refund it in the Razorpay
+                      dashboard, then cancel the registration here.
+                    </p>
+                  )}
+                  {canUpdate && !cancelled && !rejecting && !payment.provider && (
                     <>
                       {payment.status === "pending" && (
                         <p className="text-sm text-text-secondary">
@@ -256,7 +277,7 @@ export function AdminTeamReview({
                     <form noValidate onSubmit={(e) => void reject(e)} className="flex flex-col gap-3">
                       <Field
                         label="Reason for rejection"
-                        hint="The team sees this and can send corrected details."
+                        hint="The team sees this and can then pay online."
                         rows={3}
                         required
                         maxLength={500}

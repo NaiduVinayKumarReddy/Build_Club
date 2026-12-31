@@ -12,7 +12,7 @@ type BadgeVariant =
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
   neutral: "border border-soft-border bg-surface text-on-surface-variant",
-  accent: "bg-workshop-amber text-on-workshop-amber",
+  accent: "bg-signal text-on-signal",
   secondary: "border border-soft-border bg-surface-container-low text-secondary",
   highlight: "border border-soft-border bg-mist-mint text-on-mist-mint",
   success: "border border-soft-border bg-mist-mint text-on-mist-mint",

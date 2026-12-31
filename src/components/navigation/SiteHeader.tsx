@@ -17,7 +17,7 @@ const focusRing =
 const barLink =
   "inline-flex min-h-[44px] items-center rounded-sm font-label text-label-lg text-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-primary";
 const navUnderline =
-  "relative after:absolute after:inset-x-0 after:bottom-1.5 after:h-0.5 after:origin-left after:bg-workshop-amber after:transition-transform after:duration-surface-enter after:ease-surface-enter";
+  "relative after:absolute after:inset-x-0 after:bottom-1.5 after:h-0.5 after:origin-left after:bg-signal after:transition-transform after:duration-surface-enter after:ease-surface-enter";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -181,7 +181,7 @@ export function SiteHeader() {
                 href="/join"
                 aria-current={isActive("/join") ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded bg-workshop-amber px-gutter-sm font-label min-[360px]:px-gutter-md text-label-lg text-on-workshop-amber transition-[opacity,transform] duration-state-change ease-state-change active:translate-y-px",
+                  "inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded bg-signal px-gutter-sm font-label min-[360px]:px-gutter-md text-label-lg text-on-signal transition-[opacity,transform] duration-state-change ease-state-change active:translate-y-px",
                   isActive("/join") ? "ring-2 ring-primary" : "hover:opacity-90",
                   focusRing
                 )}

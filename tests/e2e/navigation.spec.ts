@@ -123,13 +123,14 @@ test("the phone menu works on every public page", async ({ browser }) => {
     const top = await page.evaluate(() => document.querySelector("main")!.getBoundingClientRect().top);
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await expect(menu.getByRole("link", { name: "CMS" }), address).toBeVisible();
-    const open = await page.evaluate(() => ({
+    const measure = () => page.evaluate(() => ({
       top: document.querySelector("main")!.getBoundingClientRect().top,
       locked: getComputedStyle(document.documentElement).overflowY,
       small: [...document.querySelectorAll<HTMLElement>("#mobile-nav a, #mobile-nav button")].filter((el) => el.offsetHeight < 44).length,
       covers: document.elementFromPoint(180, innerHeight - 2)?.closest("#mobile-nav") !== null,
     }));
-    expect(open, address).toEqual({ top, locked: "hidden", small: 0, covers: true });
+    // The sheet unrolls first
+    await expect.poll(measure, address).toEqual({ top, locked: "hidden", small: 0, covers: true });
     await page.getByRole("button", { name: "Close navigation menu" }).click();
     await expect(menu).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
@@ -333,4 +334,46 @@ test("the animated menu survives fast taps, turning the device and changing page
   await menu.getByRole("link", { name: "Contact" }).click();
   await expect(menu).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+test("the drawing on the home page turns into the machine by mouse, touch and keyboard", async ({ browser }) => {
+  await setSections(["events", "projects", "team", "gallery"]);
+  for (const width of [390, 1440]) {
+    const page = await openAs(browser, "visitor", "/", width, true);
+    await expect(page.locator(".opening-screen")).toBeHidden({ timeout: 4_000 });
+    const slider = page.getByRole("slider", { name: "Turn the drawing into the machine" });
+    const cut = () => page.locator(".build-stage").evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const line = el.querySelector(".build-cut")!.getBoundingClientRect();
+      return Math.round(((line.left + line.width / 2 - box.left) / box.width) * 100);
+    });
+    await expect.poll(cut).toBe(50);
+    const box = (await slider.boundingBox())!;
+    await slider.click({ position: { x: box.width * 0.2, y: box.height / 2 } });
+    await expect.poll(async () => Math.abs((await cut()) - 20)).toBeLessThanOrEqual(3);
+    await slider.press("Home");
+    expect(await cut()).toBe(0);
+    await expect(slider).toHaveAttribute("aria-valuetext", "0% drawing, 100% machine");
+    await slider.press("End");
+    expect(await cut()).toBe(100);
+    if (width === 1440) {
+      // The way in is on the first screen
+      const button = page.locator("main").getByRole("link", { name: "Become a Member" });
+      expect((await button.boundingBox())!.y).toBeLessThan(800);
+    }
+    await page.context().close();
+  }
+});
+
+test("a photo that no longer exists is replaced by a drawing", async ({ browser }) => {
+  await setSections(["gallery"]);
+  await server.db.collection("gallery_items").insertOne({
+    id: "gone", title: "Lost photo", caption: "", category: "Workshops", media_type: "image",
+    media_url: "https://photos.example.invalid/gone.jpg", thumbnail_url: null, captured_label: "",
+    aspect_ratio: "landscape", featured: false, is_published: true, created_at: new Date().toISOString(),
+  });
+  const page = await openAs(browser, "visitor", "/gallery", 1280);
+  const tile = page.getByRole("button", { name: /Lost photo/ });
+  await expect(tile.locator("img")).toHaveAttribute("src", /blueprint/);
+  await server.db.collection("gallery_items").deleteOne({ id: "gone" });
 });

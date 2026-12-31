@@ -28,6 +28,7 @@ import { AdminImageInput } from "@/components/admin/AdminImageInput";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminTeamReview } from "@/components/admin/AdminTeamReview";
 import { AdminMembersManager } from "@/components/admin/AdminMembersManager";
+import type { PaymentMode } from "@/components/admin/AdminEventEditor";
 import type { AdminSession } from "@/lib/auth/admin-session";
 import { can, type AdminAction } from "@/lib/auth/permissions";
 import type { DemoDatabase } from "@/lib/data/demo-store";
@@ -56,6 +57,8 @@ interface AdminWorkspaceProps {
   initialData: DemoDatabase;
   /** Opens an empty event editor on arrival. */
   startNew?: boolean;
+  /** Whether this server can take registration fees. */
+  paymentMode?: PaymentMode;
   /** Shows only the registrations of this event. */
   eventId?: string;
 }
@@ -108,6 +111,7 @@ export function AdminWorkspace({
   session,
   initialData,
   startNew = false,
+  paymentMode = "off",
   eventId: initialEventId = "",
 }: AdminWorkspaceProps) {
   const [data, setData] = useState<DemoDatabase>(initialData);
@@ -440,7 +444,7 @@ export function AdminWorkspace({
     ? (section as (typeof HIDEABLE)[number])
     : null;
   const hiddenNotice = hiddenKey && !data.settings.sections?.[hiddenKey] && (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-workshop-amber bg-warning-container px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-signal bg-warning-container px-4 py-3">
       <p className="flex items-center gap-2.5 text-sm text-on-warning-container">
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
         Visitors cannot see this section yet. The page says “coming soon”.
@@ -472,6 +476,7 @@ export function AdminWorkspace({
         {toast && <ToastBanner toast={toast} />}
         {hiddenNotice}
         <AdminEventsManager
+          paymentMode={paymentMode}
           events={data.events}
           registrations={data.registrations}
           busy={busy}

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import type { TeamMember } from "@/lib/types/domain";
 import { cn } from "@/lib/utilities/cn";
@@ -11,37 +11,27 @@ type Group = TeamMember["group_type"];
 const GROUPS: Array<{
   id: Group;
   title: string;
-  eyebrow: string;
-  unit: string;
   grid: string;
 }> = [
   {
     id: "faculty",
     title: "Faculty Mentors",
-    eyebrow: "Faculty Advisory",
-    unit: "MENTOR",
-    grid: "gap-gutter-lg md:grid-cols-3",
+    grid: "gap-gutter-xl md:grid-cols-3",
   },
   {
     id: "leadership",
     title: "Student Leads",
-    eyebrow: "Student Leadership",
-    unit: "LEAD",
-    grid: "gap-gutter-lg md:grid-cols-2",
+    grid: "gap-gutter-xl md:grid-cols-2",
   },
   {
     id: "executive",
     title: "Core Team",
-    eyebrow: "Engineering Builders",
-    unit: "BUILDER",
-    grid: "gap-gutter-md sm:grid-cols-2 lg:grid-cols-4",
+    grid: "gap-gutter-xl sm:grid-cols-2 lg:grid-cols-4",
   },
   {
     id: "working_group",
     title: "Workshop Coordinators",
-    eyebrow: "Lab Operations",
-    unit: "COORDINATOR",
-    grid: "gap-gutter-lg md:grid-cols-2",
+    grid: "gap-gutter-xl md:grid-cols-2",
   },
 ];
 
@@ -74,28 +64,25 @@ const distinctRole = (role: string) =>
     : role;
 
 function Avatar({ member, className }: { member: TeamMember; className: string }) {
-  if (member.avatar_url) {
-    return (
-      <Image
-        src={member.avatar_url}
-        alt=""
-        width={112}
-        height={112}
-        unoptimized={!member.avatar_url.startsWith("/images/")}
-        className={cn("shrink-0 rounded-sm border border-soft-border object-cover", className)}
-      />
-    );
-  }
-  return (
+  const monogram = (
     <div
       aria-hidden="true"
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-sm border border-soft-border font-headline",
-        className,
-      )}
+      className={cn("flex shrink-0 items-center justify-center font-headline", className)}
     >
       {initials(member.name)}
     </div>
+  );
+  if (!member.avatar_url) return monogram;
+  return (
+    <SafeImage
+      src={member.avatar_url}
+      alt=""
+      width={224}
+      height={224}
+      unoptimized={!member.avatar_url.startsWith("/images/")}
+      className={cn("shrink-0 object-cover", className)}
+      fallback={monogram}
+    />
   );
 }
 
@@ -137,18 +124,18 @@ function MemberLinks({ member, skills = true }: { member: TeamMember; skills?: b
 function MemberCard({ member, first }: { member: TeamMember; first: boolean }) {
   if (member.group_type === "faculty") {
     return (
-      <article className="flex flex-col gap-gutter-md rounded-md border border-soft-border bg-clean-off-white p-gutter-lg">
+      <article className="flex flex-col gap-gutter-md border-t-4 border-primary pt-gutter-lg">
         <div className="flex items-start justify-between gap-gutter-md">
           <Avatar
             member={member}
-            className="h-12 w-12 bg-muted-teal text-title-md text-on-muted-teal"
+            className="h-28 w-28 bg-muted-teal text-headline-lg text-on-muted-teal"
           />
           <span
             className={cn(
               tagClass,
               "uppercase",
               first
-                ? "bg-workshop-amber text-on-workshop-amber"
+                ? "bg-signal text-on-signal"
                 : "border border-soft-border bg-mist-mint text-on-mist-mint",
             )}
           >
@@ -169,10 +156,10 @@ function MemberCard({ member, first }: { member: TeamMember; first: boolean }) {
 
   if (member.group_type === "leadership") {
     return (
-      <article className="flex flex-col gap-gutter-md rounded-md border border-soft-border bg-surface p-gutter-lg sm:flex-row sm:items-center">
+      <article className="flex flex-col gap-gutter-md border-t-4 border-primary pt-gutter-lg sm:flex-row sm:items-start">
         <Avatar
           member={member}
-          className="h-14 w-14 bg-mist-mint text-headline-sm text-on-mist-mint"
+          className="h-32 w-28 bg-mist-mint text-headline-lg text-on-mist-mint"
         />
         <div className="flex flex-1 flex-col gap-gutter-xs">
           <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
@@ -200,11 +187,11 @@ function MemberCard({ member, first }: { member: TeamMember; first: boolean }) {
 
   if (member.group_type === "executive") {
     return (
-      <article className="flex flex-col gap-gutter-sm rounded-md border border-soft-border bg-clean-off-white p-gutter-md">
+      <article className="flex flex-col gap-gutter-sm border-t border-border-strong pt-gutter-md">
         <div className="flex items-center gap-gutter-sm">
           <Avatar
             member={member}
-            className="h-10 w-10 bg-mist-mint text-title-md text-on-mist-mint"
+            className="h-16 w-16 bg-mist-mint text-headline-sm text-on-mist-mint"
           />
           <div>
             <h3 className="font-headline text-title-md text-on-surface">{member.name}</h3>
@@ -220,10 +207,10 @@ function MemberCard({ member, first }: { member: TeamMember; first: boolean }) {
   }
 
   return (
-    <article className="flex items-center gap-gutter-md rounded-md border border-soft-border bg-surface p-gutter-md">
+    <article className="flex items-start gap-gutter-md border-t border-border-strong pt-gutter-md">
       <Avatar
         member={member}
-        className="h-12 w-12 bg-surface-container-low text-title-md text-on-surface"
+        className="h-16 w-16 bg-surface-container-low text-headline-sm text-on-surface"
       />
       <div className="flex flex-col gap-gutter-xs">
         <h3 className="font-headline text-title-md text-on-surface">{member.name}</h3>
@@ -239,9 +226,8 @@ function MemberCard({ member, first }: { member: TeamMember; first: boolean }) {
 
 export function TeamDirectory({ members }: { members: TeamMember[] }) {
   const [group, setGroup] = useState<"all" | Group>("all");
-  const visible = GROUPS.map((g, index) => ({
+  const visible = GROUPS.map((g) => ({
     ...g,
-    number: index + 1,
     members: members.filter((m) => m.group_type === g.id),
   })).filter((g) => (group === "all" ? g.members.length > 0 : g.id === group));
 
@@ -261,20 +247,19 @@ export function TeamDirectory({ members }: { members: TeamMember[] }) {
         id="panel-team"
         role="tabpanel"
         aria-labelledby={`panel-team-tab-${group}`}
-        className="flex flex-col gap-gutter-xl"
+        className="flex flex-col gap-section-md"
       >
         {visible.map((g) => (
           <section key={g.id} aria-label={g.title} className="flex flex-col gap-gutter-md">
-            <div className="flex items-baseline justify-between border-b border-soft-border pb-gutter-sm">
-              <div className="flex flex-col gap-gutter-xs">
-                <span className="font-mono text-mono-sm uppercase text-outline">
-                  {`0${g.number}`} · {g.eyebrow}
+            <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-sm">
+              <h2 className="poster font-display text-display-md-mobile text-on-surface md:text-display-md">
+                {g.title}
+              </h2>
+              {g.members.length > 1 && (
+                <span className="font-body text-body-md text-on-surface-variant">
+                  {g.members.length} people
                 </span>
-                <h2 className="font-headline text-headline-md text-on-surface">{g.title}</h2>
-              </div>
-              <span className="font-mono text-mono-sm text-secondary">
-                {g.members.length} {g.members.length === 1 ? g.unit : `${g.unit}S`}
-              </span>
+              )}
             </div>
             {g.members.length === 0 ? (
               <p className="font-body text-body-md text-on-surface-variant">

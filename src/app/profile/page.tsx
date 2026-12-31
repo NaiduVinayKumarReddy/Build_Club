@@ -110,7 +110,8 @@ export default async function ProfilePage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow={`ROLL NO · ${member.rollNumber}`}
+          drawing="soldering"
+          tone="mint"
           title={member.name}
           description="Upload a custom profile picture, link your LinkedIn profile, and keep your resume ready for BUILD CLUB coordinators."
         />

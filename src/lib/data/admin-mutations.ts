@@ -152,6 +152,12 @@ async function registrationChange(
   }
   if (!reg.payment) return { error: "This registration has no payment." };
   if (reg.status === "cancelled") return { error: "This registration was cancelled." };
+  if (reg.payment.provider === "razorpay") {
+    return {
+      error:
+        "Razorpay has already confirmed this payment. To undo it, refund it in the Razorpay dashboard and cancel the registration here.",
+    };
+  }
   if (reg.payment.status === decision) return { error: `The payment is already ${decision}.` };
 
   const now = new Date().toISOString();
@@ -442,6 +448,7 @@ async function applyMutation(params: MutationParams): Promise<MutationResult> {
           .collection<EventRegistration>("event_registrations")
           .deleteMany({ event_id: id });
         await db.collection("payment_proofs").deleteMany({ event_id: id });
+        await db.collection("payment_orders").deleteMany({ event_id: id });
         return { ok: true, data: { id, deletedRegistrations: regDel.deletedCount } };
       }
 

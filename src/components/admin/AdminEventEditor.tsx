@@ -203,13 +203,21 @@ function TeamSettings({ draft, errors, onChange }: SettingsProps) {
   );
 }
 
+export type PaymentMode = "off" | "test" | "live";
+
+const PAYMENT_NOTICE: Record<PaymentMode, string | null> = {
+  off: "Online payment is not set up on this server, so teams cannot register for events with a fee. Add the Razorpay keys to the hosting settings.",
+  test: "Razorpay is in test mode. Teams can finish a registration without paying real money. Add the live keys to the hosting settings before you open registration.",
+  live: null,
+};
+
 function PaymentSettings({
   draft,
   errors,
   canEdit,
   onChange,
-  onUploading,
-}: SettingsProps & { canEdit: boolean; onUploading: (busy: boolean) => void }) {
+  mode,
+}: SettingsProps & { canEdit: boolean; mode: PaymentMode }) {
   return (
     <fieldset disabled={!canEdit} className="flex flex-col gap-4 border-t border-border pt-6">
       <legend className="sr-only">Payment</legend>
@@ -220,12 +228,20 @@ function PaymentSettings({
       )}
       <Toggle
         label="Collect a registration fee"
-        hint="Teams pay with your QR code, then send the transaction reference and a screenshot. The club checks each payment."
+        hint="Teams pay online with Razorpay as the last step of the registration. The money goes to the club's Razorpay account."
         checked={draft.payment_enabled}
         onChange={(payment_enabled) => onChange({ payment_enabled })}
       />
       {draft.payment_enabled && (
         <>
+          {PAYMENT_NOTICE[mode] && (
+            <p
+              data-testid="payment-mode"
+              className="border-l-4 border-signal bg-warning-container px-4 py-3 text-sm text-on-warning-container"
+            >
+              {PAYMENT_NOTICE[mode]}
+            </p>
+          )}
           <Field
             className="sm:max-w-[180px]"
             label="Fee per team (₹)"
@@ -235,29 +251,18 @@ function PaymentSettings({
             error={errors.payment_amount}
             onChange={(value) => onChange({ payment_amount: value ? Number(value) : null })}
           />
-          <AdminImageInput
-            label="Payment QR code"
-            value={draft.payment_qr}
-            required
-            contain
-            folder="events"
-            error={errors.payment_qr}
-            helperText="Upload the code from the club’s payment app, then scan it from the registration page to check it pays the right account."
-            onChange={(payment_qr) => onChange({ payment_qr })}
-            onBusyChange={onUploading}
-          />
           <Field
             label="Payment instructions (optional)"
             rows={3}
             maxLength={1000}
-            hint="Shown next to the QR code, for example the name students should see in their app."
+            hint="Shown next to the fee, for example what it covers."
             value={draft.payment_instructions}
             error={errors.payment_instructions}
             onChange={(payment_instructions) => onChange({ payment_instructions })}
           />
           <Toggle
-            label="Confirm the team when its payment is verified"
-            hint="Turn off to confirm each team yourself after checking the payment."
+            label="Confirm the team as soon as it has paid"
+            hint="The team gets its number and QR pass at once. Turn off to confirm each team yourself."
             checked={draft.payment_confirms}
             onChange={(payment_confirms) => onChange({ payment_confirms })}
           />
@@ -287,6 +292,7 @@ export function AdminEventEditor({
   initial,
   event: initialEvent,
   canEditPayment,
+  paymentMode,
   takenSlugs,
   onSave,
   onClose,
@@ -295,6 +301,7 @@ export function AdminEventEditor({
   /** The stored event, or null for a new one. */
   event: ClubEvent | null;
   canEditPayment: boolean;
+  paymentMode: PaymentMode;
   takenSlugs: ReadonlySet<string>;
   onSave: (args: {
     id?: string;
@@ -1065,7 +1072,7 @@ export function AdminEventEditor({
                           errors={errors}
                           canEdit={canEditPayment}
                           onChange={patch}
-                          onUploading={trackUpload}
+                          mode={paymentMode}
                         />
                       )}
                       {!draft.registration_url && (

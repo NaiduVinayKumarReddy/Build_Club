@@ -122,7 +122,7 @@ function TeamPanelAction({
     <>
       <p className="font-body text-body-md text-on-surface-variant">
         One member, the team leader, registers the whole team.
-        {event.payment_enabled && " Have your payment app ready."}
+        {event.payment_enabled && " You pay the fee online as the last step."}
       </p>
       <ButtonLink href={href}>Register your team</ButtonLink>
     </>

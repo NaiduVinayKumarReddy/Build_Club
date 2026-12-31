@@ -1,4 +1,5 @@
 import jsQR from "jsqr";
+import { Binary } from "mongodb";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { announceNexora, createNexoraDraft } from "../../scripts/create-nexora-draft.mjs";
@@ -11,30 +12,17 @@ const GROUP = "https://chat.whatsapp.com/TestInviteCode123";
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const cookie = (role: TestRole) => ({ Cookie: `bc_member_jwt=${server.tokens[role]}` });
-const image = (format: "png" | "jpeg" | "webp" | "gif" = "png") =>
-  sharp({ create: { width: 300, height: 600, channels: 3, background: "#dceeee" } })
-    .toFormat(format)
-    .toBuffer();
-
-async function upload(role: TestRole | null, data: Buffer, name = "pay.png", type = "image/png", event = eventId) {
-  const form = new FormData();
-  form.append("event_id", event);
-  form.append("file", new File([new Uint8Array(data)], name, { type }));
-  const res = await fetch(`${server.base}/api/registrations/payment-proof`, {
-    method: "POST",
-    headers: role ? cookie(role) : {},
-    body: form,
-  });
-  return { status: res.status, json: (await res.json()) as Json };
-}
-async function submit(role: TestRole | null, body: Json, headers: Record<string, string> = {}) {
-  const res = await fetch(`${server.base}/api/registrations/team`, {
+async function post(path: string, role: TestRole | null, body: unknown, headers: Record<string, string> = {}) {
+  const res = await fetch(server.base + path, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(role ? cookie(role) : {}), ...headers },
     body: JSON.stringify(body),
   });
   return { status: res.status, json: (await res.json()) as Json };
 }
+const order = (role: TestRole | null, body: Json, headers?: Record<string, string>) =>
+  post("/api/create-order", role, body, headers);
+const verify = (body: unknown, headers?: Record<string, string>) => post("/api/verify-payment", null, body, headers);
 const members = (size: number, prefix = "26PA5A1") =>
   Array.from({ length: size }, (_, i) => ({
     full_name: `Student ${i + 1}`,
@@ -48,7 +36,6 @@ const entry = (extra: Json = {}): Json => ({
   submission_key: "attempt-0001",
   team_name: "Torque Titans",
   members: members(4),
-  payment_reference: "UTR 412356789012",
   ...extra,
 });
 const update = (id: string, payload: Json) =>
@@ -64,15 +51,16 @@ beforeAll(async () => {
   server = await startTestServer(3112, "buildclub_team_test");
   await createNexoraDraft(server.db);
   eventId = (await server.db.collection("events").findOne({ slug: "nexora" }))!.id;
-});
+}, 40_000);
 afterAll(async () => {
   await server?.stop();
 });
 
 // The steps build on each other, like a real registration
 describe("NEXORA registration", () => {
-  let proof = "";
+  const proof = "proof-earlier-screenshot";
   let regId = "";
+  let paymentId = "";
 
   it("creates the draft once and keeps it private", async () => {
     expect(await createNexoraDraft(server.db)).toBe(false);
@@ -80,8 +68,7 @@ describe("NEXORA registration", () => {
     for (const path of ["/events/nexora", "/events/nexora/register"]) {
       expect((await fetch(server.base + path)).status, path).toBe(404);
     }
-    expect((await upload("student", await image())).status).toBe(404);
-    expect((await submit("student", entry())).status).toBe(404);
+    expect((await order("student", entry())).status).toBe(404);
   });
 
   it("can be announced early without opening registration", async () => {
@@ -92,26 +79,22 @@ describe("NEXORA registration", () => {
     for (const text of ["Registration opens soon", "To be announced", "Maximum: 5 members"]) expect(page).toContain(text);
     expect(page).not.toContain("Register your team");
     expect(await read("/events/nexora/register")).toContain("has not opened yet");
-    expect((await submit("student", entry())).json.error).toMatch(/not opened yet/);
-    expect((await upload("student", await image())).status).toBe(400);
+    expect((await order("student", entry())).json.error).toMatch(/not opened yet/);
     expect((await update(eventId, { registration_status: "open" })).status).toBe(400);
   });
 
-  it("cannot open registration before the fee and QR code are set", async () => {
+  it("cannot open registration before the fee is set", async () => {
     const details = sampleEvent("nexora", { title: "NEXORA", capacity: null, is_published: true });
     const early = await update(eventId, details);
     expect(early.status).toBe(400);
-    expect(early.json.fieldErrors).toMatchObject({
-      payment_amount: expect.any(String),
-      payment_qr: expect.any(String),
-    });
+    expect(early.json.fieldErrors).toMatchObject({ payment_amount: expect.any(String) });
     const editor = await server.cms("editor", {
-      resource: "events", action: "update", id: eventId, payload: { payment_amount: 1, payment_qr: "/images/campus-studio.webp" },
+      resource: "events", action: "update", id: eventId, payload: { payment_amount: 1 },
     });
     expect(editor.status).toBe(400);
     expect(editor.json.error).toMatch(/Only an administrator/);
     const live = await update(eventId, {
-      ...details, payment_amount: FEE, payment_qr: "/images/campus-studio.webp",
+      ...details, payment_amount: FEE,
     });
     expect(live.status, JSON.stringify(live.json)).toBe(200);
     expect(live.json.data).toMatchObject({ team_min_size: 4, team_max_size: 5 });
@@ -137,90 +120,153 @@ describe("NEXORA registration", () => {
     }
   });
 
-  it("accepts only real PNG, JPG and WebP screenshots from signed-in students", async () => {
-    expect((await upload(null, await image())).status).toBe(401);
-    expect((await upload("student", Buffer.from("<svg onload=alert(1)>".padEnd(50)))).status).toBe(400);
-    expect((await upload("student", await image("gif"), "a.gif", "image/png")).status).toBe(400);
-    expect((await upload("student", (await image()).subarray(0, 60))).status).toBe(400);
-    expect((await upload("student", Buffer.alloc(5 * 1024 * 1024 + 1))).status).toBe(413);
-    for (const format of ["jpeg", "webp", "png"] as const) {
-      const ok = await upload("student", await image(format), `pay.${format}`, `image/${format}`);
-      expect(ok.status, format).toBe(201);
-      proof = ok.json.proof.id;
-    }
-    // Replaced screenshots do not pile up
-    expect(await proofs().countDocuments({})).toBe(1);
-  });
-
-  it("refuses incomplete, oversized and duplicate teams, and other people's screenshots", async () => {
-    expect((await submit(null, entry({ payment_proof_id: proof }))).status).toBe(401);
-    expect((await submit("student", entry({ payment_proof_id: proof }), { Origin: "https://evil.example" })).status).toBe(403);
+  it("refuses incomplete, oversized and duplicate teams before any payment", async () => {
+    expect((await order(null, entry())).status).toBe(401);
+    expect((await order("student", entry(), { Origin: "https://evil.example" })).status).toBe(403);
     for (const size of [3, 6]) {
-      const res = await submit("student", entry({ members: members(size), payment_proof_id: proof }));
+      const res = await order("student", entry({ members: members(size) }));
       expect(res.status).toBe(400);
       expect(res.json.fieldErrors.members).toMatch(/4 to 5/);
     }
     const twice = members(4);
     twice[2].roll_number = twice[0].roll_number.toLowerCase();
-    expect((await submit("student", entry({ members: twice, payment_proof_id: proof }))).json.fieldErrors).toHaveProperty(["members.2.roll_number"]);
+    expect((await order("student", entry({ members: twice }))).json.fieldErrors).toHaveProperty(["members.2.roll_number"]);
     const phones = ["", "12345", "5848012345", "98480123456"];
-    const unreachable = await submit("student", entry({
-      members: members(4).map((m, n) => ({ ...m, phone: phones[n] })), payment_reference: " ", payment_proof_id: proof,
-    }));
+    const unreachable = await order("student", entry({ members: members(4).map((m, n) => ({ ...m, phone: phones[n] })) }));
     expect(unreachable.status).toBe(400);
-    expect(unreachable.json.fieldErrors).toHaveProperty("payment_reference");
     phones.forEach((phone, n) => expect(unreachable.json.fieldErrors[`members.${n}.phone`], phone).toBe("Enter a 10-digit mobile number."));
-    expect((await submit("student", entry())).json.fieldErrors).toHaveProperty("payment_proof_id");
-    expect((await submit("moderator", entry({ payment_proof_id: proof }))).json.fieldErrors).toHaveProperty("payment_proof_id");
+    expect(server.razorpay.orders).toHaveLength(0);
+    // The way for events without a fee is not a way around the payment
+    const free = await post("/api/registrations/team", "student", entry());
+    expect(free.status).toBe(400);
+    expect(free.json.error).toMatch(/registration fee/);
     expect(await regs().countDocuments({})).toBe(0);
   });
 
-  it("stores one registration even when it is sent several times at once", async () => {
+  it("says so when Razorpay refuses the keys or cannot be reached", async () => {
+    server.razorpay.failWith = 401;
+    expect((await order("student", entry())).status).toBe(401);
+    server.razorpay.failWith = 502;
+    const down = await order("student", entry());
+    expect(down.status).toBe(500);
+    expect(down.json.error).toMatch(/could not be reached/);
+    server.razorpay.failWith = null;
+    expect(await server.db.collection("payment_orders").countDocuments({})).toBe(0);
+  });
+
+  it("charges the fee from the CMS, whatever the browser asks for, and reuses an unpaid order", async () => {
+    const first = await order("student", entry({ amount: 100, payment_amount: 1, currency: "USD" }));
+    expect(first.status, JSON.stringify(first.json)).toBe(201);
+    expect(first.json).toEqual({
+      order_id: expect.stringMatching(/^order_/), amount: FEE * 100, currency: "INR", key_id: server.razorpay.keyId,
+    });
+    expect(server.razorpay.orders[0]).toMatchObject({ amount: FEE * 100, currency: "INR" });
+    const again = await order("student", entry({ team_name: "Torque Titans" }));
+    expect(again.json.order_id).toBe(first.json.order_id);
+    expect(server.razorpay.orders).toHaveLength(1);
+    // Nothing is booked and nothing is given away before the payment
+    expect(await regs().countDocuments({})).toBe(0);
+    expect(JSON.stringify(first.json)).not.toContain(server.razorpay.secret);
+  });
+
+  it("registers nobody without a genuine signature", async () => {
+    const orderId = server.razorpay.orders[0].id;
+    const good = server.razorpay.pay("order_somebodyelse");
+    const fake = { ...good, razorpay_order_id: orderId };
+    const wrong: Array<[unknown, number]> = [
+      [null, 400], [{}, 400],
+      [{ ...fake, razorpay_signature: "" }, 400],
+      [{ ...fake, razorpay_payment_id: undefined }, 400],
+      [{ ...fake, razorpay_order_id: { $ne: null } }, 400],
+      [fake, 400],
+      [{ ...fake, razorpay_signature: "0".repeat(64) }, 400],
+      [{ ...fake, razorpay_signature: "zz" }, 400],
+      // Signed, but no team started this order here
+      [good, 404],
+    ];
+    for (const [body, status] of wrong) expect((await verify(body)).status, JSON.stringify(body)).toBe(status);
+    expect((await verify(good, { Origin: "https://evil.example" })).status).toBe(403);
+    expect(await regs().countDocuments({})).toBe(0);
+  });
+
+  it("stores one confirmed team even when the payment is reported several times at once", async () => {
     const team = members(4);
     team[0].phone = "+91 98480-12300";
     team[1].phone = "098480 12301";
-    const body = entry({ members: team, payment_proof_id: proof, payment: { status: "verified" }, status: "confirmed" });
-    const results = await Promise.all([1, 2, 3, 4, 5, 6].map(() => submit("student", body)));
-    expect(results.every((r) => r.status === 200 || r.status === 201)).toBe(true);
-    expect(results.filter((r) => r.status === 201)).toHaveLength(1);
+    const { json } = await order("student", entry({ members: team, status: "waitlisted", payment: { status: "verified" } }));
+    const paid = server.razorpay.pay(json.order_id);
+    paymentId = paid.razorpay_payment_id;
+    const results = await Promise.all([1, 2, 3, 4, 5, 6].map(() => verify(paid)));
+    expect(results.map((r) => r.status), JSON.stringify(results.map((r) => r.json.error))).toEqual(Array(6).fill(200));
     expect(new Set(results.map((r) => r.json.registration.id)).size).toBe(1);
+    expect(results.every((r) => r.json.groupLink === GROUP && r.json.success)).toBe(true);
     const stored = (await regs().find({}).toArray())[0];
     regId = stored.id;
     expect(await regs().countDocuments({})).toBe(1);
     expect(stored).toMatchObject({
-      status: "pending", team_name: "Torque Titans", email: "qa-student@vishnu.edu.in",
-      payment: { status: "pending", amount: FEE, reference: "UTR 412356789012", proof_id: proof },
+      status: "confirmed", team_name: "Torque Titans", email: "qa-student@vishnu.edu.in", phone: "9848012300",
+      payment: { provider: "razorpay", status: "verified", amount: FEE, reference: paymentId, order_id: json.order_id },
+      pass: { team_id: "NEXORA-T001" },
     });
-    expect(stored.team_members).toHaveLength(4);
     expect(stored.team_members.map((m: Json) => m.phone)).toEqual(["9848012300", "9848012301", "9848012302", "9848012303"]);
-    expect(stored.phone).toBe("9848012300");
-    // The team that sent its payment gets the group, nobody else does
-    expect(results.every((r) => r.json.groupLink === GROUP)).toBe(true);
+    expect(stored.code).toMatch(/^NEXORA-[A-Z2-9]{6}$/);
+    expect((await server.db.collection("events").findOne({ id: eventId }))!.registered_count).toBe(1);
+    // The answers now live in the registration only
+    const kept = await server.db.collection("payment_orders").findOne({ order_id: json.order_id });
+    expect(kept).toMatchObject({ status: "paid", team: null, registration_id: regId });
+    expect(kept!.expires_at).toBeUndefined();
+
     const register = async (role: TestRole) =>
       (await fetch(`${server.base}/events/nexora/register`, { headers: cookie(role) })).text();
     expect(await register("student")).toContain(GROUP);
     expect(await register("editor")).not.toContain("chat.whatsapp.com");
-    expect(stored.code).toMatch(/^NEXORA-[A-Z2-9]{6}$/);
-    const file = await proofs().findOne({ id: proof });
-    expect(file!.registration_id).toBe(regId);
-    expect(file!.expires_at).toBeUndefined();
-    // Another attempt is a second entry, which is refused; so is the one-person form
-    expect((await submit("student", { ...body, submission_key: "attempt-0002" })).status).toBe(409);
-    const single = await fetch(`${server.base}/api/registrations`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...cookie("editor") },
-      body: JSON.stringify({ event_id: eventId, full_name: "Solo Student", email: "qa-editor@vishnu.edu.in" }),
+    expect((await order("student", entry({ submission_key: "attempt-0002" }))).status).toBe(409);
+    const single = await post("/api/registrations", "editor", {
+      event_id: eventId, full_name: "Solo Student", email: "qa-editor@vishnu.edu.in",
     });
     expect(single.status).toBeGreaterThanOrEqual(400);
   });
 
-  it("refuses a reference that another team already used, however it is written", async () => {
-    const other = await upload("super_admin", await image());
-    const res = await submit("super_admin", entry({
-      members: members(5, "26PA5A9"), payment_reference: "utr-4123-5678-9012", payment_proof_id: other.json.proof.id,
-    }));
-    expect(res.status).toBe(400);
-    expect(res.json.fieldErrors.payment_reference).toMatch(/already used/);
+  it("finishes a payment whose browser never came back, and never charges twice", async () => {
+    const lost = async (role: TestRole, prefix: string) => {
+      const { json } = await order(role, entry({ members: members(4, prefix), team_name: `Lost ${role}` }));
+      server.razorpay.pay(json.order_id);
+    };
+    // By opening the registration page again
+    await lost("moderator", "26PA5A7");
+    const html = await (await fetch(`${server.base}/events/nexora/register`, { headers: cookie("moderator") })).text();
+    expect(html).toContain("NEXORA-T002");
+    // By pressing the button again
+    await lost("editor", "26PA5A8");
+    const before = server.razorpay.orders.length;
+    const again = await order("editor", entry({ members: members(4, "26PA5A8") }));
+    expect(again.status).toBe(200);
+    expect(again.json.registration).toMatchObject({ status: "confirmed", team_name: "Lost editor" });
+    expect(server.razorpay.orders).toHaveLength(before);
+    await regs().deleteMany({ team_name: /^Lost/ });
+  });
+
+  it("keeps reviewers from overruling Razorpay", async () => {
+    for (const payment_decision of ["rejected", "pending"]) {
+      const res = await review("admin", regId, { payment_decision, rejection_reason: "No reason." });
+      expect(res.status).toBe(400);
+      expect(res.json.error).toMatch(/Razorpay/);
+    }
+    // From here on the entry is one from before online payment, with a screenshot to check
+    await proofs().insertOne({
+      id: proof, owner_email: "qa-student@vishnu.edu.in", event_id: eventId, registration_id: regId,
+      file_name: "pay.png", mime_type: "image/png", size_bytes: 3, data: new Binary(Buffer.from("png")),
+      created_at: new Date().toISOString(),
+    });
+    await regs().updateOne({ id: regId }, {
+      $set: {
+        status: "pending",
+        payment: {
+          amount: FEE, reference: "UTR 412356789012", reference_key: "UTR412356789012", proof_id: proof, proof_name: "pay.png",
+          status: "pending", submitted_at: new Date().toISOString(), history: [{ at: "2026-01-01", by: "team", action: "submitted" }],
+        },
+      },
+    });
   });
 
   it("shows the screenshot to its owner and to reviewers only, never publicly", async () => {
@@ -264,20 +310,6 @@ describe("NEXORA registration", () => {
     expect(page).not.toContain("qa-moderator@vishnu.edu.in");
   });
 
-  it("lets the team correct a rejected payment, even after registration closed", async () => {
-    await update(eventId, { registration_status: "closed" });
-    const next = await upload("student", await image("jpeg"), "second.jpg", "image/jpeg");
-    expect(next.status).toBe(201);
-    const res = await submit("student", entry({
-      submission_key: "attempt-0003", payment_reference: "UTR 999988887777", payment_proof_id: next.json.proof.id,
-    }));
-    expect(res.status, JSON.stringify(res.json)).toBe(200);
-    expect(res.json.registration).toMatchObject({ id: regId, payment: { status: "pending", rejection_reason: null } });
-    expect(res.json.registration).not.toHaveProperty("internal_notes");
-    expect((await proofStatus("student", proof)).status).toBe(404);
-    proof = next.json.proof.id;
-  });
-
   it("confirms the team when the payment is verified and takes it back when it is not", async () => {
     expect((await review("moderator", regId, { payment_decision: "verified" })).status).toBe(200);
     const event = () => server.db.collection("events").findOne({ id: eventId });
@@ -289,7 +321,7 @@ describe("NEXORA registration", () => {
     await review("admin", regId, { payment_decision: "verified" });
     const history = (await regs().findOne({ id: regId }))!.payment.history;
     expect(history.map((h: Json) => h.action)).toEqual([
-      "submitted", "rejected", "submitted", "verified", "rejected", "verified",
+      "submitted", "rejected", "verified", "rejected", "verified",
     ]);
     expect(history.every((h: Json) => h.at && h.by)).toBe(true);
   });
@@ -307,7 +339,7 @@ describe("NEXORA registration", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
     const html = await res.text();
     for (const text of ["NEXORA-T001", "Torque Titans", "Student 4", "26PA5A1203", "noindex"]) expect(html).toContain(text);
-    for (const secret of ["984801230", "chat.whatsapp.com", "qa-student@vishnu.edu.in", "999988887777", "Called the leader", proof, regId]) expect(html).not.toContain(secret);
+    for (const secret of ["984801230", "chat.whatsapp.com", "qa-student@vishnu.edu.in", "412356789012", "Called the leader", proof, regId]) expect(html).not.toContain(secret);
 
     const picture = await sharp(Buffer.from(await (await fetch(code)).arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const scanned = jsQR(new Uint8ClampedArray(picture.data), picture.info.width, picture.info.height);
@@ -354,33 +386,44 @@ describe("NEXORA registration", () => {
     const text = await (await csv("moderator")).text();
     const [header, row] = text.split("\n");
     for (const name of ["Transaction Reference", "Payment Status", "Member 1 Name", "Member 1 Mobile", "Member 4 Branch", "Team ID"]) expect(header).toContain(name);
-    for (const value of ["Torque Titans", "UTR 999988887777", "verified", "26PA5A1203", "9848012303", "NEXORA-T001", "/team-pass/"]) expect(row).toContain(value);
+    for (const value of ["Torque Titans", "UTR 412356789012", "verified", "26PA5A1203", "9848012303", "NEXORA-T001", "/team-pass/"]) expect(row).toContain(value);
+  });
+
+  it("lets a team with a refused payment pay online, even after registration closed", async () => {
+    await review("admin", regId, { payment_decision: "rejected", rejection_reason: "Not received." });
+    await update(eventId, { registration_status: "closed" });
+    const { json, status } = await order("student", entry({ submission_key: "attempt-0003" }));
+    expect(status, JSON.stringify(json)).toBe(201);
+    const done = await verify(server.razorpay.pay(json.order_id));
+    expect(done.json.registration).toMatchObject({
+      id: regId, status: "confirmed", pass: { team_id: "NEXORA-T001" }, payment: { provider: "razorpay", status: "verified" },
+    });
+    expect(done.json.registration).not.toHaveProperty("internal_notes");
   });
 
   it("closes, reopens and keeps late payers on the waiting list", async () => {
-    const attempt = async () => {
-      const file = await upload("super_admin", await image());
-      return submit("super_admin", entry({
-        submission_key: "attempt-0009", members: members(5, "26PA5A9"), team_name: "Second Team",
-        payment_reference: "555544443333", payment_proof_id: file.json.proof?.id ?? proof,
-      }));
-    };
-    const closed = await attempt();
+    const second = entry({ submission_key: "attempt-0009", members: members(5, "26PA5A9"), team_name: "Second Team" });
+    const closed = await order("super_admin", second);
     expect(closed.status).toBe(400);
     expect(closed.json.error).toMatch(/closed/);
-    await update(eventId, { registration_status: "open", capacity: 1 });
+    await update(eventId, { registration_status: "open", capacity: 2 });
+    const { json } = await order("super_admin", second);
+    // The last place goes while this team is paying
+    await update(eventId, { capacity: 1 });
     const full = await (await fetch(`${server.base}/events/nexora/register`, { headers: cookie("super_admin") })).text();
     expect(full).toContain("All team places are taken.");
-    const late = await attempt();
-    expect(late.status, JSON.stringify(late.json)).toBe(201);
+    expect((await order("super_admin", second)).status).toBe(409);
+    const late = await verify(server.razorpay.pay(json.order_id));
+    expect(late.status, JSON.stringify(late.json)).toBe(200);
     expect(late.json.registration.status).toBe("waitlisted");
     expect(late.json.groupLink).toBeNull();
   });
 
-  it("deletes the screenshots together with the event", async () => {
+  it("deletes the screenshots and orders together with the event", async () => {
     expect(await proofs().countDocuments({})).toBeGreaterThan(0);
     await server.cms("admin", { resource: "events", action: "delete", id: eventId });
     expect(await proofs().countDocuments({})).toBe(0);
+    expect(await server.db.collection("payment_orders").countDocuments({})).toBe(0);
     expect(await regs().countDocuments({})).toBe(0);
   });
 });

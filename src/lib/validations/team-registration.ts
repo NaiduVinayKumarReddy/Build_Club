@@ -50,10 +50,6 @@ export const normalizePhone = (value: string) => {
   return compact.replace(/^(?:\+91|91(?=\d{10}$)|0(?=\d{10}$))/, "");
 };
 
-/** Apps print the same reference with or without spaces and dashes. */
-export const paymentReferenceKey = (value: string) =>
-  value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-
 const memberSchema = (required: TeamMemberField[]) => {
   const optional = (field: TeamMemberField) => !required.includes(field);
   const choice = (field: TeamMemberField, values: readonly string[], message: string) =>
@@ -105,20 +101,8 @@ export const teamNameSchema = z
       .max(60, "Use up to 60 characters.")
   );
 
-/** Providers format references differently, so only length and characters are checked. */
-export const paymentReferenceSchema = z
-  .string()
-  .trim()
-  .refine((v) => v.length > 0, { message: "Enter the transaction reference from your payment app." })
-  .refine((v) => !v || /^[a-zA-Z0-9][a-zA-Z0-9 _/.-]{4,48}$/.test(v), {
-    message: "Use 5 to 49 letters, digits, spaces or dashes, as shown in your payment app.",
-  })
-  .refine((v) => !v || paymentReferenceKey(v).length >= 5, {
-    message: "This reference looks too short.",
-  });
-
 /** Everything a team submits. The browser checks one step at a time, the server checks it all. */
-export function teamRegistrationSchema(rules: TeamRules, paymentRequired: boolean) {
+export function teamRegistrationSchema(rules: TeamRules) {
   const size =
     rules.min === rules.max
       ? `A team needs exactly ${rules.min} members.`
@@ -152,14 +136,6 @@ export function teamRegistrationSchema(rules: TeamRules, paymentRequired: boolea
       .record(z.string(), z.union([z.string().max(1000), z.boolean()]))
       .optional()
       .default({}),
-    payment_reference: paymentRequired
-      ? paymentReferenceSchema
-      : z.string().max(60).optional().default(""),
-    payment_proof_id: paymentRequired
-      ? z.string().refine((v) => /^proof-[\w-]{8,60}$/.test(v), {
-          message: "Upload a screenshot of the payment.",
-        })
-      : z.string().max(80).optional().default(""),
   });
 }
 

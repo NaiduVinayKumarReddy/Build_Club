@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { DM_Sans, IBM_Plex_Mono, Manrope } from "next/font/google";
+import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { OfflineNotice } from "@/components/errors/OfflineNotice";
@@ -13,17 +13,11 @@ import { getContentRevision } from "@/lib/data/content-revision";
 import { getSiteChrome } from "@/lib/data/repository";
 import { siteUrl } from "@/lib/utilities/site-url";
 
-const manrope = Manrope({
+// One adjustable typeface for everything: the width axis goes from poster-condensed to reading width
+const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "600"],
-  variable: "--font-dm-sans",
+  axes: ["wdth"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
@@ -93,7 +87,7 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       // The opening screen marks this element before React starts
       suppressHydrationWarning
-      className={`${manrope.variable} ${dmSans.variable} ${plexMono.variable}`}
+      className={`${archivo.variable} ${plexMono.variable}`}
     >
       <body className="min-h-screen bg-surface font-body text-on-surface antialiased">
         <OpeningScreen />

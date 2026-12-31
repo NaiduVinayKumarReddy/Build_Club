@@ -4,7 +4,6 @@ import { SiteFooter } from "@/components/footer/SiteFooter";
 import { PageBanner } from "@/components/layout/PageBanner";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
 import { MembershipForm } from "@/components/forms/MembershipForm";
-import { Icon } from "@/components/ui/Icon";
 import { getMemberSession } from "@/lib/auth/member-jwt";
 import {
   getClubSettings,
@@ -49,7 +48,8 @@ export default async function JoinPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="Join BUILD CLUB"
+          drawing="soldering"
+          tone="mint"
           title="BUILD SOMETHING THAT MATTERS."
           description="You don't need to know everything to start building. You just need curiosity and a willingness to learn."
         />
@@ -59,50 +59,32 @@ export default async function JoinPage() {
         <section className="bg-surface">
           <div className="page-container section-y">
             <div className="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
-              <aside className="flex flex-col gap-gutter-lg lg:col-span-4">
-                <div className="flex flex-col gap-gutter-md rounded-md border border-soft-border bg-clean-off-white p-gutter-lg">
-                  <span className="font-mono text-mono-sm uppercase text-secondary">
-                    Who Can Apply
-                  </span>
-                  <h2 className="font-headline text-headline-sm text-on-surface">
-                    Open to All Students
+              <aside className="flex flex-col gap-gutter-xl lg:sticky lg:top-28 lg:col-span-5 lg:pr-section-sm">
+                <div className="flex flex-col gap-gutter-md">
+                  <h2 className="poster font-display text-display-md-mobile text-on-surface md:text-display-md">
+                    Open to all students
                   </h2>
-                  <ul className="flex flex-col gap-gutter-sm font-body text-body-sm text-on-surface-variant">
+                  <ul className="font-body text-body-lg text-on-surface">
                     {ELIGIBILITY.map((item) => (
-                      <li key={item} className="flex items-start gap-gutter-xs">
-                        <Icon name="check_circle" size={18} className="mt-1 text-secondary" />
-                        <span>{item}</span>
+                      <li key={item} className="border-t border-border-strong py-gutter-md">
+                        {item}
                       </li>
                     ))}
                   </ul>
                 </div>
-
-                <div className="flex flex-col gap-gutter-xs rounded-md border border-soft-border bg-surface-container-low p-gutter-lg">
-                  <span className="font-mono text-mono-sm uppercase text-outline">
-                    Current Batch
-                  </span>
-                  <h3 className="font-headline text-title-md text-on-surface">{batchTitle}</h3>
-                  <p className="text-pretty font-body text-body-sm text-on-surface-variant">
+                <div className="flex flex-col gap-gutter-xs border-l-4 border-signal pl-gutter-md">
+                  <h3 className="font-headline text-headline-sm text-on-surface">{batchTitle}</h3>
+                  <p className="text-pretty font-body text-body-md text-on-surface-variant">
                     Student leads review applications every week and invite applicants for a quick,
                     friendly workshop chat.
                   </p>
                 </div>
-
-                <div className="flex items-start gap-gutter-sm rounded-md border border-soft-border bg-mist-mint p-gutter-md">
-                  <Icon name="lightbulb" size={20} className="mt-1 text-on-mist-mint" />
-                  <p className="font-body text-body-sm text-on-mist-mint">
-                    Beginners are welcome. Curiosity matters more than experience.
-                  </p>
-                </div>
               </aside>
 
-              <div className="lg:col-span-8">
-                <div className="rounded-md border border-soft-border bg-clean-off-white p-gutter-lg md:p-gutter-xl">
-                  <div className="mb-gutter-lg flex flex-col gap-gutter-xs border-b border-soft-border pb-gutter-lg">
-                    <span className="font-mono text-mono-sm uppercase text-outline">
-                      Membership Application
-                    </span>
-                    <h2 className="font-headline text-headline-md text-on-surface">
+              <div className="lg:col-span-7">
+                <div className="border-t-4 border-primary bg-surface-container-low p-gutter-lg md:p-section-sm">
+                  <div className="mb-gutter-lg">
+                    <h2 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
                       Tell us what you want to build
                     </h2>
                   </div>

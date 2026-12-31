@@ -2,6 +2,7 @@ import jsQR from "jsqr";
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
+import { Binary } from "mongodb";
 import sharp from "sharp";
 import { expect, test, type Browser, type Page } from "playwright/test";
 import { startTestServer, type TestRole, type TestServer } from "../helpers/test-server";
@@ -77,6 +78,29 @@ async function fillMember(page: Page, index: number) {
   await group.getByLabel("Branch").selectOption("AI-DS");
 }
 
+/** Stands in for Razorpay's window, with the same callbacks and a genuine signature. */
+async function fakeCheckout(page: Page) {
+  await page.exposeFunction("payTestOrder", (id: string) => server.razorpay.pay(id));
+  await page.route("https://checkout.razorpay.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `window.Razorpay = class {
+        constructor(options) { this.options = options; window.checkoutOptions = JSON.parse(JSON.stringify(options)); }
+        on(event, run) { this.failed = run; }
+        open() {
+          const box = document.createElement("div");
+          box.style.cssText = "position:fixed;inset:0;z-index:9999;background:#fff";
+          const add = (name, run) => { const b = document.createElement("button"); b.textContent = name; b.onclick = run; box.append(b); };
+          add("Test: pay", async () => { const proof = await window.payTestOrder(this.options.order_id); box.remove(); this.options.handler(proof); });
+          add("Test: fail", () => this.failed({ error: { description: "Your bank declined the payment." } }));
+          add("Test: close", () => { box.remove(); this.options.modal.ondismiss(); });
+          document.body.append(box);
+        }
+      };`,
+    })
+  );
+}
+
 test.beforeAll(async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   server = await startTestServer(3113, "buildclub_team_e2e_test");
@@ -123,10 +147,7 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await editor.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(editor.getByText("Enter the registration fee.")).toBeVisible();
   await editor.getByLabel(/Fee per team/).fill("250");
-  await editor.getByLabel("Upload file for Payment QR code").setInputFiles({
-    name: "test-code.png", mimeType: "image/png", buffer: await picture("TEST CODE"),
-  });
-  await expect(editor.getByAltText("Payment QR code preview")).toBeVisible();
+  await expect(editor.getByTestId("payment-mode")).toContainText("test mode");
   await expect(editor.getByRole("checkbox", { name: "Mobile number" })).toBeChecked();
   await editor.getByLabel(/^WhatsApp group link/).fill("https://example.com/group");
   await editor.getByRole("button", { name: "Publish", exact: true }).click();
@@ -149,6 +170,7 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   const page = await openAs(browser, "student", "/events/nexora/register");
   const problems: string[] = [];
   page.on("pageerror", (err) => problems.push(err.message));
+  await fakeCheckout(page);
   await expect(heading(page, "Team details")).toBeVisible();
   await next(page);
   await expect(page.getByText("Enter a team name with at least 2 characters.")).toBeVisible();
@@ -184,80 +206,89 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await expect(page.getByLabel("Full name").nth(4)).toHaveValue("Student Number 5");
   await next(page);
 
-  // ---- Step 3: the configured code and fee, then the proof
-  await expect(heading(page, "NEXORA registration payment")).toBeVisible();
+  // ---- Step 3: review, edit and come back
+  await expect(heading(page, "Review and pay")).toBeVisible();
   await expect(page.getByTestId("payment-amount")).toHaveText("₹250");
-  const code = page.getByAltText("Payment QR code for NEXORA");
-  expect(await code.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(600);
-  expect(await page.locator("form input").evaluateAll((els) => els.map((el) => el.id || el.ariaLabel))).toEqual([
-    "payment-reference",
-    "Payment screenshot file",
-  ]);
-  await next(page);
-  await expect(page.getByText("Enter the transaction reference from your payment app.")).toBeVisible();
-  await expect(page.getByText("Upload a screenshot of the payment.")).toBeVisible();
-  await page.getByLabel(/Transaction ID/).fill("UTR 412356789012");
-  const file = page.getByLabel("Payment screenshot file");
-  await file.setInputFiles({ name: "receipt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
-  await expect(page.getByText("Upload a PNG, JPG or WebP screenshot.")).toBeVisible();
-  await file.setInputFiles({ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("not an image at all") });
-  await expect(page.getByText("Upload a PNG, JPG or WebP screenshot.")).toBeVisible();
-  await file.setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
-  await expect(page.getByText("The screenshot must be 5 MB or smaller.")).toBeVisible();
-  const receipt = { name: "receipt.png", mimeType: "image/png", buffer: await picture("RECEIPT", 540, 1100) };
-  await file.setInputFiles(receipt);
-  await expect(page.getByText(/^receipt\.png, \d+ KB$/)).toBeVisible();
-  await page.getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByRole("button", { name: "Choose screenshot" })).toBeVisible();
-  await file.setInputFiles(receipt);
-  await expect(page.getByAltText("Your payment screenshot")).toBeVisible();
-  await checkScreens(page, "step3");
-  await next(page);
-
-  // ---- Step 4: review, edit and come back
-  await expect(heading(page, "Review and submit")).toBeVisible();
-  for (const text of ["Torque Titans", "5 members", "Student Number 5", "UTR 412356789012", "₹250"]) {
+  for (const text of ["Torque Titans", "5 members", "Student Number 5"]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   }
-  await expect
-    .poll(() => page.getByAltText("Your payment screenshot").evaluate((el: HTMLImageElement) => el.naturalHeight))
-    .toBe(1100);
-  await checkScreens(page, "step4");
-  await page.getByRole("button", { name: "Edit payment details" }).click();
-  await expect(page.getByLabel(/Transaction ID/)).toHaveValue("UTR 412356789012");
+  // Nothing about the payment is typed in or uploaded here
+  await expect(page.locator("form input")).toHaveCount(0);
+  await checkScreens(page, "step3");
+  await page.getByRole("button", { name: "Edit team details" }).click();
+  await expect(page.getByLabel("Team name")).toHaveValue("Torque Titans");
+  await next(page);
   await next(page);
 
-  // ---- A lost connection keeps the answers; a double click stores one team
-  await page.route("**/api/registrations/team", (route) => route.abort(), { times: 1 });
-  await page.getByRole("button", { name: "Submit registration" }).click();
+  // ---- No connection, a declined card and a closed window register nobody and lose nothing
+  const pay = page.getByRole("button", { name: "Pay ₹250" });
+  const teams = () => server.db.collection("event_registrations").countDocuments({});
+  await page.route("**/api/create-order", (route) => route.abort(), { times: 1 });
+  await pay.click();
   await expect(page.getByText(/Could not reach the server/)).toBeVisible();
-  await page.getByRole("button", { name: "Submit registration" }).dblclick();
-  await expect(heading(page, "Registration submitted")).toBeVisible();
-  await expect(page.getByText("Your payment details are pending verification by the Build Club team.")).toBeVisible();
+  await pay.dblclick();
+  await page.getByRole("button", { name: "Test: fail" }).click();
+  await page.getByRole("button", { name: "Test: close" }).click();
+  await expect(page.getByText(/Your bank declined the payment\. Your team is not registered yet/)).toBeVisible();
+  await expect(pay).toBeEnabled();
+  expect(await teams()).toBe(0);
+  const options = await page.evaluate(() => (window as unknown as { checkoutOptions: Record<string, unknown> }).checkoutOptions);
+  expect(options).toMatchObject({ key: server.razorpay.keyId, amount: 25_000, currency: "INR", prefill: { contact: "9848012300" } });
+
+  // ---- The payment goes through; the first answer of the server is lost on the way
+  await page.route("**/api/verify-payment", (route) => route.abort(), { times: 1 });
+  await pay.click();
+  await page.getByRole("button", { name: "Test: pay" }).click();
+  await expect(heading(page, "Your team is registered")).toBeVisible();
+  await expect(page.getByText("Your payment went through and your team has its place.")).toBeVisible();
   await expect(page.getByText(/^NEXORA-[A-Z2-9]{6}$/)).toBeVisible();
+  await expect(page.getByTestId("team-pass-card").getByText("NEXORA-T001")).toBeVisible();
   // The confirmation stays after the page has refreshed itself in the background
   await page.waitForTimeout(1_500);
-  await expect(heading(page, "Registration submitted")).toBeVisible();
+  await expect(heading(page, "Your team is registered")).toBeVisible();
   const group = page.getByTestId("whatsapp-group").getByRole("link", { name: "Open WhatsApp group" });
   await expect(group).toHaveAttribute("href", "https://chat.whatsapp.com/TestInviteCode123");
-  expect(await server.db.collection("event_registrations").countDocuments({})).toBe(1);
+  expect(await teams()).toBe(1);
+  expect(server.razorpay.orders).toHaveLength(1);
   const stored = (await server.db.collection("event_registrations").findOne({}))!;
   expect(stored.team_members).toHaveLength(5);
-  expect(stored.payment.status).toBe("pending");
-  await checkScreens(page, "step5");
-  await page.reload();
-  await expect(page.getByTestId("team-status")).toContainText("Payment pending verification");
-  await expect(group).toBeVisible();
+  expect(stored).toMatchObject({ status: "confirmed", payment: { provider: "razorpay", status: "verified", amount: 250 } });
+  await checkScreens(page, "step4");
   await page.goto("/profile");
-  await expect(page.getByText("Payment pending verification")).toBeVisible();
+  await expect(page.getByText("Torque Titans").first()).toBeVisible();
 
-  // ---- A moderator rejects, the team corrects, the moderator verifies
+  // ---- The club sees the payment and cannot overrule Razorpay
   const staff = await openAs(browser, "moderator", `/admin/registrations?event=${eventId}`);
+  await staff.getByRole("button", { name: /^Review/ }).click();
+  const reviewer = staff.getByRole("dialog", { name: /Registration of Torque Titans/ });
+  await expect(reviewer.getByText(stored.payment.reference)).toBeVisible();
+  await expect(reviewer.getByText("Paid with Razorpay")).toBeVisible();
+  await expect(reviewer.getByRole("button", { name: /(Reject|Verify) payment/ })).toHaveCount(0);
+  await staff.screenshot({ path: path.join(SHOTS, "cms-razorpay-1280.png") });
+
+  // ---- An entry from before online payment, with a screenshot, can still be checked
+  const receipt = await picture("RECEIPT", 540, 1100);
+  await server.db.collection("payment_proofs").insertOne({
+    id: "proof-earlier-screenshot", owner_email: stored.email, event_id: eventId, registration_id: stored.id,
+    file_name: "receipt.png", mime_type: "image/png", size_bytes: receipt.length, data: new Binary(receipt),
+    created_at: new Date().toISOString(),
+  });
+  await server.db.collection("event_registrations").updateOne({ id: stored.id }, {
+    $set: {
+      status: "pending",
+      payment: {
+        amount: 250, reference: "UTR 412356789012", reference_key: "UTR412356789012", proof_id: "proof-earlier-screenshot",
+        proof_name: "receipt.png", status: "pending", submitted_at: new Date().toISOString(), history: [],
+      },
+    },
+  });
+  await staff.reload();
+
+  // ---- A moderator rejects it and the team pays online instead
   await staff.getByPlaceholder("Search records...").fill("26PA5A1204");
   await expect(staff.getByRole("heading", { name: "Torque Titans (5 members)" })).toBeVisible();
   await expect(staff.getByText("Payment Pending verification")).toBeVisible();
   await staff.getByRole("button", { name: /^Review/ }).click();
-  const reviewer = staff.getByRole("dialog", { name: /Registration of Torque Titans/ });
   await expect(reviewer.getByText("Student Number 5")).toBeVisible();
   await expect(reviewer.getByRole("link", { name: "9848012304" })).toHaveAttribute("href", "tel:+919848012304");
   await expect
@@ -284,26 +315,23 @@ test("NEXORA from draft to verified team", async ({ browser }) => {
   await expect(page.getByText("The reference does not match.")).toBeVisible();
   await expect(page.getByText("Asked the treasurer.")).toHaveCount(0);
   await expect(group).toHaveCount(0);
-  await page.getByRole("button", { name: "Correct payment details" }).click();
-  await page.getByLabel(/Transaction ID/).fill("UTR 999988887777");
-  await next(page);
-  await page.getByRole("button", { name: "Submit registration" }).click();
-  await expect(heading(page, "Registration submitted")).toBeVisible();
+  await page.getByRole("button", { name: "Pay online" }).click();
+  await expect(heading(page, "Review and pay")).toBeVisible();
+  await pay.click();
+  await page.getByRole("button", { name: "Test: pay" }).click();
+  await expect(heading(page, "Your team is registered")).toBeVisible();
+  const second = (await server.db.collection("event_registrations").findOne({}))!.payment.reference as string;
 
   await staff.reload();
-  await staff.getByRole("button", { name: /^Review/ }).click();
-  await reviewer.getByRole("button", { name: "Verify payment" }).click();
-  await expect(reviewer.getByLabel("Registration status")).toHaveValue("confirmed");
-  await reviewer.getByRole("button", { name: "Close registration" }).click();
   const [download] = await Promise.all([
     staff.waitForEvent("download"),
     staff.getByRole("link", { name: "Export CSV" }).click(),
   ]);
   const csv = fs.readFileSync(await download.path(), "utf8");
-  expect(csv).toContain("UTR 999988887777");
+  expect(csv).toContain(second);
   expect(csv).toContain("Student Number 5");
   await page.reload();
-  await expect(page.getByText("Your payment is verified and your team has its place.")).toBeVisible();
+  await expect(page.getByText("Your payment went through and your team has its place.")).toBeVisible();
   await expect(group).toBeVisible();
 
   // ---- The approved team gets a number and a QR code, and anybody who scans it sees the team

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
-/* BUILD CLUB Workshop Editorial design system. Light mode only. */
+/* BUILD CLUB design system. Light mode only.
+   Mint comes from the emblem. Blueprint green is the drawing, ink is the text, and safety orange
+   marks the one thing to do or look at. */
 :root {
   --ink: #122321;
   --off-white: #F8FBFA;
@@ -41,8 +43,12 @@
   --color-deep-workshop-ink: #122321;
   --color-muted-teal: #9CCFCD;
   --color-on-muted-teal: #122321;
-  --color-workshop-amber: #E49A2E;
-  --color-on-workshop-amber: #122321;
+  --color-signal: #F2691F;
+  --color-on-signal: #122321;
+  --color-blueprint: #123837;
+  --color-on-blueprint: #DCEFED;
+  --color-on-blueprint-variant: #A9CBC8;
+  --color-blueprint-line: #2F5A58;
   --color-clean-off-white: #F8FBFA;
   --color-soft-border: #D8E5E2;
   --color-primary: #122321;
@@ -78,50 +84,50 @@
   --spacing-section-md: 64px;
   --spacing-section-lg: 96px;
 
-  --font-display: var(--font-manrope), ui-sans-serif, sans-serif;
-  --font-headline: var(--font-manrope), ui-sans-serif, sans-serif;
-  --font-sans: var(--font-dm-sans), ui-sans-serif, sans-serif;
-  --font-body: var(--font-dm-sans), ui-sans-serif, sans-serif;
-  --font-label: var(--font-dm-sans), ui-sans-serif, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-headline: var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-body: var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-label: var(--font-archivo), ui-sans-serif, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  /* Large headings grow with the wider page, from 52px up to 72px */
-  --text-display-lg: clamp(52px, 3.7vw, 72px);
-  --text-display-lg--line-height: 1.1;
-  --text-display-lg--letter-spacing: -1px;
-  --text-display-lg--font-weight: 700;
-  --text-display-lg-mobile: 32px;
-  --text-display-lg-mobile--line-height: 38px;
-  --text-display-lg-mobile--letter-spacing: -0.5px;
-  --text-display-lg-mobile--font-weight: 700;
-  --text-display-md: 40px;
-  --text-display-md--line-height: 46px;
-  --text-display-md--letter-spacing: -0.75px;
-  --text-display-md--font-weight: 700;
-  --text-display-md-mobile: 28px;
-  --text-display-md-mobile--line-height: 34px;
-  --text-display-md-mobile--letter-spacing: -0.4px;
-  --text-display-md-mobile--font-weight: 700;
-  --text-headline-lg: 34px;
-  --text-headline-lg--line-height: 42px;
-  --text-headline-lg--letter-spacing: -0.5px;
-  --text-headline-lg--font-weight: 600;
-  --text-headline-lg-mobile: 24px;
-  --text-headline-lg-mobile--line-height: 30px;
-  --text-headline-lg-mobile--letter-spacing: -0.25px;
-  --text-headline-lg-mobile--font-weight: 600;
-  --text-headline-md: 24px;
+  /* Display sizes are set in the condensed poster cut (see .poster) */
+  --text-display-lg: clamp(72px, 7.4vw, 136px);
+  --text-display-lg--line-height: 0.88;
+  --text-display-lg--letter-spacing: -0.01em;
+  --text-display-lg--font-weight: 800;
+  --text-display-lg-mobile: 52px;
+  --text-display-lg-mobile--line-height: 0.92;
+  --text-display-lg-mobile--letter-spacing: -0.005em;
+  --text-display-lg-mobile--font-weight: 800;
+  --text-display-md: 72px;
+  --text-display-md--line-height: 0.9;
+  --text-display-md--letter-spacing: -0.01em;
+  --text-display-md--font-weight: 800;
+  --text-display-md-mobile: 46px;
+  --text-display-md-mobile--line-height: 0.94;
+  --text-display-md-mobile--letter-spacing: -0.005em;
+  --text-display-md-mobile--font-weight: 800;
+  --text-headline-lg: 40px;
+  --text-headline-lg--line-height: 46px;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 650;
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--letter-spacing: -0.015em;
+  --text-headline-lg-mobile--font-weight: 650;
+  --text-headline-md: 26px;
   --text-headline-md--line-height: 32px;
-  --text-headline-md--letter-spacing: -0.25px;
-  --text-headline-md--font-weight: 600;
+  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md--font-weight: 650;
   --text-headline-sm: 20px;
-  --text-headline-sm--line-height: 28px;
-  --text-headline-sm--letter-spacing: -0.15px;
-  --text-headline-sm--font-weight: 600;
+  --text-headline-sm--line-height: 27px;
+  --text-headline-sm--letter-spacing: -0.01em;
+  --text-headline-sm--font-weight: 650;
   --text-title-md: 17px;
   --text-title-md--line-height: 24px;
-  --text-title-md--letter-spacing: 0px;
-  --text-title-md--font-weight: 600;
+  --text-title-md--letter-spacing: -0.005em;
+  --text-title-md--font-weight: 650;
   --text-body-lg: 17px;
   --text-body-lg--line-height: 28px;
   --text-body-lg--letter-spacing: 0px;
@@ -193,7 +199,7 @@
   }
 
   ::selection {
-    background-color: #9CCFCD;
+    background-color: var(--color-signal);
     color: var(--ink);
   }
 
@@ -224,6 +230,21 @@
   input[type="search"]::-webkit-search-cancel-button {
     appearance: none;
   }
+}
+
+/* Poster lettering: one typeface, squeezed the way a sign painter fits a word to a crate */
+.poster {
+  font-stretch: 62%;
+  font-weight: 800;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+/* Sections on blueprint green or ink. Focus rings turn light so they stay visible */
+.on-dark :focus-visible {
+  --tw-ring-color: var(--color-on-blueprint);
+  --tw-ring-offset-color: transparent;
+  outline-color: var(--color-on-blueprint);
 }
 
 /* Flat bordered panels used by the CMS and the secondary pages */
@@ -317,20 +338,49 @@ select:not([multiple]) {
       animation-range: entry 40% cover 45%;
     }
 
-    /* The build loop fills up step by step, in the order the steps are done */
-    .build-loop {
-      view-timeline: --loop;
+    /* The build loop is read word by word: each one is inked in as it comes up the screen */
+    .loop-word {
+      animation: ink-in linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 38%;
     }
-    .build-loop > li::before {
-      animation: draw-x linear both;
-      animation-timeline: --loop;
-      animation-range: cover calc(18% + var(--step) * 6%) cover calc(26% + var(--step) * 6%);
+    .fracture > span {
+      animation: hold-together linear backwards;
+      animation-timeline: view();
+      animation-range: entry 80% cover 42%;
+    }
+    /* Big photos drift a little slower than the page */
+    .drift img {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: cover;
     }
 
     .scroll-progress {
       animation: draw-x linear both;
       animation-timeline: scroll(root);
     }
+  }
+}
+
+@keyframes ink-in {
+  from {
+    color: #788b88;
+  }
+}
+
+@keyframes hold-together {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.12) translateY(-4%);
+  }
+  to {
+    transform: scale(1.12) translateY(4%);
   }
 }
 
@@ -393,6 +443,16 @@ select:not([multiple]) {
   animation: surface-enter var(--transition-duration-surface-enter) var(--ease-surface-enter);
 }
 
+/* As large as the width and the height of the screen allow */
+.hero-title {
+  font-size: min(15.6vw, 260px);
+  line-height: 0.86;
+  letter-spacing: -0.012em;
+  @media (width >= 64rem) {
+    font-size: min(13.2vw, 18.5svh, 260px);
+  }
+}
+
 /* Hero: the headline rises line by line while the drawing around it is made */
 .hero-line {
   display: block;
@@ -405,14 +465,11 @@ select:not([multiple]) {
 .hero-line + .hero-line > span {
   animation-delay: 90ms;
 }
-.hero-photo img {
-  animation: photo-settle 1200ms var(--ease-glide) backwards;
-}
 .drafting-mark {
   animation: draw-corner 700ms 350ms var(--ease-glide) backwards;
 }
 
-/* Faint drafting paper, fading out towards the text */
+/* Faint drafting paper */
 .blueprint-grid::before {
   content: "";
   position: absolute;
@@ -430,13 +487,101 @@ select:not([multiple]) {
   animation: grid-draw 1200ms var(--ease-glide) backwards;
 }
 
-.build-loop > li::before {
-  content: "";
+/* Hero: a drawing on the left of the cut, the finished machine on the right of it. The page opens
+   on the whole drawing and pulls the cut back to where it can be taken over by hand. */
+@property --cut {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+.build-stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y;
+  animation: build-up 1600ms 350ms cubic-bezier(0.65, 0, 0.15, 1) backwards;
+}
+@keyframes build-up {
+  from {
+    --cut: 100%;
+  }
+}
+.build-drawing {
   position: absolute;
-  inset: -1px 0 auto;
-  height: 3px;
-  transform-origin: left;
-  background-color: var(--color-workshop-amber);
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+  background-color: var(--color-blueprint);
+  background-image:
+    linear-gradient(to right, rgb(220 239 237 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(220 239 237 / 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.build-cut {
+  position: absolute;
+  inset: 0 auto 0 var(--cut);
+  width: 3px;
+  margin-left: -1.5px;
+  background-color: var(--color-signal);
+  pointer-events: none;
+}
+.build-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  translate: -50% -50%;
+  background-color: var(--color-signal);
+  color: var(--color-on-signal);
+  transition: scale 260ms var(--ease-glide);
+}
+.build-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.build-range:active + .build-cut .build-handle {
+  scale: 0.9;
+}
+.build-range:focus-visible + .build-cut .build-handle {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Drawings are plotted from left to right */
+.plot {
+  animation: plot 1400ms 150ms cubic-bezier(0.65, 0, 0.15, 1) backwards;
+}
+@keyframes plot {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* BREAK, broken: two halves of the same word, slipped along the crack */
+.fracture {
+  position: relative;
+  display: inline-block;
+}
+.fracture > span {
+  display: block;
+}
+.fracture > :first-child {
+  clip-path: polygon(-5% -10%, 105% -10%, 105% 30%, 78% 44%, 61% 34%, 40% 60%, 24% 50%, -5% 72%);
+  transform: translate(0.03em, -0.045em) rotate(-1.6deg);
+}
+.fracture > :last-child {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(-5% 72%, 24% 50%, 40% 60%, 61% 34%, 78% 44%, 105% 30%, 105% 115%, -5% 115%);
+  transform: translate(-0.02em, 0.035em) rotate(0.8deg);
 }
 
 .draw-rule {
@@ -456,7 +601,7 @@ select:not([multiple]) {
   inset: auto 0 -1px;
   height: 2px;
   transform-origin: left;
-  background-color: var(--color-workshop-amber);
+  background-color: var(--color-signal);
 }
 /* Without scroll-driven animations or with reduced motion there is no progress to show */
 @supports not (animation-timeline: scroll()) {
@@ -469,11 +614,20 @@ select:not([multiple]) {
   animation: surface-enter 500ms var(--ease-glide);
 }
 
+/* The seven steps climb across the page */
+@media (width >= 48rem) {
+  .step-row {
+    margin-left: calc(var(--step) * 3.2%);
+  }
+}
+
 /* Small answers to the pointer. Only where there is one, so nothing sticks after a tap */
 .nudge-x,
 .nudge-y,
 .track-row h3 {
-  transition: transform 260ms var(--ease-glide);
+  transition:
+    transform 260ms var(--ease-glide),
+    font-stretch 420ms var(--ease-glide);
 }
 @media (hover: hover) {
   a:hover > .nudge-x {
@@ -482,8 +636,9 @@ select:not([multiple]) {
   a:hover > .nudge-y {
     transform: translateY(3px);
   }
+  /* The word is stretched to a wider cut */
   .track-row:hover h3 {
-    transform: translateX(8px);
+    font-stretch: 100%;
   }
 }
 
@@ -536,7 +691,7 @@ details[open] > :not(summary) {
   margin-right: -36px;
   transform: scaleX(0);
   transform-origin: left;
-  background-color: var(--color-workshop-amber);
+  background-color: var(--color-signal);
   transition:
     transform 260ms var(--ease-glide),
     margin 260ms var(--ease-glide);
@@ -613,7 +768,7 @@ details[open] > :not(summary) {
   height: 2px;
   transform: scaleX(0);
   transform-origin: left;
-  background-color: var(--color-workshop-amber);
+  background-color: var(--color-signal);
   transition: transform 260ms var(--ease-glide);
 }
 .footer-link:is(:focus-visible) {
@@ -729,7 +884,7 @@ details[open] > :not(summary) {
   width: 144px;
   height: 3px;
   transform-origin: left;
-  background-color: var(--color-workshop-amber);
+  background-color: var(--color-signal);
   animation: page-loading 2.5s cubic-bezier(0.1, 0.8, 0.2, 1) both;
 }
 /* The hero plays when it can be seen */
@@ -752,7 +907,7 @@ details[open] > :not(summary) {
   inset: 0 0 auto;
   height: 3px;
   transform-origin: left;
-  background-color: var(--color-workshop-amber);
+  background-color: var(--color-signal);
   animation: page-loading 8s 120ms cubic-bezier(0.1, 0.8, 0.2, 1) both;
 }
 .page-loader .loader-mark {

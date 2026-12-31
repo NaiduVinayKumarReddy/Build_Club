@@ -39,13 +39,13 @@ export default async function TeamPassPage({ params }: { params: Promise<{ token
               <header className="flex flex-col gap-gutter-md bg-primary p-gutter-lg text-on-primary sm:p-gutter-xl">
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <p className="font-mono text-mono-sm uppercase">{pass.event.title} · Team pass</p>
-                  <p className="inline-flex items-center gap-gutter-xs rounded-sm bg-workshop-amber px-gutter-sm py-gutter-xs font-label text-label-lg text-on-workshop-amber">
+                  <p className="inline-flex items-center gap-gutter-xs rounded-sm bg-signal px-gutter-sm py-gutter-xs font-label text-label-lg text-on-signal">
                     <Icon name="check_circle" size={18} />
                     Approved team
                   </p>
                 </div>
                 <div>
-                  <h1 className="text-balance break-words font-display text-display-md-mobile md:text-display-md">
+                  <h1 className="text-balance break-words poster font-display text-display-md-mobile md:text-display-md">
                     {pass.teamName}
                   </h1>
                   <p className="mt-gutter-xs break-words font-mono text-headline-sm text-muted-teal">
@@ -95,7 +95,7 @@ export default async function TeamPassPage({ params }: { params: Promise<{ token
           ) : (
             <div className="mx-auto flex max-w-[680px] flex-col items-start gap-gutter-md rounded-lg border border-border-strong bg-surface p-gutter-lg sm:p-gutter-xl">
               <p className="font-mono text-mono-sm uppercase text-outline">{pass.teamId}</p>
-              <h1 className="font-display text-display-md-mobile md:text-display-md">
+              <h1 className="poster font-display text-display-md-mobile md:text-display-md">
                 This pass is not active
               </h1>
               <p className="font-body text-body-lg text-on-surface-variant">

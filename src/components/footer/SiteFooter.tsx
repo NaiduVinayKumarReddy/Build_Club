@@ -6,7 +6,6 @@ import Link from "next/link";
 import { ClubAddress } from "@/components/layout/ClubAddress";
 import { useSiteChrome } from "@/components/site/SiteChromeProvider";
 import { isNavHrefVisible } from "@/lib/data/launch-mode";
-import { cn } from "@/lib/utilities/cn";
 
 const COLUMNS = [
   {
@@ -31,15 +30,14 @@ const COLUMNS = [
 ] as const;
 
 const linkClass =
-  "footer-link inline-flex min-h-[44px] items-center font-body text-body-md text-on-mist-mint md:min-h-[32px]";
+  "footer-link inline-flex min-h-[44px] items-center font-body text-body-md text-on-primary md:min-h-[32px]";
 
-/** `divider` is off where the last section already ends with its own line. */
-export function SiteFooter({ divider = true }: { divider?: boolean }) {
+export function SiteFooter() {
   const { sections, address, footerBlurb, contactEmail, socialLinks } = useSiteChrome();
 
   return (
-    <footer id="site-footer" className={cn("bg-mist-mint text-on-mist-mint", divider && "border-t border-soft-border")}>
-      <div className="page-container pt-section-sm pb-gutter-lg">
+    <footer id="site-footer" className="on-dark bg-primary text-on-primary">
+      <div className="page-container pt-section-md pb-gutter-lg">
         <div className="grid grid-cols-2 gap-gutter-xl md:grid-cols-12">
           <div className="flex flex-col col-span-2 gap-gutter-md md:col-span-5">
             <div className="flex items-center gap-gutter-sm">
@@ -48,23 +46,23 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
                 alt="BUILD CLUB official emblem"
                 width={56}
                 height={56}
-                className="h-14 w-14 shrink-0 rounded-sm border border-soft-border object-cover"
+                className="h-14 w-14 shrink-0 rounded-sm border border-blueprint-line object-cover"
               />
               <div className="flex flex-col">
-                <span className="font-headline text-headline-md text-on-mist-mint">BUILD CLUB</span>
-                <span className="font-mono text-mono-sm text-on-surface-variant">
-                  STUDENT ENGINEERING WORKSHOP
+                <span className="poster font-display text-[34px] leading-none text-on-primary">BUILD CLUB</span>
+                <span className="mt-gutter-xs font-body text-body-sm text-on-blueprint-variant">
+                  Student engineering workshop
                 </span>
               </div>
             </div>
-            <p className="max-w-sm text-pretty font-body text-body-md text-on-surface-variant">
+            <p className="max-w-sm text-pretty font-body text-body-md text-on-blueprint-variant">
               {footerBlurb}
             </p>
           </div>
 
           {COLUMNS.map((column) => (
             <div key={column.title} className="flex flex-col gap-gutter-sm md:col-span-2">
-              <span className="font-mono text-mono-sm uppercase text-on-surface-variant">
+              <span className="font-label text-label-lg text-on-blueprint-variant">
                 {column.title}
               </span>
               <ul className="flex flex-col">
@@ -82,12 +80,12 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
           ))}
 
           <div className="flex flex-col col-span-2 gap-gutter-sm md:col-span-3">
-            <span className="font-mono text-mono-sm uppercase text-on-surface-variant">
+            <span className="font-label text-label-lg text-on-blueprint-variant">
               Workshop Location
             </span>
             <ClubAddress
               address={address}
-              className="text-body-md leading-relaxed text-on-surface-variant"
+              className="text-body-md leading-relaxed text-on-blueprint-variant"
             />
             {contactEmail && (
               <a href={`mailto:${contactEmail}`} className={`${linkClass} w-fit break-all`}>
@@ -112,11 +110,11 @@ export function SiteFooter({ divider = true }: { divider?: boolean }) {
           </div>
         </div>
 
-        <div className="mt-gutter-xl flex flex-col items-start justify-between gap-gutter-sm border-t border-soft-border pt-gutter-lg sm:flex-row sm:items-center">
-          <span className="font-mono text-mono-sm text-on-surface-variant">
+        <div className="mt-gutter-xl flex flex-col items-start justify-between gap-gutter-sm border-t border-blueprint-line pt-gutter-lg sm:flex-row sm:items-center">
+          <span className="font-body text-body-sm text-on-blueprint-variant">
             © {new Date().getFullYear()} BUILD CLUB · Vishnu Institute of Technology
           </span>
-          <span className="font-mono text-mono-sm text-on-surface-variant">
+          <span className="font-body text-body-sm text-on-blueprint-variant">
             Build Beyond the Blueprint.
           </span>
         </div>

@@ -2,19 +2,23 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Razorpay Checkout loads its script here and shows the payment window in a frame of its own
+const razorpay = "https://checkout.razorpay.com https://api.razorpay.com";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Next.js streams page data through inline scripts
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' data: blob:${isDev ? " ws:" : ""}`,
+  `connect-src 'self' data: blob: https://*.razorpay.com${isDev ? " ws:" : ""}`,
+  `frame-src 'self' ${razorpay}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  `form-action 'self' https://api.razorpay.com`,
   "frame-ancestors 'none'",
 ].join("; ");
 

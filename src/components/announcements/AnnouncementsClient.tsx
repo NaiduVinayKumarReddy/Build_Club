@@ -51,7 +51,7 @@ export function AnnouncementsClient({ items }: { items: Announcement[] }) {
                     {item.published_label}
                   </span>
                 </span>
-                <h2 className="font-headline text-headline-sm text-on-surface">{item.title}</h2>
+                <h2 className="font-headline text-headline-md text-on-surface">{item.title}</h2>
                 <span className="font-body text-body-md text-on-surface-variant">
                   {item.summary}
                 </span>

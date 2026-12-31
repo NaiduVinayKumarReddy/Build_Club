@@ -8,8 +8,8 @@ import { ArrowLeft, ExternalLink, GitBranch } from "lucide-react";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
-import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
+import { cn } from "@/lib/utilities/cn";
 import { getProjectBySlug } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
@@ -52,159 +52,135 @@ export default async function ProjectDetailPage({
       {!project.is_published && <DraftPreviewBanner />}
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-        {/* Cinema Title Header */}
-        <section className="border-b border-soft-border bg-mist-mint section-y">
-          <div className="page-container relative z-10 flex flex-col gap-6">
+        <header className="on-dark bg-blueprint text-on-blueprint">
+          <div className="page-container flex flex-col gap-gutter-lg pt-gutter-xl pb-section-sm md:pb-section-md">
             <Link
               href="/projects"
-              className="inline-flex w-fit items-center gap-1.5 font-label text-label-lg text-accent-secondary transition-colors duration-state-change hover:text-primary"
+              className="inline-flex min-h-[32px] w-fit items-center gap-gutter-xs font-label text-label-lg text-on-blueprint-variant transition-colors duration-state-change hover:text-on-blueprint"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back to projects</span>
             </Link>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Badge variant="secondary">{project.category}</Badge>
-              <Badge variant="highlight">{project.status}</Badge>
-              <span className="font-mono text-xs tracking-wider text-titanium">
-                Student Project
-              </span>
-            </div>
-
-              <h1 className="max-w-4xl text-balance font-display text-display-md-mobile text-on-surface md:text-display-md">
+            <div className="grid grid-cols-1 items-end gap-gutter-lg lg:grid-cols-12">
+              <h1 className="poster text-balance font-display text-display-lg-mobile md:text-display-lg lg:col-span-8">
                 {project.title}
               </h1>
-            <p className="max-w-3xl text-base leading-relaxed text-titanium sm:text-lg">
-              {project.tagline}
-            </p>
+              <p className="max-w-[46ch] text-pretty font-body text-body-lg lg:col-span-4">
+                {project.tagline}
+              </p>
+            </div>
           </div>
-        </section>
+        </header>
+        {/* The photo straddles the header and the page */}
+        <div className="bg-[linear-gradient(to_bottom,var(--color-blueprint)_40%,transparent_40%)]">
+          <div className="page-container">
+            <div className="aspect-[4/3] overflow-hidden md:aspect-[2/1]">
+              <CinematicImage
+                src={project.cover_image}
+                alt={project.title}
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover"
+              />
+            </div>
+          </div>
+        </div>
 
-        {/* Hero Frame & Production Credits */}
-        <section className="py-12 lg:py-16">
-          <div className="page-container grid grid-cols-1 gap-10 lg:grid-cols-12">
-            <div className="flex flex-col gap-8 lg:col-span-8">
-              <div
-                data-sensor="scan"
-                className="glass-metal relative h-72 overflow-hidden rounded-md sm:h-[470px]"
-              >
-                <CinematicImage
-                  src={project.cover_image}
-                  alt={project.title}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 66vw"
-                  className="object-cover"
-                />
-              </div>
-
-              <div>
-                <span className="font-mono text-mono-sm uppercase text-secondary">
-                  About This Project
-                </span>
-                <p className="mt-3 text-base leading-relaxed whitespace-pre-line text-titanium">
-                  {project.description}
+        <div className="page-container grid grid-cols-1 gap-section-sm py-section-sm md:py-section-md lg:grid-cols-12">
+          <div className="flex flex-col gap-section-sm lg:col-span-7">
+            <section>
+              <h2 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+                About this project
+              </h2>
+              <p className="mt-gutter-md max-w-[68ch] whitespace-pre-line text-pretty font-body text-body-lg text-on-surface-variant">
+                {project.description}
+              </p>
+            </section>
+            {project.build_notes && (
+              <section className="border-l-4 border-signal pl-gutter-lg">
+                <h2 className="font-headline text-headline-md text-on-surface">What we learned</h2>
+                <p className="mt-gutter-sm max-w-[64ch] whitespace-pre-line text-pretty font-body text-body-lg text-on-surface-variant">
+                  {project.build_notes}
                 </p>
-              </div>
+              </section>
+            )}
+          </div>
 
-              {project.build_notes && (
-                <div className="glass-metal rounded-md border-accent/35 p-6 text-soft-white shadow-xl">
-                  <span className="font-mono text-xs font-bold uppercase tracking-widest text-accent-text">
-                    BUILD NOTES &amp; LESSONS LEARNED
-                  </span>
-                  <p className="mt-2 text-sm leading-relaxed text-titanium [text-wrap:pretty]">
-                    {project.build_notes}
-                  </p>
-                </div>
-              )}
-
-              {photos.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <span className="font-mono text-mono-sm uppercase text-secondary">
-                    Project Photos
-                  </span>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {photos.map((img, i) => (
-                      <div
-                        key={img + i}
-                        data-sensor="scan"
-                        className="glass-metal relative h-56 overflow-hidden rounded"
-                      >
-                        <CinematicImage
-                          src={img}
-                          alt={`${project.title} documentation frame ${i + 1}`}
-                          fill
-                          sizes="(max-width: 768px) 100vw, 33vw"
-                          className="object-cover"
-                        />
-                      </div>
-                    ))}
+          <aside aria-label="Project facts" className="lg:col-span-4 lg:col-start-9">
+            <dl className="border-t-4 border-primary">
+              {(
+                [
+                  ["Status", project.status],
+                  ["Type", project.category],
+                  [
+                    "Built by",
+                    project.contributors.length > 0 && (
+                      <ul>
+                        {project.contributors.map((name) => (
+                          <li key={name}>{name}</li>
+                        ))}
+                      </ul>
+                    ),
+                  ],
+                  ["Tools and technology", project.technologies.join(", ")],
+                ] as Array<[string, React.ReactNode]>
+              )
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <div key={label} className="border-b border-border-strong py-gutter-md">
+                    <dt className="font-body text-body-sm text-on-surface-variant">{label}</dt>
+                    <dd className="mt-gutter-xs break-words font-body text-body-lg text-on-surface">
+                      {value}
+                    </dd>
                   </div>
-                </div>
+                ))}
+            </dl>
+            <div className="mt-gutter-lg flex flex-wrap items-center gap-gutter-sm">
+              {project.demo_url && (
+                <ButtonLink href={project.demo_url} external>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Live demo
+                </ButtonLink>
+              )}
+              {project.repo_url ? (
+                <ButtonLink href={project.repo_url} external variant="secondary">
+                  <GitBranch className="h-4 w-4" aria-hidden="true" />
+                  Source code
+                </ButtonLink>
+              ) : (
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  The source code is not public yet.
+                </p>
               )}
             </div>
+          </aside>
+        </div>
 
-            {/* Film Credits Sidebar */}
-            <aside className="flex flex-col gap-6 lg:col-span-4">
-              <div className="glass-metal rounded-md p-6">
-                <span className="font-mono text-mono-sm uppercase text-secondary">
-                  PROJECT TEAM
-                </span>
-                <ul className="mt-3 space-y-2 text-sm text-soft-white">
-                  {project.contributors.map((c, idx) => (
-                    <li
-                      key={c}
-                      className="glass-metal-subtle flex items-center justify-between rounded px-3 py-2 font-mono text-xs"
-                    >
-                      <span>{c}</span>
-                      <span className="text-xs text-text-muted">
-                        #{String(idx + 1).padStart(2, "0")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="glass-metal rounded-md p-6">
-                <span className="font-mono text-mono-sm uppercase text-secondary">
-                  TOOLS &amp; TECHNOLOGY
-                </span>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {project.technologies.map((tech) => (
-                    <Badge key={tech} variant="neutral">
-                      {tech}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              <div className="glass-metal rounded-md p-6">
-                <span className="font-mono text-mono-sm uppercase text-secondary">
-                  SOURCE &amp; DOCUMENTATION
-                </span>
-                <div className="mt-3 flex flex-col gap-2.5">
-                  {project.repo_url ? (
-                    <ButtonLink href={project.repo_url} external variant="secondary" size="sm">
-                      <GitBranch className="h-4 w-4" aria-hidden="true" />
-                      <span>Source Repository</span>
-                    </ButtonLink>
-                  ) : (
-                    <span className="glass-metal-subtle rounded px-3 py-2 font-mono text-xs text-text-muted">
-                      Source is not public yet
-                    </span>
+        {photos.length > 0 && (
+          <section className="page-container pb-section-sm md:pb-section-md">
+            <h2 className="sr-only">Project photos</h2>
+            <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 md:gap-gutter-lg">
+              {photos.map((img, i) => (
+                <div
+                  key={img + i}
+                  className={cn(
+                    "reveal aspect-[4/3] overflow-hidden",
+                    photos.length % 2 === 1 && i === 0 && "sm:col-span-2 sm:aspect-[2/1]",
                   )}
-
-                  {project.demo_url ? (
-                    <ButtonLink href={project.demo_url} external variant="primary" size="sm">
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                      <span>Live Demo</span>
-                    </ButtonLink>
-                  ) : null}
+                >
+                  <CinematicImage
+                    src={img}
+                    alt={`${project.title}, photo ${i + 1}`}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 50vw"
+                    className="object-cover"
+                  />
                 </div>
-              </div>
-            </aside>
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       <SiteFooter />

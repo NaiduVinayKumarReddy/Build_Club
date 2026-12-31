@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, MoreHorizontal, Pencil, Plus, Search } from "lucide-react";
 import { AdminDialog } from "@/components/admin/AdminDialog";
-import { AdminEventEditor, type SaveResult } from "@/components/admin/AdminEventEditor";
+import { AdminEventEditor, type PaymentMode, type SaveResult } from "@/components/admin/AdminEventEditor";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -205,6 +205,7 @@ export function AdminEventsManager({
   registrations,
   busy,
   permissions,
+  paymentMode,
   startNew,
   onMutate,
 }: {
@@ -219,6 +220,7 @@ export function AdminEventsManager({
     /** May decide the fee and where the money goes. */
     payment: boolean;
   };
+  paymentMode: PaymentMode;
   /** Opens an empty editor straight away (link from the dashboard). */
   startNew: boolean;
   onMutate: EventMutation;
@@ -499,6 +501,7 @@ export function AdminEventsManager({
           initial={editor.initial}
           event={editor.event}
           canEditPayment={permissions.payment}
+          paymentMode={paymentMode}
           takenSlugs={new Set(events.filter((e) => e.id !== editor.event?.id).map((e) => e.slug))}
           onClose={() => setEditor(null)}
           onSave={async ({ id, payload, expectedUpdatedAt, successMessage }) => {

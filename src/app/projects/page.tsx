@@ -35,7 +35,7 @@ export default async function ProjectsPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="OUR PROJECTS"
+          drawing="motors"
           title="Hardware, Robotics &amp; Software Built on Campus."
           description={
             sections.projects

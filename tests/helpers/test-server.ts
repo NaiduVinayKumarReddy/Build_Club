@@ -1,8 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
 import { MongoClient, type Db } from "mongodb";
+import { startRazorpayStub, type RazorpayStub } from "./razorpay-stub";
 
 export type TestRole = "super_admin" | "admin" | "editor" | "moderator" | "student";
 
@@ -10,6 +12,7 @@ export interface TestServer {
   base: string;
   db: Db;
   tokens: Record<TestRole, string>;
+  razorpay: RazorpayStub;
   /** Calls the CMS endpoint the way the admin UI does. */
   cms: (
     role: TestRole,
@@ -84,6 +87,8 @@ export async function startTestServer(port: number, dbName: string): Promise<Tes
     )
   ) as Record<TestRole, string>;
 
+  const razorpay = await startRazorpayStub();
+  const redirect = pathToFileURL(path.resolve(process.cwd(), "tests/helpers/razorpay-redirect.mjs"));
   const nextBin = path.resolve(process.cwd(), "node_modules/next/dist/bin/next");
   const proc: ChildProcess = spawn(process.execPath, [nextBin, "start", "-p", String(port)], {
     env: {
@@ -93,6 +98,10 @@ export async function startTestServer(port: number, dbName: string): Promise<Tes
       MONGO_URI: uri,
       MONGO_DB_NAME: dbName,
       NEXT_PUBLIC_SITE_URL: base,
+      RAZORPAY_KEY_ID: razorpay.keyId,
+      RAZORPAY_KEY_SECRET: razorpay.secret,
+      RAZORPAY_STUB_PORT: String(razorpay.port),
+      NODE_OPTIONS: `--import ${redirect}`,
     },
     stdio: "ignore",
   });
@@ -112,6 +121,7 @@ export async function startTestServer(port: number, dbName: string): Promise<Tes
     base,
     db,
     tokens,
+    razorpay,
     async cms(role, body) {
       const res = await fetch(`${base}/api/admin/resource`, {
         method: "POST",
@@ -125,6 +135,7 @@ export async function startTestServer(port: number, dbName: string): Promise<Tes
     },
     async stop() {
       proc.kill();
+      razorpay.stop();
       await db.dropDatabase();
       await client.close();
     },

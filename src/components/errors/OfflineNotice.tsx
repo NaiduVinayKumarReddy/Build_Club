@@ -19,7 +19,7 @@ export function OfflineNotice() {
     <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center p-gutter-md">
       {!online && (
         <p className="step-enter flex items-center gap-gutter-sm rounded bg-primary px-gutter-md py-gutter-sm font-body text-body-md text-on-primary">
-          <WifiOff className="h-5 w-5 shrink-0 text-workshop-amber" aria-hidden="true" />
+          <WifiOff className="h-5 w-5 shrink-0 text-signal" aria-hidden="true" />
           You are offline. Pages will load again once you reconnect.
         </p>
       )}

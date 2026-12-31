@@ -494,7 +494,7 @@ describe("Tasks 1 & 2: Admin RBAC, Immediate Revocation, Fail-Closed Auth, CSV S
     expect(toggleOpen.status).toBe(200);
 
     const joinOpenHtml = await (await fetch(`${TEST_BASE}/join`)).text();
-    expect(joinOpenHtml).toContain("Membership Application");
+    expect(joinOpenHtml).toContain("Submit Application");
   }, 20_000);
 
   it("allows super_admin to add/remove admins and immediately revokes removed admin access on next request", async () => {

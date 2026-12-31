@@ -1,5 +1,6 @@
 import React from "react";
 import Image, { type ImageProps } from "next/image";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { cn } from "@/lib/utilities/cn";
 
 /** Built-in photos that have a daylight version. CMS content may still point at the originals. */
@@ -72,7 +73,28 @@ export function CinematicImage({ src, alt, className, ...props }: ImageProps) {
         props.fill ? "block h-full w-full" : "inline-block"
       )}
     >
-      <Image src={resolvedSrc} alt={alt} unoptimized={isDynamicSrc} className={className} {...props} />
+      <SafeImage
+        src={resolvedSrc}
+        alt={alt}
+        unoptimized={isDynamicSrc}
+        className={className}
+        {...props}
+        fallback={
+          <span
+            role={alt ? "img" : undefined}
+            aria-label={alt || undefined}
+            className="absolute inset-0 block bg-blueprint"
+          >
+            <Image
+              src="/images/blueprint/motors.webp"
+              alt=""
+              fill
+              sizes={props.sizes}
+              className="object-cover opacity-70"
+            />
+          </span>
+        }
+      />
     </span>
   );
 }

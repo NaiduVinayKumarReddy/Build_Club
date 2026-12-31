@@ -15,7 +15,9 @@ import {
 } from "@/lib/data/repository";
 import { teamGroupLink, teamPlacesTaken, toMemberRegistration } from "@/lib/data/team-registrations";
 import { ensureTeamPass } from "@/lib/data/team-passes";
+import { recoverTeamPayment } from "@/lib/data/team-payments";
 import { getMongoDb } from "@/lib/db/mongodb";
+import { paymentMode } from "@/lib/payments/razorpay";
 import type { ClubEvent } from "@/lib/types/domain";
 import { canRegisterNow, formatIst, getRegistrationState } from "@/lib/utilities/event-time";
 import { teamRules } from "@/lib/validations/team-registration";
@@ -41,6 +43,9 @@ async function whyClosed(event: ClubEvent): Promise<string | null> {
       : `Registration for ${event.title} has not opened yet.`;
   }
   if (!canRegisterNow(state)) return `Registration for ${event.title} is closed.`;
+  if (event.payment_enabled && paymentMode() === "off") {
+    return "Online payment for this event is not set up yet. Please come back later.";
+  }
   if (event.capacity && (await teamPlacesTaken(await getMongoDb(), event.id)) >= event.capacity) {
     return "All team places are taken.";
   }
@@ -58,10 +63,12 @@ export default async function TeamRegistrationPage({ params }: Props) {
   const rules = teamRules(event);
   if (!rules || event.registration_url) redirect(`/events/${event.slug}#register`);
 
-  const [found, closedReason] = await Promise.all([
-    member ? getMemberEventRegistration(event.id, member.email) : null,
-    whyClosed(event),
-  ]);
+  let found = member && (await getMemberEventRegistration(event.id, member.email));
+  if (member && event.payment_enabled && (!found || found.payment?.status === "rejected")) {
+    await recoverTeamPayment(event.id, member.email);
+    found = await getMemberEventRegistration(event.id, member.email);
+  }
+  const closedReason = await whyClosed(event);
   const existing = found && (await ensureTeamPass(await getMongoDb(), found));
   const groupLink = existing && (await teamGroupLink(await getMongoDb(), existing));
 
@@ -74,13 +81,13 @@ export default async function TeamRegistrationPage({ params }: Props) {
             <div className="mx-auto flex max-w-[800px] flex-col gap-gutter-sm">
               <Link
                 href={`/events/${event.slug}`}
-                className="inline-flex min-h-[24px] w-fit items-center gap-gutter-xs font-label text-label-lg text-secondary underline-offset-4 hover:underline"
+                className="inline-flex min-h-[24px] w-fit items-center gap-gutter-xs font-label text-label-lg text-secondary transition-colors duration-state-change hover:text-primary"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Event details
               </Link>
               <p className="font-mono text-mono-sm uppercase text-secondary">Team registration</p>
-              <h1 className="text-balance break-words font-display text-display-md-mobile text-on-surface md:text-display-md">
+              <h1 className="text-balance break-words poster font-display text-display-md-mobile text-on-surface md:text-display-md">
                 {event.title}
               </h1>
             </div>
@@ -97,10 +104,9 @@ export default async function TeamRegistrationPage({ params }: Props) {
                   rules,
                   questions: event.custom_fields ?? [],
                   payment:
-                    event.payment_enabled && event.payment_amount && event.payment_qr
+                    event.payment_enabled && event.payment_amount
                       ? {
                           amount: event.payment_amount,
-                          qr: event.payment_qr,
                           instructions: event.payment_instructions ?? "",
                         }
                       : null,

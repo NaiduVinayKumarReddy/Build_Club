@@ -2,10 +2,12 @@ import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utilities/cn";
 
-type Variant = "primary" | "secondary" | "outline" | "tertiary" | "concrete" | "ghost" | "danger";
+type Variant = "signal" | "light" | "primary" | "secondary" | "outline" | "tertiary" | "concrete" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<Variant, string> = {
+  signal: "border border-signal bg-signal text-on-signal hover:border-[#ff8442] hover:bg-[#ff8442]",
+  light: "border border-on-blueprint text-on-blueprint hover:bg-on-blueprint hover:text-blueprint",
   primary: "border border-primary bg-primary text-on-primary hover:border-secondary hover:bg-secondary",
   secondary: "border border-primary bg-surface text-primary hover:bg-mist-mint",
   outline: "border border-primary text-primary hover:bg-surface",
@@ -23,7 +25,7 @@ const SIZE_CLASSES: Record<Size, string> = {
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className = "") {
   return cn(
-    "inline-flex items-center justify-center gap-gutter-sm rounded font-label text-label-lg transition-[color,background-color,border-color,opacity,scale] duration-state-change ease-state-change active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50",
+    "inline-flex items-center justify-center gap-gutter-sm rounded-sm font-label text-label-lg transition-[color,background-color,border-color,opacity,scale] duration-state-change ease-state-change active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     className

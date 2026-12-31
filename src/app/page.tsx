@@ -1,5 +1,4 @@
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
 import { CmsSlotRenderer } from "@/components/cms/CmsSlotRenderer";
@@ -7,7 +6,7 @@ import { SiteFooter } from "@/components/footer/SiteFooter";
 import { SiteHeader } from "@/components/navigation/SiteHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { DraftingMarks } from "@/components/motion/DraftingMarks";
+import { BuildStage } from "@/components/motion/BuildStage";
 import { EDITORIAL_PHOTOS } from "@/lib/data/editorial-photos";
 import {
   getClubSettings,
@@ -33,37 +32,12 @@ const DEFAULT_INTRO =
   "A community of curious minds, creative thinkers, and ambitious builders turning imagination into working hardware, software, and experimental technology.";
 
 const BUILD_LOOP = [
-  {
-    title: "THINK",
-    detail: "Question how things work.",
-    tone: "bg-surface",
-    number: "text-outline",
-  },
-  {
-    title: "EXPERIMENT",
-    detail: "Wire up rough proofs fast.",
-    tone: "bg-mist-mint",
-    number: "text-on-mist-mint",
-  },
-  {
-    title: "BUILD",
-    detail: "Solder, code, and assemble.",
-    tone: "bg-surface",
-    number: "text-outline",
-  },
-  {
-    title: "BREAK",
-    detail: "Stress-test until limits show.",
-    tone: "bg-surface",
-    number: "text-outline",
-  },
-  { title: "CREATE", detail: "Ship a working system.", tone: "bg-surface", number: "text-outline" },
-  {
-    title: "REPEAT",
-    detail: "Document and start the next.",
-    tone: "bg-surface-container-low",
-    number: "text-secondary",
-  },
+  ["Think", "Question how things work."],
+  ["Experiment", "Wire up rough proofs fast."],
+  ["Build", "Solder, code, and assemble."],
+  ["Break", "Stress-test until limits show."],
+  ["Create", "Ship a working system."],
+  ["Repeat", "Document and start the next."],
 ];
 
 const TRACKS = [
@@ -97,30 +71,25 @@ const WORKSHOP_PHOTOS = [
 
 const container = "page-container";
 const textLink =
-  "inline-flex items-center gap-gutter-xs border-b border-primary pb-gutter-xs font-label text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary";
+  "inline-flex min-h-[44px] items-center gap-gutter-sm font-label text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:text-secondary";
 
 function SectionHeading({
-  eyebrow,
   title,
   href,
   linkLabel,
 }: {
-  eyebrow: string;
   title: string;
   href: string;
   linkLabel: string;
 }) {
   return (
-    <div className="draw-rule flex items-baseline justify-between gap-gutter-md border-b border-soft-border pb-gutter-sm">
-      <div className="flex flex-col gap-gutter-xs">
-        <span className="font-mono text-mono-sm uppercase text-outline">{eyebrow}</span>
-        <h2 className="font-headline text-headline-md text-on-surface">{title}</h2>
-      </div>
-      <Link
-        href={href}
-        className="shrink-0 font-label text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:text-secondary"
-      >
-        {linkLabel} →
+    <div className="flex flex-wrap items-end justify-between gap-x-gutter-lg gap-y-gutter-sm">
+      <h2 className="poster max-w-[14ch] font-display text-display-md-mobile text-on-surface md:text-display-md">
+        {title}
+      </h2>
+      <Link href={href} className={textLink}>
+        {linkLabel}
+        <Icon name="arrow_forward" size={18} className="nudge-x" />
       </Link>
     </div>
   );
@@ -144,6 +113,7 @@ export default async function HomePage() {
 
   const openEvents = events.filter((e) => e.status !== "past");
   const event = openEvents.find((e) => e.featured) ?? openEvents[0] ?? null;
+  const eventOpen = event ? canRegisterNow(getRegistrationState(event)) : false;
   const previewProjects = [...projects]
     .sort((a, b) => Number(b.featured) - Number(a.featured))
     .slice(0, 3);
@@ -165,157 +135,178 @@ export default async function HomePage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {sections.hero && (
-          <section className="blueprint-grid relative isolate overflow-hidden border-b border-soft-border bg-mist-mint">
-            <div className={cn(container, "py-section-sm md:py-section-lg")}>
-              <div className="grid grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12">
-                <div className="flex flex-col items-start gap-gutter-lg lg:col-span-7">
-                  <span className="font-mono text-mono-sm uppercase tracking-wider text-on-surface-variant">
-                    Vishnu Institute of Technology · Student Building Community
-                  </span>
-                  <h1 className="text-balance font-display text-display-lg-mobile text-on-mist-mint md:text-display-lg">
-                    <span className="hero-line">
-                      <span>BUILD BEYOND </span>
-                    </span>
-                    <span className="hero-line">
-                      <span>THE BLUEPRINT.</span>
-                    </span>
-                  </h1>
-                  <div className="flex max-w-prose flex-col gap-gutter-sm">
-                    <p className="font-headline text-headline-sm text-on-mist-mint">
-                      {settings.hero_tagline || DEFAULT_TAGLINE}
-                    </p>
-                    <p className="text-pretty font-body text-body-lg text-on-surface-variant">
-                      {settings.hero_intro || DEFAULT_INTRO}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+          <section className="overflow-hidden bg-mist-mint lg:flex lg:h-[calc(100svh-73px)] lg:min-h-[620px] lg:flex-col">
+            <h1 className="page-container pt-gutter-lg md:pt-gutter-xl lg:pt-gutter-lg">
+              <span className="poster hero-title block font-display text-on-mist-mint">
+                <span className="hero-line">
+                  <span>BUILD BEYOND </span>
+                </span>
+                <span className="hero-line">
+                  <span>THE BLUEPRINT.</span>
+                </span>
+              </span>
+            </h1>
+            <div className="mt-gutter-lg grid grid-cols-1 gap-gutter-xl lg:mt-gutter-lg lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(340px,4fr)_8fr] lg:gap-0">
+              <div className="flex flex-col items-start gap-gutter-md px-gutter-md md:px-gutter-lg lg:justify-end lg:pb-gutter-xl xl:pl-section-sm 2xl:pl-section-md">
+                <p className="max-w-[22ch] text-balance font-headline text-headline-md text-on-mist-mint">
+                  {settings.hero_tagline || DEFAULT_TAGLINE}
+                </p>
+                <p className="max-w-[44ch] text-pretty font-body text-body-lg text-on-surface-variant">
+                  {settings.hero_intro || DEFAULT_INTRO}
+                </p>
+                <div className="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm">
+                  {event ? (
+                    <ButtonLink href={`/events/${event.slug}`} className="max-w-full">
+                      <span className="min-w-0 truncate">
+                        {eventOpen ? `Register for ${event.title}` : event.title}
+                      </span>
+                      <Icon name="arrow_forward" size={18} className="nudge-x shrink-0" />
+                    </ButtonLink>
+                  ) : (
                     <ButtonLink href="#what-we-build">
                       Enter the Workshop
                       <Icon name="arrow_downward" size={18} className="nudge-y" />
                     </ButtonLink>
-                    <ButtonLink href="/join" variant="secondary">
-                      Become a Member
-                    </ButtonLink>
-                  </div>
-                </div>
-
-                <div className="relative lg:col-span-5">
-                  <DraftingMarks />
-                  <figure className="hero-photo relative overflow-hidden rounded-md border border-soft-border bg-surface">
-                    <Image
-                      src={EDITORIAL_PHOTOS.workbench.media_url}
-                      alt="Student engineering workbench with custom robotics chassis, circuit boards, and multimeter in natural daylight"
-                      width={1200}
-                      height={896}
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 40vw"
-                      className="aspect-[4/3] w-full object-cover"
-                    />
-                    <figcaption className="flex items-center justify-between gap-gutter-sm border-t border-soft-border bg-clean-off-white px-gutter-md py-gutter-sm">
-                      <span className="font-mono text-mono-sm text-outline">
-                        OPEN LAB BENCH · VISHNUPUR
-                      </span>
-                      <span className="font-mono text-mono-sm text-secondary">
-                        HARDWARE &amp; SOFTWARE
-                      </span>
-                    </figcaption>
-                  </figure>
+                  )}
+                  <ButtonLink href="/join" variant="outline">
+                    Become a Member
+                  </ButtonLink>
                 </div>
               </div>
+              <BuildStage />
             </div>
           </section>
         )}
 
         <CmsSlotRenderer components={cmsComponents} slot="top" />
 
-        {(sections.marquee || sections.disciplines) && (
-          <section
-            id="what-we-build"
-            className="scroll-mt-[72px] border-b border-soft-border bg-clean-off-white"
-          >
-            <div
-              className={cn(
-                container,
-                "flex flex-col gap-gutter-xl section-y",
-              )}
-            >
-              {sections.marquee && (
-                <div className="flex flex-col gap-gutter-md">
-                  <div className="flex flex-col justify-between gap-gutter-xs sm:flex-row sm:items-baseline">
-                    <span className="font-mono text-mono-sm uppercase text-outline">
-                      Our Build Loop
-                    </span>
-                    <span className="font-body text-body-sm text-on-surface-variant">
-                      Try ideas, test them, fix what breaks, and start again.
-                    </span>
-                  </div>
-                  <ol className="build-loop grid grid-cols-2 border-l border-t border-soft-border sm:grid-cols-3 lg:grid-cols-6">
-                    {BUILD_LOOP.map((step, index) => (
-                      <li
-                        key={step.title}
-                        style={{ "--step": index } as React.CSSProperties}
-                        className={cn(
-                          "relative flex flex-col gap-gutter-xs border-b border-r border-soft-border p-gutter-md",
-                          step.tone,
-                        )}
-                      >
-                        <span className={cn("font-mono text-mono-sm", step.number)}>
-                          {`0${index + 1}`}
-                        </span>
-                        <span className="font-headline text-title-md text-on-surface">
-                          {step.title}
-                        </span>
-                        <span className="font-body text-body-sm text-on-surface-variant">
-                          {step.detail}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-
-              {sections.disciplines && (
-                <div
-                  className={cn(
-                    "grid grid-cols-1 gap-gutter-xl lg:grid-cols-12",
-                    sections.marquee && "border-t border-soft-border pt-gutter-md",
-                  )}
-                >
-                  <div className="flex flex-col gap-gutter-md lg:col-span-5">
-                    <span className="font-mono text-mono-sm uppercase text-outline">
-                      Open to All Students
-                    </span>
-                    <h2 className="text-balance font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
-                      What we build together
-                    </h2>
-                    <p className="text-pretty font-body text-body-md text-on-surface-variant">
-                      BUILD CLUB brings Vishnu Institute of Technology students from every branch
-                      together to turn curiosity into real hardware, software, robotics, and tech
-                      projects.
-                    </p>
-                    <div className="pt-gutter-xs">
-                      <Link href="/about#how-we-build" className={textLink}>
-                        Read our 7-step build process
-                        <Icon name="arrow_forward" size={18} className="nudge-x" />
-                      </Link>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-soft-border lg:col-span-7">
-                    {TRACKS.map(([title, detail]) => (
-                      <div
-                        key={title}
-                        className="reveal track-row flex flex-col justify-between gap-gutter-sm border-b border-soft-border py-gutter-md sm:flex-row sm:items-center"
-                      >
-                        <h3 className="font-headline text-headline-sm text-on-surface">{title}</h3>
-                        <p className="max-w-xl text-pretty font-body text-body-md text-on-surface-variant sm:text-right">
-                          {detail}
-                        </p>
+        {sections.workshop_showcase && event && (
+          <section className="on-dark bg-primary text-on-primary">
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              <div className="flex flex-col items-start gap-gutter-lg px-gutter-md py-section-sm md:px-gutter-lg md:py-section-md lg:col-span-7 xl:pl-section-sm 2xl:pl-section-md">
+                <p className="font-body text-body-lg text-on-blueprint-variant">
+                  {event.status === "ongoing" ? "Happening now" : "Next on the bench"}:{" "}
+                  {event.category}
+                </p>
+                <h2 className="poster max-w-full font-display text-display-lg-mobile md:text-display-lg">
+                  {event.title}
+                </h2>
+                <p className="max-w-[52ch] text-pretty font-body text-body-lg text-on-blueprint">
+                  {event.summary}
+                </p>
+                <dl className="flex flex-wrap gap-x-gutter-xl gap-y-gutter-md">
+                  {[
+                    ["When", event.event_date_label],
+                    ["Where", eventPlace(event)],
+                    ["Places", seatsLabel(event)],
+                  ]
+                    .filter(([, value]) => value)
+                    .map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="font-body text-body-sm text-on-blueprint-variant">{label}</dt>
+                        <dd className="font-headline text-title-md">{value}</dd>
                       </div>
                     ))}
-                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-gutter-sm pt-gutter-sm">
+                  <ButtonLink href={`/events/${event.slug}`} variant="signal">
+                    {eventOpen ? "View details and register" : "View details"}
+                    <Icon name="arrow_forward" size={18} className="nudge-x" />
+                  </ButtonLink>
+                  <ButtonLink href="/events" variant="light">
+                    All events
+                  </ButtonLink>
                 </div>
-              )}
+              </div>
+              <div className="drift aspect-[4/3] overflow-hidden lg:col-span-5 lg:aspect-auto lg:min-h-[520px]">
+                <CinematicImage
+                  src={event.cover_image}
+                  alt=""
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {sections.marquee && (
+          <section id="what-we-build" className="scroll-mt-[72px] bg-surface">
+            <div className={cn(container, "py-section-md md:py-section-lg")}>
+              <h2 className="max-w-[34ch] text-pretty font-headline text-headline-md text-on-surface">
+                Try ideas, test them, fix what breaks, and start again.
+              </h2>
+              <ol className="mt-gutter-xl flex flex-wrap gap-x-[0.6em] gap-y-gutter-lg text-[clamp(28px,4vw,72px)]">
+                {BUILD_LOOP.map(([word, detail]) => (
+                  <li key={word} className="min-w-0">
+                    <h3 className="poster loop-word font-display text-[clamp(64px,8.6vw,168px)] leading-[0.86] tracking-[-0.01em] text-on-surface">
+                      {word === "Break" ? (
+                        <>
+                          <span className="sr-only">Break</span>
+                          <span aria-hidden="true" className="fracture">
+                            <span>Break</span>
+                            <span>Break</span>
+                          </span>
+                        </>
+                      ) : (
+                        word
+                      )}
+                    </h3>
+                    <p className="mt-gutter-sm max-w-[26ch] font-body text-body-md text-on-surface-variant">
+                      {detail}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
+
+        {sections.disciplines && (
+          <section
+            id={sections.marquee ? undefined : "what-we-build"}
+            className="scroll-mt-[72px] bg-surface-container-low"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              <div className="drift aspect-[4/3] overflow-hidden lg:col-span-5 lg:aspect-auto lg:min-h-[680px]">
+                <CinematicImage
+                  src={EDITORIAL_PHOTOS.soldering.media_url}
+                  alt={EDITORIAL_PHOTOS.soldering.alt}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="object-cover"
+                />
+              </div>
+              <div className="flex flex-col gap-gutter-lg px-gutter-md py-section-sm md:px-gutter-lg md:py-section-md lg:col-span-7 lg:pl-section-md xl:pr-section-sm 2xl:pr-section-md">
+                <h2 className="poster font-display text-display-md-mobile text-on-surface md:text-display-md">
+                  What we build together
+                </h2>
+                <p className="max-w-[58ch] text-pretty font-body text-body-lg text-on-surface-variant">
+                  BUILD CLUB brings Vishnu Institute of Technology students from every branch
+                  together to turn curiosity into real hardware, software, robotics, and tech
+                  projects.
+                </p>
+                <ul className="mt-gutter-sm">
+                  {TRACKS.map(([title, detail]) => (
+                    <li
+                      key={title}
+                      className="track-row flex flex-col gap-gutter-xs border-t border-border-strong py-gutter-md last:border-b"
+                    >
+                      <h3 className="font-headline text-[clamp(26px,2.4vw,40px)] font-bold leading-[1.05] font-stretch-[72%] text-on-surface">
+                        {title}
+                      </h3>
+                      <p className="max-w-[60ch] text-pretty font-body text-body-md text-on-surface-variant">
+                        {detail}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/about#how-we-build" className={textLink}>
+                  Read our 7-step build process
+                  <Icon name="arrow_forward" size={18} className="nudge-x" />
+                </Link>
+              </div>
             </div>
           </section>
         )}
@@ -323,157 +314,135 @@ export default async function HomePage() {
         <CmsSlotRenderer components={cmsComponents} slot="middle" />
 
         {sections.workshop_showcase && (
-          <section className="border-b border-soft-border bg-surface">
-            <div className={cn(container, "section-y")}>
-              <div className="grid grid-cols-1 gap-gutter-xl lg:grid-cols-12">
-                <div className="flex flex-col gap-gutter-md lg:col-span-7">
-                  <SectionHeading
-                    eyebrow="Inside the Workshop"
-                    title="Shared workbenches & student builds"
-                    href="/gallery"
-                    linkLabel="Open gallery"
-                  />
-                  <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
-                    {photos.map((item) => (
-                      <figure
-                        key={item.id}
-                        className="reveal self-start overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
-                      >
-                        <div className="aspect-[4/3]">
-                          <CinematicImage
-                            src={item.src}
-                            alt={item.alt}
-                            fill
-                            sizes="(max-width: 640px) 100vw, 20vw"
-                            className="object-cover"
-                          />
-                        </div>
-                        <figcaption className="p-gutter-sm font-mono text-mono-sm text-on-surface-variant">
-                          {item.title}
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-gutter-md lg:col-span-5">
-                  <SectionHeading
-                    eyebrow="Schedule"
-                    title="Upcoming Events"
-                    href="/events"
-                    linkLabel="All events"
-                  />
-                  <div className="flex flex-1 flex-col items-start justify-between gap-gutter-md rounded-md border border-soft-border bg-surface-container-low p-gutter-lg">
-                    <div className="flex flex-col gap-gutter-sm">
-                      <Icon name="event_note" size={24} className="text-secondary" />
-                      {event ? (
-                        <>
-                          <span className="font-mono text-mono-sm uppercase text-outline">
-                            {event.category} · {event.event_date_label}
-                          </span>
-                          <h3 className="text-balance font-headline text-headline-sm text-on-surface">
-                            {event.title}
-                          </h3>
-                          <p className="text-pretty font-body text-body-md text-on-surface-variant">
-                            {event.summary}
-                          </p>
-                          <p className="font-body text-body-sm text-on-surface-variant">
-                            {[eventPlace(event), seatsLabel(event)].filter(Boolean).join(" · ")}
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <h3 className="text-balance font-headline text-headline-sm text-on-surface">
-                            No workshops scheduled right now
-                          </h3>
-                          <p className="text-pretty font-body text-body-md text-on-surface-variant">
-                            New build nights, hardware jams, and open lab sessions are published on
-                            the Events board as soon as dates are confirmed.
-                          </p>
-                        </>
+          <section className="bg-surface">
+            <div className={cn(container, "flex flex-col gap-gutter-xl py-section-md md:py-section-lg")}>
+              <SectionHeading title="Inside the workshop" href="/gallery" linkLabel="Open gallery" />
+              <div className="grid grid-cols-2 gap-gutter-md md:grid-cols-12 md:gap-gutter-lg">
+                {photos.map((item, index) => (
+                  <figure
+                    key={item.id}
+                    className={cn(
+                      "reveal flex flex-col gap-gutter-sm",
+                      index === 0
+                        ? "col-span-2 md:col-span-7 md:row-span-2"
+                        : "md:col-span-4",
+                      index === 1 && "md:col-start-9",
+                      index === 2 && "md:col-start-8",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "overflow-hidden",
+                        index === 0 ? "aspect-[4/3] md:min-h-0 md:flex-1" : "aspect-[4/3]",
                       )}
+                    >
+                      <CinematicImage
+                        src={item.src}
+                        alt={item.alt}
+                        fill
+                        sizes={index === 0 ? "(max-width: 768px) 100vw, 58vw" : "(max-width: 768px) 50vw, 33vw"}
+                        className="object-cover"
+                      />
                     </div>
-                    <Link href={event ? `/events/${event.slug}` : "/events"} className={textLink}>
-                      {event
-                        ? canRegisterNow(getRegistrationState(event))
-                          ? "View details and register"
-                          : "View details"
-                        : "Check events archive"}
-                      <Icon name="arrow_forward" size={16} className="nudge-x" />
-                    </Link>
-                  </div>
-                </div>
+                    <figcaption className="font-body text-body-sm text-on-surface-variant">
+                      {item.title}
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
+              {!event && (
+                <div className="flex flex-col items-start gap-gutter-sm border-t border-border-strong pt-gutter-lg md:flex-row md:items-center md:justify-between">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h3 className="font-headline text-headline-sm text-on-surface">
+                      No workshops scheduled right now
+                    </h3>
+                    <p className="max-w-[60ch] font-body text-body-md text-on-surface-variant">
+                      New build nights, hardware jams, and open lab sessions are published on the
+                      Events page as soon as dates are confirmed.
+                    </p>
+                  </div>
+                  <Link href="/events" className={textLink}>
+                    See past events
+                    <Icon name="arrow_forward" size={18} className="nudge-x" />
+                  </Link>
+                </div>
+              )}
             </div>
           </section>
         )}
 
         {/* Optional sections: only shown once switched on and filled in the CMS */}
         {previewProjects.length > 0 && (
-          <section className="border-b border-soft-border bg-clean-off-white">
-            <div
-              className={cn(
-                container,
-                "flex flex-col gap-gutter-md section-y",
-              )}
-            >
-              <SectionHeading
-                eyebrow="Student Projects"
-                title="Built on our benches"
-                href="/projects"
-                linkLabel="All projects"
-              />
-              <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-3">
-                {previewProjects.map((project) => (
+          <section className="on-dark bg-blueprint text-on-blueprint">
+            <div className={cn(container, "py-section-md md:py-section-lg")}>
+              <div className="grid grid-cols-1 gap-x-gutter-xl gap-y-section-sm lg:grid-cols-12">
+                {previewProjects.map((project, index) => (
                   <Link
                     key={project.id}
                     href={`/projects/${project.slug}`}
-                    className="reveal group flex flex-col gap-gutter-sm"
+                    className={cn(
+                      "group flex flex-col gap-gutter-md",
+                      index === 0 ? "lg:col-span-7 lg:row-span-2" : "lg:col-span-4 lg:col-start-9",
+                    )}
                   >
-                    <div className="aspect-[4/3] overflow-hidden rounded-md border border-soft-border">
+                    {index === 0 && (
+                      <h2 className="poster mb-gutter-md font-display text-display-lg-mobile text-on-blueprint md:text-display-lg">
+                        Built on our benches
+                      </h2>
+                    )}
+                    <div className="reveal aspect-[4/3] overflow-hidden">
                       <CinematicImage
                         src={project.cover_image}
                         alt=""
                         fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="object-cover"
+                        sizes={index === 0 ? "(max-width: 1024px) 100vw, 58vw" : "(max-width: 1024px) 100vw, 33vw"}
+                        className="object-cover transition-transform duration-700 ease-glide group-hover:scale-[1.03]"
                       />
                     </div>
-                    <span className="font-mono text-mono-sm uppercase text-outline">
-                      {project.category}
-                    </span>
-                    <h3 className="font-headline text-title-md text-on-surface group-hover:text-secondary">
-                      {project.title}
-                    </h3>
-                    <p className="font-body text-body-sm text-on-surface-variant">
-                      {project.tagline}
-                    </p>
+                    <div className="flex flex-col gap-gutter-xs">
+                      <h3
+                        className={cn(
+                          "font-headline transition-colors duration-state-change group-hover:text-white",
+                          index === 0 ? "text-headline-md" : "text-headline-sm",
+                        )}
+                      >
+                        {project.title}
+                      </h3>
+                      <p className="max-w-[56ch] font-body text-body-md text-on-blueprint-variant">
+                        {project.tagline}
+                      </p>
+                    </div>
                   </Link>
                 ))}
+              </div>
+              <div className="pt-gutter-xl">
+                <ButtonLink href="/projects" variant="light">
+                  See all projects
+                  <Icon name="arrow_forward" size={18} className="nudge-x" />
+                </ButtonLink>
               </div>
             </div>
           </section>
         )}
 
         {announcements.length > 0 && (
-          <section className="border-b border-soft-border bg-surface">
+          <section className="bg-surface">
             <div
               className={cn(
                 container,
-                "flex flex-col gap-gutter-md section-y",
+                "flex flex-col gap-gutter-lg section-y",
               )}
             >
               <SectionHeading
-                eyebrow="Notices"
                 title="Announcements"
                 href="/announcements"
                 linkLabel="All notices"
               />
-              <ul>
+              <ul className="border-t border-border-strong">
                 {announcements.slice(0, 3).map((notice) => (
                   <li
                     key={notice.id}
-                    className="flex flex-col gap-gutter-xs border-b border-soft-border py-gutter-sm"
+                    className="flex flex-col gap-gutter-xs border-b border-soft-border py-gutter-md"
                   >
                     <h3 className="font-headline text-title-md text-on-surface">{notice.title}</h3>
                     <p className="font-body text-body-sm text-on-surface-variant">
@@ -489,22 +458,12 @@ export default async function HomePage() {
         <CmsSlotRenderer components={cmsComponents} slot="bottom" />
 
         {sections.join_banner && (
-          <section className="border-b border-soft-border bg-muted-teal">
-            <div
-              className={cn(
-                container,
-                "flex flex-col justify-between gap-gutter-lg section-y md:flex-row md:items-center",
-              )}
-            >
-              <div className="flex flex-col gap-gutter-xs">
-                <span className="font-mono text-mono-sm uppercase text-on-muted-teal">
-                  BUILD CLUB · VIT BHIMAVARAM
-                </span>
-                <h2 className="text-balance font-display text-display-md-mobile text-on-muted-teal md:text-display-md">
-                  THE END? NO, THE NEXT BUILD STARTS HERE.
-                </h2>
-              </div>
-              <ButtonLink href="/join" size="lg" className="shrink-0">
+          <section className="bg-signal text-on-signal">
+            <div className={cn(container, "flex flex-col items-start gap-gutter-xl py-section-md md:py-section-lg")}>
+              <h2 className="poster max-w-[17ch] font-display text-[clamp(56px,9.6vw,184px)] leading-[0.86] tracking-[-0.01em]">
+                The end? No, the next build starts here.
+              </h2>
+              <ButtonLink href="/join" size="lg">
                 Join Us
                 <Icon name="arrow_forward" size={18} className="nudge-x" />
               </ButtonLink>
@@ -513,7 +472,7 @@ export default async function HomePage() {
         )}
       </main>
 
-      <SiteFooter divider={false} />
+      <SiteFooter />
     </div>
   );
 }

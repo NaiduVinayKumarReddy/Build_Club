@@ -9,7 +9,6 @@ import { fieldErrorsFrom } from "@/lib/validations/messages";
 import { adminEventDraftSchema } from "@/lib/validations/schemas";
 import {
   normalizePhone,
-  paymentReferenceKey,
   teamRegistrationSchema,
   teamRules,
 } from "@/lib/validations/team-registration";
@@ -28,12 +27,10 @@ const team = (size: number, extra: object = {}) => ({
   submission_key: "attempt-0001",
   team_name: "  Torque   Titans ",
   members: Array.from({ length: size }, (_, i) => member(i)),
-  payment_reference: " 4123 5678-9012 ",
-  payment_proof_id: "proof-12345678",
   ...extra,
 });
-const errorsOf = (input: unknown, paid = true) =>
-  fieldErrorsFrom(teamRegistrationSchema(rules, paid).safeParse(input).error?.issues ?? []);
+const errorsOf = (input: unknown) =>
+  fieldErrorsFrom(teamRegistrationSchema(rules).safeParse(input).error?.issues ?? []);
 
 describe("NEXORA draft", () => {
   it("asks for exactly four or five members, stays private and invents nothing", () => {
@@ -50,22 +47,21 @@ describe("NEXORA draft", () => {
     expect(event.starts_at).toBeNull();
   });
 
-  it("opens in the editor and can be saved as a draft, but not published without a fee and code", () => {
+  it("opens in the editor and can be saved as a draft, but not published without a fee", () => {
     expect(adminEventDraftSchema.safeParse(event).success).toBe(true);
     const draft = toEventDraft(event);
     expect(checkEventDraft(draft, false)).toEqual({});
     expect(checkEventDraft({ ...draft, registration_status: "open" }, true)).toMatchObject({
       payment_amount: expect.any(String),
-      payment_qr: expect.any(String),
     });
   });
 
-  it("can be announced early, but registration cannot open before the fee and code exist", () => {
+  it("can be announced early, but registration cannot open before the fee exists", () => {
     const announced = { ...event, ...NEXORA_ANNOUNCEMENT } as unknown as ClubEvent;
     expect(checkEventDraft(toEventDraft(announced), true)).toEqual({});
     expect(getRegistrationState(announced)).toBe("not_open");
     expect(getRegistrationState({ ...announced, registration_status: "open" })).toBe("not_open");
-    const ready = { ...announced, payment_amount: 100, payment_qr: "/api/media/x" };
+    const ready = { ...announced, payment_amount: 100 };
     expect(getRegistrationState(ready)).toBe("closed");
     expect(getRegistrationState({ ...ready, registration_status: "open" })).toBe("open");
   });
@@ -74,10 +70,9 @@ describe("NEXORA draft", () => {
 describe("team submission rules", () => {
   it("accepts four and five members and tidies the input", () => {
     for (const size of [4, 5]) expect(errorsOf(team(size))).toEqual({});
-    const data = teamRegistrationSchema(rules, true).parse(team(4));
+    const data = teamRegistrationSchema(rules).parse(team(4));
     expect(data.team_name).toBe("Torque Titans");
     expect(data.members[0].roll_number).toBe("26PA5A1210");
-    expect(paymentReferenceKey(data.payment_reference)).toBe("412356789012");
   });
 
   it("treats every way of writing a mobile number as the same ten digits", () => {
@@ -89,7 +84,7 @@ describe("team submission rules", () => {
     // Teams saved, or events set up, before numbers were collected still work
     const older = teamRules({ ...event, team_member_fields: ["roll_number", "year_of_study", "branch"] } as ClubEvent)!;
     const members = team(4).members.map((m) => ({ ...m, phone: undefined }));
-    expect(teamRegistrationSchema(older, true).safeParse({ ...team(4), members }).success).toBe(true);
+    expect(teamRegistrationSchema(older).safeParse({ ...team(4), members }).success).toBe(true);
   });
 
   it("refuses three and six members", () => {
@@ -110,14 +105,6 @@ describe("team submission rules", () => {
       "members.1.year_of_study",
       "members.3.roll_number",
     ]);
-  });
-
-  it("requires a plausible reference and a screenshot only when there is a fee", () => {
-    for (const payment_reference of ["", "   ", "123", "<script>", "a".repeat(60)]) {
-      expect(errorsOf(team(4, { payment_reference })).payment_reference, payment_reference).toBeTruthy();
-    }
-    expect(errorsOf(team(4, { payment_proof_id: "" })).payment_proof_id).toBeTruthy();
-    expect(errorsOf(team(4, { payment_reference: "", payment_proof_id: "" }), false)).toEqual({});
   });
 });
 

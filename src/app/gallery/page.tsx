@@ -35,7 +35,8 @@ export default async function GalleryPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="GALLERY"
+          drawing="bench"
+          tone="mint"
           title="Inside the Workshop"
           description={
             sections.gallery

@@ -24,7 +24,7 @@ const inlineLink =
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-gutter-md">
-      <h2 className="font-headline text-headline-md text-on-surface">{title}</h2>
+      <h2 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">{title}</h2>
       {children}
     </section>
   );
@@ -203,7 +203,7 @@ export function EventStory({
             {speakers.map((person) => (
               <li key={person.name + person.role} className="flex items-start gap-gutter-md">
                 {person.photo_url && (
-                  <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-soft-border">
+                  <span className="relative h-20 w-20 shrink-0 overflow-hidden">
                     <CinematicImage
                       src={person.photo_url}
                       alt=""
@@ -382,7 +382,7 @@ export function EventStory({
               <p className="font-mono text-mono-sm uppercase text-secondary">
                 {event.category} · {event.event_date_label}
               </p>
-              <h1 className="max-w-[20ch] text-balance break-words font-display text-display-lg-mobile text-on-surface md:text-display-lg">
+              <h1 className="max-w-[20ch] text-balance break-words poster font-display text-display-lg-mobile text-on-surface md:text-display-lg">
                 {event.title}
               </h1>
               <p className="max-w-[60ch] text-pretty font-body text-body-lg text-on-surface-variant">
@@ -393,18 +393,18 @@ export function EventStory({
           {/* The photo straddles the mint band and the page */}
           <div className="bg-[linear-gradient(to_bottom,var(--color-mist-mint)_50%,transparent_50%)]">
             <div className={container}>
-              <div className="aspect-[4/3] overflow-hidden rounded-md border border-soft-border sm:aspect-[2/1]">
+              <div className="aspect-[4/3] overflow-hidden sm:aspect-[2/1]">
                 {cover}
               </div>
             </div>
           </div>
         </>
       ) : (
-        <header className="border-b border-soft-border bg-mist-mint section-y">
+        <header className="bg-mist-mint section-y">
           <div className={cn(container, "flex flex-col gap-gutter-lg")}>
             {backLink}
-            <div className="grid grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12">
-              <div className="flex min-w-0 flex-col gap-gutter-md lg:col-span-7">
+            <div className="grid grid-cols-1 items-stretch gap-gutter-xl lg:grid-cols-12">
+              <div className="flex min-w-0 flex-col gap-gutter-lg lg:col-span-7">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   {event.status === "ongoing" && <Badge variant="accent">Happening now</Badge>}
                   <Badge variant={state === "full" ? "warning" : "neutral"}>
@@ -412,7 +412,7 @@ export function EventStory({
                   </Badge>
                   <Badge>{event.category}</Badge>
                 </div>
-                <h1 className="text-balance break-words font-display text-display-md-mobile text-on-surface md:text-display-md">
+                <h1 className="text-balance break-words poster font-display text-display-md-mobile text-on-surface md:text-display-lg">
                   {event.title}
                 </h1>
                 <p className="max-w-[60ch] text-pretty font-body text-body-lg text-on-surface-variant">
@@ -425,7 +425,7 @@ export function EventStory({
                   </ButtonLink>
                 )}
               </div>
-              <div className="aspect-[4/3] overflow-hidden rounded-md border border-soft-border lg:col-span-5">
+              <div className="aspect-[4/3] overflow-hidden lg:col-span-5 lg:aspect-auto lg:min-h-[420px]">
                 {cover}
               </div>
             </div>
@@ -446,7 +446,7 @@ export function EventStory({
           )}
         >
           {event.notice && (
-            <p className="border-l-4 border-workshop-amber bg-warning-container px-gutter-md py-gutter-md font-body text-body-md text-on-warning-container">
+            <p className="border-l-4 border-signal bg-warning-container px-gutter-md py-gutter-md font-body text-body-md text-on-warning-container">
               {event.notice}
             </p>
           )}
@@ -470,7 +470,7 @@ export function EventStory({
         ) : (
           registration && (
             <aside id="register" className="scroll-mt-24 lg:col-span-5">
-              <div className="flex flex-col gap-gutter-md rounded-md border border-soft-border bg-surface p-gutter-lg lg:sticky lg:top-24">
+              <div className="flex flex-col gap-gutter-md border-t-4 border-signal bg-surface-container-low p-gutter-lg lg:sticky lg:top-24">
                 {registration}
               </div>
             </aside>
@@ -495,7 +495,7 @@ export function EventStory({
             <ul className="grid grid-cols-1 gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3">
               {related.map((item) => (
                 <li key={item.id} className="group relative flex flex-col gap-gutter-sm">
-                  <span className="block aspect-[16/9] overflow-hidden rounded-md border border-soft-border">
+                  <span className="block aspect-[16/9] overflow-hidden">
                     <CinematicImage
                       src={item.cover_image}
                       alt=""

@@ -16,9 +16,7 @@ export const metadata = {
   alternates: { canonical: "/contact" },
 };
 
-const panel =
-  "flex flex-col gap-gutter-sm rounded-md border border-soft-border bg-clean-off-white p-gutter-lg";
-const channelLink = "w-fit break-all font-body text-body-md text-secondary transition-colors duration-state-change hover:text-primary";
+const channelLink = "w-fit break-all inline-flex min-h-[32px] items-center font-body text-body-lg text-secondary transition-colors duration-state-change hover:text-primary";
 
 export default async function ContactPage() {
   const [cmsComponents, chrome] = await Promise.all([
@@ -36,7 +34,7 @@ export default async function ContactPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="Contact Us"
+          drawing="drafting"
           title="Get in Touch with BUILD CLUB"
           description="Ask about joining, planning a workshop, or working together across branches."
         />
@@ -47,34 +45,19 @@ export default async function ContactPage() {
           <div className="page-container section-y">
             <div className="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
               <div className="flex flex-col gap-gutter-lg lg:col-span-5">
-                <div className={panel}>
-                  <span className="font-mono text-mono-sm uppercase text-secondary">
-                    Workshop Desk
-                  </span>
-                  <h2 className="font-headline text-headline-sm text-on-surface">
-                    BUILD CLUB — VIT Bhimavaram
+                <div className="flex flex-col gap-gutter-md">
+                  <h2 className="poster font-display text-display-md-mobile text-on-surface md:text-display-md">
+                    Come by the workshop
                   </h2>
-                  <p className="text-pretty font-body text-body-md text-on-surface-variant">
-                    Student engineering community for hardware, robotics, software, and hands-on
-                    building.
-                  </p>
-                </div>
-
-                <div className={panel}>
-                  <span className="font-mono text-mono-sm uppercase text-outline">
-                    Workshop Address
-                  </span>
                   <ClubAddress
                     address={address}
-                    className="text-body-md leading-relaxed text-on-surface"
+                    className="text-headline-sm font-normal leading-relaxed text-on-surface"
                   />
                 </div>
 
                 {showChannels && (
-                  <div className={panel}>
-                    <span className="font-mono text-mono-sm uppercase text-outline">
-                      Direct Channels
-                    </span>
+                  <div className="flex flex-col gap-gutter-sm border-t border-border-strong pt-gutter-lg">
+                    <h3 className="font-headline text-headline-sm text-on-surface">Direct channels</h3>
                     {email && (
                       <a href={`mailto:${email}`} className={channelLink}>
                         {email}
@@ -111,15 +94,10 @@ export default async function ContactPage() {
               </div>
 
               <div className="lg:col-span-7">
-                <div className="flex flex-col gap-gutter-lg rounded-md border border-soft-border bg-clean-off-white p-gutter-lg md:p-gutter-xl">
-                  <div className="flex flex-col gap-gutter-xs border-b border-soft-border pb-gutter-md">
-                    <span className="font-mono text-mono-sm uppercase text-outline">
-                      Direct Message
-                    </span>
-                    <h2 className="font-headline text-headline-md text-on-surface">
-                      Send a Message
-                    </h2>
-                  </div>
+                <div className="flex flex-col gap-gutter-lg border-t-4 border-primary bg-surface-container-low p-gutter-lg md:p-section-sm">
+                  <h2 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+                    Send a message
+                  </h2>
                   <ContactForm />
                 </div>
               </div>

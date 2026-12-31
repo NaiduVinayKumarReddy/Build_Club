@@ -14,7 +14,7 @@ export function DraftingMarks() {
       {CORNERS.map((corner) => (
         <span
           key={corner}
-          className={`drafting-mark absolute h-7 w-7 border-workshop-amber lg:h-10 lg:w-10 ${corner}`}
+          className={`drafting-mark absolute h-7 w-7 border-signal lg:h-10 lg:w-10 ${corner}`}
         />
       ))}
     </span>

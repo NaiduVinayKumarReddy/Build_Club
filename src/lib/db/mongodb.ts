@@ -128,6 +128,9 @@ async function ensureIndexes(db: Db, dbName: string): Promise<void> {
         { "pass.token": 1 },
         { unique: true, partialFilterExpression: { "pass.token": { $type: "string" } } }
       ),
+      db.collection("payment_orders").createIndex({ order_id: 1 }, { unique: true }),
+      db.collection("payment_orders").createIndex({ event_id: 1, "owner.email": 1, status: 1 }),
+      db.collection("payment_orders").createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),
       db.collection("payment_proofs").createIndex({ id: 1 }, { unique: true }),
       db.collection("payment_proofs").createIndex({ event_id: 1, registration_id: 1 }),
       db.collection("payment_proofs").createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),

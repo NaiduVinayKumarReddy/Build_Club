@@ -86,13 +86,17 @@ export type EventTeamMember = Record<Exclude<TeamMemberField, "phone">, string> 
 export type PaymentStatus = "pending" | "verified" | "rejected";
 
 export interface RegistrationPayment {
+  /** Paid online. Without it the team sent a reference and a screenshot for the club to check. */
+  provider?: "razorpay";
+  order_id?: string;
   /** Fee at the time of submission, in rupees. */
   amount: number;
+  /** Razorpay's payment ID, or the reference the team typed in. */
   reference: string;
   /** Reference without spaces and dashes, for spotting a reused payment. */
   reference_key: string;
-  proof_id: string;
-  proof_name: string;
+  proof_id?: string;
+  proof_name?: string;
   status: PaymentStatus;
   submitted_at: string;
   reviewed_by?: string | null;
@@ -145,10 +149,11 @@ export interface ClubEvent {
   team_max_size?: number;
   /** Details that must be filled in for every member. */
   team_member_fields?: TeamMemberField[];
-  /** The team pays by QR code and submits proof with the registration. */
+  /** The team pays online while it registers. */
   payment_enabled?: boolean;
   /** Fee per team, in rupees. */
   payment_amount?: number | null;
+  /** From the time before online payment. Kept with the event, no longer shown. */
   payment_qr?: string;
   payment_instructions?: string;
   /** Verifying the payment also confirms the registration. */

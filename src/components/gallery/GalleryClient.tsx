@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { PhotoViewer } from "@/components/ui/PhotoViewer";
 import { tabElementId, UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import type { GalleryItem } from "@/lib/types/domain";
+import { cn } from "@/lib/utilities/cn";
 import { inputBaseClass } from "@/components/ui/FormField";
 import {
   galleryCategories,
@@ -87,23 +88,34 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {filtered.map((item, position) => (
+          <div className="grid grid-flow-dense grid-cols-2 gap-x-gutter-md gap-y-gutter-lg md:gap-x-gutter-lg md:gap-y-gutter-xl lg:grid-cols-4">
+            {filtered.map((item, position) => {
+              const large = position % 7 === 0 && filtered.length > 3;
+              return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setOpenId(item.id)}
-                className="reveal group flex flex-col gap-gutter-sm rounded-md text-left"
+                className={cn(
+                  "reveal group flex flex-col gap-gutter-sm text-left",
+                  large && "col-span-2 row-span-2",
+                  large && position % 14 === 7 && "lg:col-start-3",
+                )}
               >
-                <span className="relative block w-full overflow-hidden rounded-md border border-soft-border bg-clean-off-white">
-                  <span className="block aspect-[4/3]">
+                <span
+                  className={cn(
+                    "relative block w-full overflow-hidden",
+                    large ? "aspect-[4/3] lg:aspect-auto lg:min-h-0 lg:flex-1" : "aspect-square sm:aspect-[4/3]",
+                  )}
+                >
+                  <span className="absolute inset-0 block">
                     <CinematicImage
                       src={item.thumbnail_url || item.media_url}
                       alt=""
                       fill
                       priority={position < 3}
-                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.02]"
+                      sizes={large ? "(max-width: 1024px) 100vw, 50vw" : "(max-width: 1024px) 50vw, 25vw"}
+                      className="object-cover transition-transform duration-700 ease-glide group-hover:scale-[1.04]"
                     />
                   </span>
                   {item.media_type === "video" && (
@@ -113,11 +125,11 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                     </span>
                   )}
                 </span>
-                <span className="flex w-full items-baseline justify-between gap-gutter-sm">
-                  <span className="min-w-0 break-words font-headline text-title-md text-on-surface">
+                <span className="flex w-full flex-col gap-x-gutter-sm">
+                  <span className="min-w-0 break-words font-headline text-body-md font-semibold text-on-surface sm:text-title-md">
                     {item.title}
                   </span>
-                  <span className="max-w-[50%] break-words text-right font-mono text-mono-sm uppercase text-outline">
+                  <span className="break-words font-body text-body-sm text-on-surface-variant">
                     {item.category}
                   </span>
                 </span>
@@ -127,7 +139,8 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   </span>
                 )}
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

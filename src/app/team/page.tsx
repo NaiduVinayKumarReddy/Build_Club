@@ -35,7 +35,7 @@ export default async function TeamPage() {
 
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <PageBanner
-            eyebrow="OUR TEAM"
+            drawing="arms"
             title="Meet Our Team."
             description="Student leads, faculty mentors, and workshop coordinators will be listed here soon."
           />
@@ -72,7 +72,7 @@ export default async function TeamPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="OUR TEAM"
+          drawing="arms"
           title="Meet Our Team."
           description="Faculty mentors, student leads, core builders, and workshop coordinators guiding BUILD CLUB."
         />

@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { getMongoDb, isMongoConfigured } from "@/lib/db/mongodb";
-import { paymentProofs } from "@/lib/data/payment-proofs";
+import { ensureTeamPass } from "@/lib/data/team-passes";
 import { cleanCustomResponses, isPublicEvent } from "@/lib/data/repository";
 import type { MemberSessionUser } from "@/lib/auth/member-jwt";
 import type { ClubEvent, EventRegistration, RegistrationPayment } from "@/lib/types/domain";
@@ -9,23 +9,22 @@ import { canRegisterNow, getRegistrationState } from "@/lib/utilities/event-time
 import { fieldErrorsFrom } from "@/lib/validations/messages";
 import {
   normalizeRoll,
-  paymentReferenceKey,
   teamRegistrationSchema,
   teamRules,
+  type TeamSubmission,
 } from "@/lib/validations/team-registration";
 
 export type TeamResult =
   | { ok: true; registration: EventRegistration; created: boolean; groupLink?: string | null }
   | { ok: false; status: number; error: string; fieldErrors?: Record<string, string> };
 
+type Refused = Extract<TeamResult, { ok: false }>;
+
 const refuse = (
   status: number,
   error: string,
   fieldErrors?: Record<string, string>
-): TeamResult => ({ ok: false, status, error, fieldErrors });
-
-const REUSED_REFERENCE =
-  "This transaction reference is already used by another registration. Check it, or contact the club.";
+): Refused => ({ ok: false, status, error, fieldErrors });
 
 // No 0/O or 1/I, so the code can be read out over the phone
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -82,7 +81,7 @@ export async function openTeamEvent(
         ? "Registration for this event has not opened yet."
         : `Registration for this event is closed.${
             event.payment_enabled
-              ? " If you have already paid, contact the club with your transaction reference."
+              ? " If you have already paid, contact the club with your payment ID."
               : ""
           }`;
     return { ok: false, status: 400, error };
@@ -98,60 +97,29 @@ export async function teamPlacesTaken(db: Db, eventId: string): Promise<number> 
   });
 }
 
-const duplicateField = (err: unknown): "reference" | "other" | null => {
-  const message = err instanceof Error ? err.message : "";
-  if (!message.includes("E11000")) return null;
-  return message.includes("reference_key") ? "reference" : "other";
+export type TeamOwner = { id: string; email: string; roll_number: string };
+export type TeamDetails = Pick<TeamSubmission, "submission_key" | "team_name" | "members"> & {
+  custom_responses: Record<string, string | boolean>;
 };
+type CheckedTeam = { event: ClubEvent; existing: EventRegistration | null; team: TeamDetails };
 
-/**
- * Saves a team. Sending the same attempt again, after a lost reply or at the very same moment,
- * answers with the entry that was saved instead of an error about the reference being in use.
- */
-export async function submitTeamRegistration(
-  member: MemberSessionUser,
-  body: Record<string, unknown>
-): Promise<TeamResult> {
-  if (!isMongoConfigured()) return refuse(503, "Registration is unavailable right now.");
-  const db = await getMongoDb();
-  const result = await saveTeam(db, member, body);
-  if (result.ok) return { ...result, groupLink: await teamGroupLink(db, result.registration) };
-  if (typeof body.submission_key !== "string") return result;
-  const saved = await db.collection<EventRegistration>("event_registrations").findOne(
-    {
-      event_id: String(body.event_id),
-      email: member.email.toLowerCase(),
-      submission_key: body.submission_key,
-    },
-    { projection: { _id: 0 } }
-  );
-  return saved
-    ? {
-        ok: true,
-        registration: toMemberRegistration(saved),
-        created: false,
-        groupLink: await teamGroupLink(db, saved),
-      }
-    : result;
-}
-
-async function saveTeam(
+/** Everything that must be right before a team is stored, or asked to pay. */
+export async function checkTeam(
   db: Db,
   member: MemberSessionUser,
   body: Record<string, unknown>
-): Promise<TeamResult> {
-  const regs = db.collection<EventRegistration>("event_registrations");
-  const email = member.email.toLowerCase();
+): Promise<({ ok: true } & CheckedTeam) | Refused> {
   const eventId = typeof body.event_id === "string" ? body.event_id : "";
-
-  const existing = await regs.findOne({ event_id: eventId, email }, { projection: { _id: 0 } });
+  const existing = await db
+    .collection<EventRegistration>("event_registrations")
+    .findOne({ event_id: eventId, email: member.email.toLowerCase() }, { projection: { _id: 0 } });
   const correcting = existing?.status === "pending" && existing.payment?.status === "rejected";
   if (existing && !correcting) {
     return refuse(409, "You have already registered a team for this event.");
   }
 
   const open = await openTeamEvent(db, eventId);
-  // A rejected payment can still be corrected after registration closes, while the event is public
+  // A rejected payment can still be replaced after registration closes, while the event is public
   if (!open.ok && !(correcting && open.status === 400)) return refuse(open.status, open.error);
   const event = open.ok
     ? open.event
@@ -159,12 +127,7 @@ async function saveTeam(
   const rules = event && teamRules(event);
   if (!event || !rules) return refuse(400, "This event does not take team registrations.");
 
-  const paid = Boolean(event.payment_enabled);
-  if (paid && !(event.payment_amount && event.payment_qr)) {
-    return refuse(400, "Payment for this event is not set up yet. Please try again later.");
-  }
-
-  const parsed = teamRegistrationSchema(rules, paid).safeParse(body);
+  const parsed = teamRegistrationSchema(rules).safeParse(body);
   const custom = cleanCustomResponses(event, body.custom_responses);
   const fieldErrors = {
     ...fieldErrorsFrom(parsed.error?.issues ?? []),
@@ -175,65 +138,42 @@ async function saveTeam(
   if (!parsed.success || Object.keys(fieldErrors).length > 0) {
     return refuse(400, "Some details still need attention.", fieldErrors);
   }
-  const data = parsed.data;
+  const { submission_key, team_name, members } = parsed.data;
+  return {
+    ok: true,
+    event,
+    existing,
+    team: { submission_key, team_name, members, custom_responses: custom.values },
+  };
+}
 
-  // The form does not open when the event is full. If the last place went while this team was
-  // paying, keep the entry and its payment on the waiting list instead of turning it away.
-  const full =
-    !existing && Boolean(event.capacity) && (await teamPlacesTaken(db, event.id)) >= event.capacity!;
-
-  const proofs = await paymentProofs();
-  const now = new Date().toISOString();
-  const id = existing?.id ?? `reg-${randomUUID()}`;
-  let payment: RegistrationPayment | undefined;
-
-  if (paid) {
-    const referenceKey = paymentReferenceKey(data.payment_reference);
-    if (await regs.findOne({ "payment.reference_key": referenceKey, id: { $ne: id } })) {
-      return refuse(400, REUSED_REFERENCE, { payment_reference: REUSED_REFERENCE });
-    }
-    const proof = await proofs.findOne(
-      {
-        id: data.payment_proof_id,
-        owner_email: email,
-        event_id: event.id,
-        registration_id: { $in: [null, id] },
-      },
-      { projection: { data: 0 } }
-    );
-    if (!proof) {
-      const error = "The payment screenshot is no longer available. Please upload it again.";
-      return refuse(400, error, { payment_proof_id: error });
-    }
-    payment = {
-      amount: event.payment_amount!,
-      reference: data.payment_reference,
-      reference_key: referenceKey,
-      proof_id: proof.id,
-      proof_name: proof.file_name,
-      status: "pending",
-      submitted_at: now,
-      reviewed_by: null,
-      reviewed_at: null,
-      rejection_reason: null,
-      history: [...(existing?.payment?.history ?? []), { at: now, by: email, action: "submitted" }],
-    };
+/** Writes a checked team. With a payment it replaces an entry whose payment was refused. */
+export async function storeTeam(
+  db: Db,
+  input: CheckedTeam & {
+    owner: TeamOwner;
+    status: EventRegistration["status"];
+    payment?: RegistrationPayment;
   }
-
-  const leader = data.members[0];
+): Promise<TeamResult> {
+  const { event, existing, team, owner, status, payment } = input;
+  const regs = db.collection<EventRegistration>("event_registrations");
+  const now = new Date().toISOString();
+  const leader = team.members[0];
   const details = {
     event_title: event.title,
-    user_id: member.id,
+    user_id: owner.id,
     full_name: leader.full_name,
     phone: leader.phone || null,
-    email,
-    roll_number: leader.roll_number || normalizeRoll(member.rollNumber),
+    email: owner.email,
+    roll_number: leader.roll_number || normalizeRoll(owner.roll_number),
     branch: leader.branch,
     year_of_study: leader.year_of_study,
-    team_name: data.team_name,
-    team_members: data.members,
-    custom_responses: custom.values,
-    submission_key: data.submission_key,
+    team_name: team.team_name,
+    team_members: team.members,
+    custom_responses: team.custom_responses,
+    submission_key: team.submission_key,
+    status,
     updated_at: now,
     ...(payment && { payment }),
   };
@@ -242,7 +182,7 @@ async function saveTeam(
   try {
     if (existing) {
       const updated = await regs.findOneAndUpdate(
-        { id, "payment.status": "rejected" },
+        { id: existing.id, "payment.status": "rejected" },
         { $set: details },
         { returnDocument: "after", projection: { _id: 0 } }
       );
@@ -250,35 +190,89 @@ async function saveTeam(
       saved = updated as EventRegistration;
     } else {
       saved = {
-        id,
+        id: `reg-${randomUUID()}`,
         event_id: event.id,
         code: registrationCode(event),
         notes: null,
-        status: full ? "waitlisted" : "pending",
         created_at: now,
         ...details,
       };
       await regs.insertOne({ ...saved });
     }
   } catch (err) {
-    const duplicate = duplicateField(err);
-    if (duplicate === "reference") {
-      return refuse(400, REUSED_REFERENCE, { payment_reference: REUSED_REFERENCE });
-    }
-    if (duplicate === "other") {
+    if (err instanceof Error && err.message.includes("E11000")) {
       return refuse(409, "You have already registered a team for this event.");
     }
     console.error("[registration] Team could not be saved:", err);
     return refuse(500, "Your registration could not be saved. Please try again.");
   }
 
-  if (payment) {
-    await proofs.updateOne(
-      { id: payment.proof_id },
-      { $set: { registration_id: id }, $unset: { expires_at: "" } }
-    );
-    // The screenshot that was rejected has been replaced
-    await proofs.deleteMany({ registration_id: id, id: { $ne: payment.proof_id } });
+  if (saved.status === "confirmed") {
+    const confirmed = await regs.countDocuments({ event_id: event.id, status: "confirmed" });
+    await db
+      .collection<ClubEvent>("events")
+      .updateOne({ id: event.id }, { $set: { registered_count: confirmed } });
+    // Should this fail, the team still gets its pass when it opens its registration
+    saved = await ensureTeamPass(db, saved).catch((err) => {
+      console.error("[registration] Team pass could not be issued:", err);
+      return saved;
+    });
   }
-  return { ok: true, registration: toMemberRegistration(saved), created: !existing };
+  return { ok: true, registration: saved, created: !existing };
+}
+
+/**
+ * Saves a team for an event without a fee; paid events go through the payment first. Sending the
+ * same attempt again, after a lost reply or at the very same moment, answers with the saved entry.
+ */
+export async function submitTeamRegistration(
+  member: MemberSessionUser,
+  body: Record<string, unknown>
+): Promise<TeamResult> {
+  if (!isMongoConfigured()) return refuse(503, "Registration is unavailable right now.");
+  const db = await getMongoDb();
+  const result = await saveFreeTeam(db, member, body);
+  const saved = result.ok
+    ? result.registration
+    : typeof body.submission_key === "string"
+      ? await db.collection<EventRegistration>("event_registrations").findOne(
+          {
+            event_id: String(body.event_id),
+            email: member.email.toLowerCase(),
+            submission_key: body.submission_key,
+          },
+          { projection: { _id: 0 } }
+        )
+      : null;
+  if (!saved) return result;
+  return {
+    ok: true,
+    registration: toMemberRegistration(saved),
+    created: result.ok && result.created,
+    groupLink: await teamGroupLink(db, saved),
+  };
+}
+
+async function saveFreeTeam(
+  db: Db,
+  member: MemberSessionUser,
+  body: Record<string, unknown>
+): Promise<TeamResult> {
+  const checked = await checkTeam(db, member, body);
+  if (!checked.ok) return checked;
+  const { event } = checked;
+  if (event.payment_enabled) {
+    return refuse(400, "This event has a registration fee. Reload the page to pay online.");
+  }
+  const full =
+    Boolean(event.capacity) && (await teamPlacesTaken(db, event.id)) >= event.capacity!;
+  return storeTeam(db, {
+    ...checked,
+    owner: {
+      id: member.id,
+      email: member.email.toLowerCase(),
+      roll_number: member.rollNumber,
+    },
+    status: full ? "waitlisted" : "pending",
+  });
 }

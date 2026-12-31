@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { CustomQuestionFields, type CustomResponses } from "@/components/forms/CustomQuestionFields";
-import { PaymentProofInput, type ProofFile } from "@/components/forms/PaymentProofInput";
 import { Badge } from "@/components/ui/Badge";
-import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { FieldWrapper, inputBaseClass } from "@/components/ui/FormField";
 import type { EventCustomField, EventRegistration, EventTeamMember } from "@/lib/types/domain";
+import { loadCheckout, payWithRazorpay } from "@/lib/payments/checkout";
 import { cn } from "@/lib/utilities/cn";
 import { TeamPassCard } from "@/components/events/TeamPassCard";
 import { formatRupees, overallStatus } from "@/lib/utilities/registration-status";
@@ -29,7 +29,7 @@ export interface TeamEventInfo {
   title: string;
   rules: TeamRules;
   questions: EventCustomField[];
-  payment: { amount: number; qr: string; instructions: string } | null;
+  payment: { amount: number; instructions: string } | null;
 }
 
 interface Answers {
@@ -39,20 +39,35 @@ interface Answers {
   /** Always the largest team, so choosing a smaller size and back loses nothing. */
   members: EventTeamMember[];
   responses: CustomResponses;
-  reference: string;
-  proof: ProofFile | null;
 }
 
-type StepId = "team" | "members" | "payment" | "review";
+type StepId = "team" | "members" | "review";
+const STEPS: StepId[] = ["team", "members", "review"];
 const STEP_LABELS: Record<StepId, string> = {
   team: "Team details",
   members: "Team members",
-  payment: "Payment",
   review: "Review",
 };
 
+/** A registration with a fee ends with paying it. */
+const stepLabel = (id: StepId, paid: boolean) =>
+  id === "review" && paid ? "Review and pay" : STEP_LABELS[id];
+
 const stepOfError = (path: string): StepId =>
-  path.startsWith("members") ? "members" : path.startsWith("payment") ? "payment" : "team";
+  path.startsWith("members") ? "members" : "team";
+
+interface ServerReply {
+  registration?: EventRegistration;
+  groupLink?: string | null;
+  order_id?: string;
+  amount?: number;
+  currency?: string;
+  key_id?: string;
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  /** Only set when the server refused. */
+  status?: number;
+}
 
 const subheading = "font-headline text-title-md text-on-surface";
 const muted = "font-body text-body-md text-on-surface-variant";
@@ -66,8 +81,6 @@ function newAnswers(event: TeamEventInfo, leader: Partial<EventTeamMember>): Ans
     size: event.rules.min,
     members,
     responses: {},
-    reference: "",
-    proof: null,
   };
 }
 
@@ -80,10 +93,6 @@ function answersFrom(event: TeamEventInfo, reg: EventRegistration): Answers {
     size: Math.min(event.rules.max, Math.max(event.rules.min, saved.length)),
     members: base.members.map((empty, i) => saved[i] ?? empty),
     responses: reg.custom_responses ?? {},
-    reference: reg.payment?.reference ?? "",
-    proof: reg.payment
-      ? { id: reg.payment.proof_id, file_name: reg.payment.proof_name, size_bytes: 0 }
-      : null,
   };
 }
 
@@ -102,7 +111,8 @@ function restore(key: string, event: TeamEventInfo): Answers | null {
   }
 }
 
-function Progress({ steps, current }: { steps: StepId[]; current: number }) {
+function Progress({ current, paid }: { current: number; paid: boolean }) {
+  const steps = STEPS;
   return (
     <div>
       <p className="font-mono text-mono-sm uppercase text-on-surface-variant sm:hidden">
@@ -123,7 +133,7 @@ function Progress({ steps, current }: { steps: StepId[]; current: number }) {
               <span
                 className={cn(
                   "block h-full origin-left transition-transform duration-surface-enter ease-surface-enter",
-                  index === current ? "bg-workshop-amber" : "bg-secondary",
+                  index === current ? "bg-signal" : "bg-secondary",
                   index > current && "scale-x-0"
                 )}
               />
@@ -137,7 +147,7 @@ function Progress({ steps, current }: { steps: StepId[]; current: number }) {
               <span className="font-mono text-mono-sm" aria-hidden="true">
                 {index < current ? <Check className="h-4 w-4" /> : `0${index + 1}`}
               </span>
-              {STEP_LABELS[id]}
+              {stepLabel(id, paid)}
               {index < current && <span className="sr-only"> (done)</span>}
             </span>
           </li>
@@ -288,15 +298,15 @@ function statusText(reg: EventRegistration): string {
     }`;
   }
   if (reg.payment?.status === "rejected") {
-    return "The club could not accept your payment details. Correct them and send them again.";
+    return "The club could not accept your payment details. If the money left your account, contact the club first. Otherwise you can pay online now.";
   }
   if (reg.status === "confirmed") {
     return reg.payment
-      ? "Your payment is verified and your team has its place."
+      ? "Your payment went through and your team has its place."
       : "Your team has its place.";
   }
   if (reg.payment?.status === "verified") {
-    return "Your payment is verified. The club will confirm your team next.";
+    return "Your payment went through. The club will confirm your team next.";
   }
   return reg.payment
     ? "Your team registration has been submitted successfully. Your payment details are pending verification by the Build Club team."
@@ -350,7 +360,10 @@ function RegistrationStatus({
           tabIndex={-1}
           className="font-headline text-headline-lg-mobile text-on-surface outline-none md:text-headline-lg"
         >
-          {justSubmitted ? "Registration submitted" : `Your ${event.title} registration`}
+          {justSubmitted
+            ? reg.status === "confirmed"
+              ? "Your team is registered"
+              : "Registration submitted" : `Your ${event.title} registration`}
         </h2>
         <p className="max-w-[60ch] font-body text-body-lg text-on-surface-variant">
           {statusText(reg)}
@@ -363,7 +376,7 @@ function RegistrationStatus({
               </p>
             )}
             <Button type="button" onClick={onCorrect}>
-              Correct payment details
+              Pay online
             </Button>
           </>
         )}
@@ -382,7 +395,10 @@ function RegistrationStatus({
             ? ([
                 ["Payment", overallStatus({ status: "pending", payment: reg.payment }).label],
                 ["Amount", formatRupees(reg.payment.amount)],
-                ["Transaction reference", reg.payment.reference],
+                [
+                  reg.payment.provider ? "Payment ID" : "Transaction reference",
+                  reg.payment.reference,
+                ],
               ] as Array<[string, React.ReactNode]>)
             : []),
         ]}
@@ -426,9 +442,7 @@ function TeamWizard({
 }) {
   const router = useRouter();
   const storageKey = `buildclub:team:${event.id}:${leader.email}`;
-  const steps: StepId[] = event.payment
-    ? ["team", "members", "payment", "review"]
-    : ["team", "members", "review"];
+  const steps = STEPS;
 
   const [answers, setAnswers] = useState<Answers>(
     () =>
@@ -438,8 +452,9 @@ function TeamWizard({
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  /** What the button is busy with, or null. */
+  const [busy, setBusy] = useState<string | null>(null);
+  const submitting = busy !== null;
   const inFlight = useRef(false);
   const [submitted, setSubmitted] = useState<EventRegistration | null>(null);
   const [submittedLink, setSubmittedLink] = useState<string | null>(null);
@@ -450,6 +465,12 @@ function TeamWizard({
   // After the club decides on the payment, the page brings a newer record than the one sent here
   const current =
     submitted && (!existing || existing.updated_at! < submitted.updated_at!) ? submitted : existing;
+
+  // Fetched while the team reads its answers, so the payment window opens at once
+  const readyToPay = Boolean(event.payment) && steps[step] === "review";
+  useEffect(() => {
+    if (readyToPay) loadCheckout().catch(() => {});
+  }, [readyToPay]);
 
   const showTop = () =>
     requestAnimationFrame(() => {
@@ -478,13 +499,11 @@ function TeamWizard({
     team_name: answers.teamName,
     members: answers.members.slice(0, answers.size),
     custom_responses: answers.responses,
-    payment_reference: answers.reference,
-    payment_proof_id: answers.proof?.id ?? "",
   };
 
   function findErrors(): Record<string, string> {
     const found = fieldErrorsFrom(
-      teamRegistrationSchema(event.rules, Boolean(event.payment)).safeParse(payload).error
+      teamRegistrationSchema(event.rules).safeParse(payload).error
         ?.issues ?? []
     );
     for (const question of event.questions) {
@@ -516,10 +535,6 @@ function TeamWizard({
   }
 
   function next() {
-    if (uploading) {
-      setFormError("Wait until the screenshot has been uploaded.");
-      return;
-    }
     const found = Object.fromEntries(
       Object.entries(findErrors()).filter(([path]) => steps.indexOf(stepOfError(path)) <= step)
     );
@@ -541,34 +556,18 @@ function TeamWizard({
       return;
     }
     inFlight.current = true;
-    setSubmitting(true);
     setFormError(null);
+    setBusy(event.payment ? "Opening payment" : "Submitting");
     try {
-      const res = await fetch("/api/registrations/team", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        registration?: EventRegistration;
-        groupLink?: string | null;
-        error?: string;
-        fieldErrors?: Record<string, string>;
-      };
-      if (!res.ok || !json.registration) {
+      const reply = await send(event.payment ? "/api/create-order" : "/api/registrations/team", payload);
+      if (reply.registration) finish(reply);
+      else if (reply.order_id) await pay(reply);
+      else {
         showErrors(
-          json.fieldErrors ?? {},
-          json.error ?? "Your registration could not be sent. Try again."
+          reply.fieldErrors ?? {},
+          reply.error ?? "Your registration could not be sent. Try again."
         );
-        return;
       }
-      sessionStorage.removeItem(storageKey);
-      setSubmitted(json.registration);
-      setSubmittedLink(json.groupLink ?? null);
-      setCorrecting(false);
-      showTop();
-      // Pages kept by the browser still show the state from before
-      router.refresh();
     } catch {
       showErrors(
         {},
@@ -576,7 +575,72 @@ function TeamWizard({
       );
     } finally {
       inFlight.current = false;
-      setSubmitting(false);
+      setBusy(null);
+    }
+  }
+
+  async function send(address: string, body: unknown): Promise<ServerReply> {
+    const res = await fetch(address, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await res.json().catch(() => ({}))) as ServerReply;
+    return res.ok ? json : { error: json.error, fieldErrors: json.fieldErrors, status: res.status };
+  }
+
+  function finish(reply: ServerReply) {
+    sessionStorage.removeItem(storageKey);
+    setSubmitted(reply.registration!);
+    setSubmittedLink(reply.groupLink ?? null);
+    setCorrecting(false);
+    showTop();
+    // Pages kept by the browser still show the state from before
+    router.refresh();
+  }
+
+  async function pay(order: ServerReply) {
+    const result = await payWithRazorpay({
+      order: {
+        order_id: order.order_id!,
+        amount: order.amount!,
+        currency: order.currency!,
+        key_id: order.key_id!,
+      },
+      description: `${event.title}, team ${answers.teamName.trim()}`,
+      prefill: {
+        name: answers.members[0].full_name.trim(),
+        email: leader.email,
+        contact: normalizePhone(answers.members[0].phone ?? ""),
+      },
+    }).catch(() => null);
+    if (!result) {
+      showErrors({}, "The payment window could not be opened. Check your connection and try again.");
+      return;
+    }
+    if (!result.paid) {
+      showErrors(
+        {},
+        `${result.reason ? `${result.reason} ` : ""}Your team is not registered yet, because the payment was not completed. Press Pay to try again. If money has already left your account, press it too: earlier payments are checked first, so you never pay twice.`
+      );
+      return;
+    }
+    setBusy("Confirming payment");
+    for (let attempt = 1; ; attempt += 1) {
+      const reply = await send("/api/verify-payment", result.proof).catch(
+        (): ServerReply => ({ status: 503 })
+      );
+      if (reply.registration) return finish(reply);
+      if ((reply.status ?? 500) < 500 || attempt === 3) {
+        showErrors(
+          {},
+          reply.error && (reply.status ?? 500) < 500
+            ? reply.error
+            : `Your payment went through, but this page could not reach the club's server. Reload the page to finish. You will not pay again. Payment ID: ${result.proof.razorpay_payment_id}`
+        );
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1_000));
     }
   }
 
@@ -595,7 +659,7 @@ function TeamWizard({
             setErrors({});
             setFormError(null);
             setCorrecting(true);
-            setStep(steps.indexOf("payment"));
+            setStep(steps.indexOf("review"));
             showTop();
           }}
         />
@@ -634,7 +698,7 @@ function TeamWizard({
 
   return (
     <div ref={root} className="flex scroll-mt-24 flex-col gap-gutter-xl">
-      <Progress steps={steps} current={step} />
+      <Progress current={step} paid={Boolean(event.payment)} />
 
       <form
         noValidate
@@ -742,97 +806,12 @@ function TeamWizard({
             </>
           )}
 
-          {id === "payment" && event.payment && (
-            <>
-              {title(
-                `${event.title} registration payment`,
-                "One payment covers the whole team. The club checks it before confirming your place."
-              )}
-              <div className="grid grid-cols-1 gap-gutter-xl md:grid-cols-[minmax(0,280px)_1fr]">
-                <figure className="mx-auto flex w-full max-w-[280px] flex-col gap-gutter-sm">
-                  <div className="rounded-md border border-soft-border bg-white p-gutter-md">
-                    {/* Shown exactly as uploaded: resizing could make the code unreadable */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={event.payment.qr}
-                      alt={`Payment QR code for ${event.title}`}
-                      className="aspect-square w-full object-contain"
-                    />
-                  </div>
-                  <figcaption className="flex flex-col items-center gap-gutter-sm text-center">
-                    <span className="font-body text-body-sm text-on-surface-variant">
-                      Paying on this phone? Save the code and open it in your payment app.
-                    </span>
-                    <a
-                      href={event.payment.qr}
-                      download={`${event.slug}-payment-qr`}
-                      className={buttonClass("tertiary")}
-                    >
-                      Save QR code
-                    </a>
-                  </figcaption>
-                </figure>
-                <div className="flex flex-col gap-gutter-md">
-                  <div className="border-y border-border-strong py-gutter-md">
-                    <p className="font-mono text-mono-sm uppercase text-outline">Amount to pay</p>
-                    <p
-                      data-testid="payment-amount"
-                      className="font-display text-display-md-mobile tabular-nums text-on-surface"
-                    >
-                      {formatRupees(event.payment.amount)}
-                    </p>
-                    <p className="font-body text-body-sm text-on-surface-variant">For the team</p>
-                  </div>
-                  <ol className="list-decimal space-y-gutter-xs pl-7 font-body text-body-md text-on-surface-variant marker:font-mono marker:text-secondary">
-                    <li>Scan the QR code with your payment app.</li>
-                    <li>Pay the exact amount shown.</li>
-                    <li>Come back to this page.</li>
-                    <li>Enter the transaction reference from the app.</li>
-                    <li>Upload a screenshot of the completed payment.</li>
-                    <li>Review everything and submit.</li>
-                  </ol>
-                  {event.payment.instructions && (
-                    <p className={cn(muted, "whitespace-pre-line")}>{event.payment.instructions}</p>
-                  )}
-                  <p className="border-l-4 border-workshop-amber bg-warning-container px-gutter-md py-gutter-sm font-body text-body-sm text-on-warning-container">
-                    Build Club never asks for your UPI PIN, an OTP, card details or a password.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-col gap-gutter-lg border-t border-border-strong pt-gutter-xl">
-                <h3 className={subheading}>After you have paid</h3>
-                <FieldWrapper
-                  label="Transaction ID / UTR / UPI reference number"
-                  htmlFor="payment-reference"
-                  required
-                  hint="You find it in the payment details of your app."
-                  error={errors.payment_reference}
-                >
-                  <input
-                    id="payment-reference"
-                    value={answers.reference}
-                    required
-                    maxLength={60}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(e) => update({ reference: e.target.value }, ["payment_reference"])}
-                    className={cn(inputBaseClass, "sm:max-w-md")}
-                  />
-                </FieldWrapper>
-                <PaymentProofInput
-                  eventId={event.id}
-                  value={answers.proof}
-                  error={errors.payment_proof_id}
-                  onBusyChange={setUploading}
-                  onChange={(proof) => update({ proof }, ["payment_proof_id"])}
-                />
-              </div>
-            </>
-          )}
-
           {id === "review" && (
             <>
-              {title("Review and submit", "Check everything once more. You can still change it.")}
+              {title(
+                event.payment ? "Review and pay" : "Review and submit",
+                "Check everything once more. You can still change it."
+              )}
               <section className="flex flex-col gap-gutter-sm">
                 <div className="flex items-center justify-between gap-gutter-md">
                   <h3 className={subheading}>Team</h3>
@@ -859,24 +838,27 @@ function TeamWizard({
                 </div>
                 <Roster members={answers.members.slice(0, answers.size)} />
               </section>
-              {event.payment && answers.proof && (
-                <section className="flex flex-col gap-gutter-sm">
-                  <div className="flex items-center justify-between gap-gutter-md">
-                    <h3 className={subheading}>Payment</h3>
-                    {editButton("payment", "payment details")}
+              {event.payment && (
+                <section className="flex flex-col gap-gutter-md bg-mist-mint p-gutter-lg">
+                  <div className="flex flex-wrap items-end justify-between gap-gutter-md">
+                    <div>
+                      <h3 className={subheading}>Registration fee</h3>
+                      <p className={muted}>One payment for the whole team</p>
+                    </div>
+                    <p
+                      data-testid="payment-amount"
+                      className="poster font-display text-display-md-mobile tabular-nums text-on-surface"
+                    >
+                      {formatRupees(event.payment.amount)}
+                    </p>
                   </div>
-                  <Facts
-                    rows={[
-                      ["Amount", formatRupees(event.payment.amount)],
-                      ["Transaction reference", answers.reference.trim()],
-                    ]}
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/registrations/payment-proof/${answers.proof.id}`}
-                    alt="Your payment screenshot"
-                    className="max-h-80 w-full rounded-sm border border-soft-border bg-surface-container-low object-contain sm:w-64"
-                  />
+                  {event.payment.instructions && (
+                    <p className={cn(muted, "whitespace-pre-line")}>{event.payment.instructions}</p>
+                  )}
+                  <p className={cn(muted, "max-w-[60ch]")}>
+                    You pay in a secure Razorpay window. Build Club never sees your card or UPI
+                    details, and never asks you for a PIN, an OTP or a password.
+                  </p>
                 </section>
               )}
             </>
@@ -909,17 +891,17 @@ function TeamWizard({
           ) : (
             <span className="hidden sm:block" />
           )}
-          <Button type="submit" disabled={submitting || uploading}>
+          <Button type="submit" disabled={submitting}>
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Submitting
+                {busy}
               </>
             ) : id === "review" ? (
-              "Submit registration"
+              event.payment ? `Pay ${formatRupees(event.payment.amount)}` : "Submit registration"
             ) : (
               <>
-                Continue to {STEP_LABELS[steps[step + 1]].toLowerCase()}
+                Continue to {stepLabel(steps[step + 1], Boolean(event.payment)).toLowerCase()}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </>
             )}

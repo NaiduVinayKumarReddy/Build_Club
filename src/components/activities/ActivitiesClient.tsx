@@ -143,7 +143,7 @@ export function ActivitiesClient({
     <div className="flex flex-col gap-section-md">
       <div className="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
         <div className="border-t border-soft-border lg:col-span-5">
-          {TRACKS.map((track, index) => {
+          {TRACKS.map((track) => {
             const selected = track.id === active.id;
             return (
               <button
@@ -154,12 +154,13 @@ export function ActivitiesClient({
                 onClick={() => setActiveId(track.id)}
                 className={cn(
                   "flex w-full items-baseline gap-gutter-md border-b border-soft-border px-gutter-sm py-gutter-md text-left transition-colors duration-state-change ease-state-change",
-                  selected ? "bg-mist-mint" : "hover:bg-surface-container-low"
+                  selected
+                    ? "border-l-4 border-l-signal pl-gutter-md"
+                    : "border-l-4 border-l-transparent hover:border-l-border-strong"
                 )}
               >
-                <span className="font-mono text-mono-sm text-outline">{`0${index + 1}`}</span>
                 <span className="flex flex-col gap-gutter-xs">
-                  <span className="font-headline text-title-md text-on-surface">{track.title}</span>
+                  <span className="font-headline text-[clamp(26px,2.4vw,40px)] font-bold leading-[1.05] font-stretch-[72%] text-on-surface">{track.title}</span>
                   <span className="font-body text-body-sm text-on-surface-variant">
                     {track.subtitle}
                   </span>
@@ -172,9 +173,9 @@ export function ActivitiesClient({
         <article
           id="activity-detail"
           aria-live="polite"
-          className="overflow-hidden rounded-md border border-soft-border bg-clean-off-white lg:col-span-7"
+          className="lg:sticky lg:top-28 lg:col-span-7"
         >
-          <div className="aspect-[16/9] border-b border-soft-border">
+          <div className="aspect-[16/9] overflow-hidden">
             <CinematicImage
               key={active.id}
               src={active.image}
@@ -185,7 +186,7 @@ export function ActivitiesClient({
               className="object-cover"
             />
           </div>
-          <div className="flex flex-col gap-gutter-lg p-gutter-lg md:p-gutter-xl">
+          <div className="flex flex-col gap-gutter-lg pt-gutter-lg">
             <div className="flex flex-col gap-gutter-sm">
               <h2 className="font-headline text-headline-md text-on-surface">{active.title}</h2>
               <p className="text-pretty font-body text-body-md text-on-surface-variant">

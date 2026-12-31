@@ -15,7 +15,7 @@ function BrokenCircuit() {
         <circle pathLength={1} cx="166" cy="94" r="6" />
         <circle pathLength={1} cx="254" cy="166" r="6" />
       </g>
-      <g className="stroke-workshop-amber" strokeWidth="3" strokeLinecap="round">
+      <g className="stroke-signal" strokeWidth="3" strokeLinecap="round">
         <path className="spark" d="M184 104l14 8" />
         <path className="spark" d="M180 116l8 14" />
         <path className="spark" d="M236 156l-14-8" />
@@ -51,7 +51,7 @@ export function StatusScreen({
         <div className="page-container grid items-center gap-gutter-xl section-y lg:grid-cols-[1fr_minmax(0,420px)]">
           <div className="flex flex-col items-start gap-gutter-md">
             <p className="font-mono text-mono-md uppercase text-secondary">{label}</p>
-            <h1 className="max-w-[18ch] text-balance font-display text-display-md-mobile text-on-surface md:text-display-lg">
+            <h1 className="max-w-[18ch] text-balance poster font-display text-display-md-mobile text-on-surface md:text-display-lg">
               {title}
             </h1>
             <div className="max-w-[52ch] font-body text-body-lg text-on-surface-variant">{children}</div>

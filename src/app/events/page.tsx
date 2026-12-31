@@ -42,7 +42,7 @@ export default async function EventsPage({
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="EVENTS & REGISTRATIONS"
+          drawing="printer"
           title="Workshops, Jams & Open Lab Sessions"
           description={
             sections.events

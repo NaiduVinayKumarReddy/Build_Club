@@ -39,7 +39,7 @@ export default async function ActivitiesPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="OUR WORKSHOP"
+          drawing="gantry"
           title="Workshop Activities"
           description={
             sections.activities

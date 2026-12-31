@@ -47,25 +47,29 @@ const BADGE_VARIANTS = {
 function EventCard({
   event,
   priority,
-  wide,
+  lead,
 }: {
   event: EventCardData;
   priority: boolean;
-  /** A single event fills the row instead of leaving half of it empty. */
-  wide: boolean;
+  /** The next event is told large. The ones after it follow as smaller entries. */
+  lead: boolean;
 }) {
   const canRegister = canRegisterNow(event.registration);
   return (
     <article
       className={cn(
-        "reveal group flex flex-col overflow-hidden rounded-md border border-soft-border bg-clean-off-white transition-colors duration-state-change ease-state-change hover:border-border-strong",
-        wide && "md:col-span-2 md:flex-row"
+        "group flex flex-col",
+        lead
+          ? "on-dark bg-primary text-on-primary md:col-span-2 lg:grid lg:grid-cols-12"
+          : "border-t-4 border-primary",
       )}
     >
       <div
         className={cn(
-          "aspect-[16/9] overflow-hidden border-b border-soft-border",
-          wide && "md:aspect-auto md:min-h-[320px] md:w-1/2 md:border-r md:border-b-0"
+          "overflow-hidden",
+          lead
+            ? "aspect-[16/10] lg:order-last lg:col-span-6 lg:aspect-auto lg:min-h-[520px]"
+            : "aspect-[16/9]",
         )}
       >
         <CinematicImage
@@ -73,14 +77,23 @@ function EventCard({
           alt=""
           fill
           priority={priority}
-          sizes="(max-width: 768px) 100vw, 48vw"
-          className="object-cover transition-transform duration-surface-enter ease-surface-enter group-hover:scale-[1.02]"
+          sizes={lead ? "(max-width: 1024px) 100vw, 50vw" : "(max-width: 768px) 100vw, 48vw"}
+          className="object-cover transition-transform duration-700 ease-glide group-hover:scale-[1.03]"
         />
       </div>
-      <div className="flex flex-1 flex-col gap-gutter-md p-gutter-lg">
+      <div
+        className={cn(
+          "flex flex-1 flex-col gap-gutter-lg",
+          lead ? "p-gutter-lg md:p-gutter-xl lg:col-span-6 lg:p-section-sm" : "pt-gutter-lg",
+        )}
+      >
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <span className="font-mono text-mono-sm uppercase text-secondary">
-            {event.featured ? "Featured · " : ""}
+          <span
+            className={cn(
+              "font-body text-body-md",
+              lead ? "text-on-blueprint-variant" : "text-on-surface-variant",
+            )}
+          >
             {event.category}
           </span>
           {event.status === "ongoing" ? (
@@ -91,25 +104,48 @@ function EventCard({
             </Badge>
           )}
         </div>
-        <div className="flex flex-col gap-gutter-xs">
-          <h3 className="text-balance font-headline text-headline-sm text-on-surface">
-            <Link href={`/events/${event.slug}`} className="hover:text-secondary">
+        <div className="flex flex-col gap-gutter-md">
+          <h3
+            className={cn(
+              "poster max-w-full text-balance font-display",
+              lead ? "text-display-lg-mobile md:text-display-lg" : "text-display-md-mobile",
+            )}
+          >
+            <Link
+              href={`/events/${event.slug}`}
+              className={cn(
+                "transition-colors duration-state-change",
+                lead ? "hover:text-on-blueprint" : "hover:text-secondary",
+              )}
+            >
               {event.title}
             </Link>
           </h3>
-          <p className="font-label text-label-lg text-on-surface">{event.dateLabel}</p>
-          <p className="text-pretty font-body text-body-md text-on-surface-variant">
+          <p
+            className={cn(
+              "max-w-[56ch] text-pretty font-body text-body-lg",
+              lead ? "text-on-blueprint" : "text-on-surface-variant",
+            )}
+          >
             {event.summary}
           </p>
         </div>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-gutter-md border-t border-soft-border pt-gutter-md">
-          <p className="font-body text-body-sm text-on-surface-variant">
-            <span className="block">{event.place}</span>
-            {event.seats && <span className="block tabular-nums">{event.seats}</span>}
-          </p>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-gutter-lg">
+          <div>
+            <p className="font-headline text-title-md">{event.dateLabel}</p>
+            <p
+              className={cn(
+                "font-body text-body-md",
+                lead ? "text-on-blueprint-variant" : "text-on-surface-variant",
+              )}
+            >
+              <span className="block">{event.place}</span>
+              {event.seats && <span className="block tabular-nums">{event.seats}</span>}
+            </p>
+          </div>
           <ButtonLink
             href={`/events/${event.slug}${canRegister ? "#register" : ""}`}
-            variant={canRegister ? "primary" : "secondary"}
+            variant={lead ? (canRegister ? "signal" : "light") : canRegister ? "primary" : "secondary"}
           >
             {canRegister ? "Register" : "View details"}
             <span className="sr-only"> for {event.title}</span>
@@ -123,8 +159,8 @@ function EventCard({
 /** Past events read as a logbook: one line per event, newest first. */
 function PastEventRow({ event }: { event: EventCardData }) {
   return (
-    <li className="reveal group relative grid grid-cols-[96px_1fr] items-start gap-gutter-md border-t border-soft-border py-gutter-md last:border-b sm:grid-cols-[200px_1fr] sm:gap-gutter-lg sm:py-gutter-lg">
-      <div className="aspect-[4/3] overflow-hidden rounded border border-soft-border">
+    <li className="reveal group relative grid grid-cols-[96px_1fr] items-start gap-gutter-md border-t border-border-strong py-gutter-md last:border-b sm:grid-cols-[200px_1fr] sm:gap-gutter-lg sm:py-gutter-lg">
+      <div className="aspect-[4/3] overflow-hidden">
         <CinematicImage
           src={event.cover_image}
           alt=""
@@ -283,18 +319,18 @@ export function EventsClient({
                 <h2
                   id="current-events"
                   className={
-                    past.length > 0 ? "font-headline text-headline-md text-on-surface" : "sr-only"
+                    past.length > 0 ? "poster font-display text-display-md-mobile text-on-surface md:text-display-md" : "sr-only"
                   }
                 >
                   {current.some((e) => e.status === "ongoing") ? "Now and next" : "Coming up"}
                 </h2>
-                <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-gutter-lg gap-y-section-sm md:grid-cols-2">
                   {current.map((event, index) => (
                     <EventCard
                       key={event.id}
                       event={event}
                       priority={index === 0}
-                      wide={current.length === 1}
+                      lead={index === 0}
                     />
                   ))}
                 </div>
@@ -303,7 +339,10 @@ export function EventsClient({
             {past.length > 0 && (
               <section aria-labelledby="past-events" className="flex flex-col gap-gutter-lg">
                 <div className="flex flex-col gap-gutter-xs">
-                  <h2 id="past-events" className="font-headline text-headline-md text-on-surface">
+                  <h2
+                    id="past-events"
+                    className="poster font-display text-display-md-mobile text-on-surface md:text-display-md"
+                  >
                     Past events
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant">
@@ -333,27 +372,22 @@ export function EventsClient({
             )}
           </div>
         ) : (
-          <div className="section-y">
-            <div className="mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-md border border-soft-border bg-clean-off-white p-gutter-xl text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-sm border border-soft-border bg-mist-mint text-on-mist-mint">
-                <Icon name="calendar_today" size={24} />
-              </div>
-              <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-headline text-headline-md text-on-surface">
-                  {events.length === 0 ? "No events published yet" : "No matching events"}
-                </h2>
-                <p className="text-pretty font-body text-body-md text-on-surface-variant">
-                  {events.length === 0
-                    ? "New workshops, build jams, and open lab sessions will be published here as soon as coordinates and venues are confirmed."
-                    : "Reset the filters to see every BUILD CLUB event."}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
+          <div className="flex max-w-3xl flex-col items-start gap-gutter-md border-l-4 border-signal py-gutter-sm pl-gutter-lg md:pl-gutter-xl">
+            <h2 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+              {events.length === 0 ? "No events published yet" : "No matching events"}
+            </h2>
+            <p className="max-w-[56ch] text-pretty font-body text-body-lg text-on-surface-variant">
+              {events.length === 0
+                ? "New workshops, build jams, and open lab sessions appear here as soon as dates and venues are confirmed."
+                : "Reset the filters to see every BUILD CLUB event."}
+            </p>
+            <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+              {events.length > 0 && (
                 <Button type="button" variant="secondary" onClick={reset}>
                   Reset Filters
                 </Button>
-                <ButtonLink href="/join">Join for Updates</ButtonLink>
-              </div>
+              )}
+              <ButtonLink href="/join">Join for Updates</ButtonLink>
             </div>
           </div>
         )}

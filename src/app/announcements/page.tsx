@@ -35,7 +35,8 @@ export default async function AnnouncementsPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <PageBanner
-          eyebrow="ANNOUNCEMENTS"
+          drawing="drafting"
+          tone="mint"
           title="Club Notices &amp; Workshop Schedules"
           description={
             sections.announcements

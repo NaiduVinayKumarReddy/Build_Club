@@ -1,6 +1,5 @@
 import React from "react";
 import { ButtonLink } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
 
 export interface ComingSoonPanelProps {
   title: string;
@@ -11,7 +10,7 @@ export interface ComingSoonPanelProps {
   secondaryLabel?: string;
 }
 
-/** Centred empty state: says what will appear here and offers a next step. */
+/** Empty state: says what will appear here and offers a next step. */
 export function ComingSoonPanel({
   title,
   description,
@@ -21,26 +20,23 @@ export function ComingSoonPanel({
   secondaryLabel,
 }: ComingSoonPanelProps) {
   return (
-    <div className="md:py-gutter-xl">
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-md border border-soft-border bg-clean-off-white p-gutter-xl text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-sm border border-soft-border bg-mist-mint text-on-mist-mint">
-          <Icon name="calendar_today" size={24} />
+    <div className="flex max-w-3xl flex-col items-start gap-gutter-md border-l-4 border-signal py-gutter-sm pl-gutter-lg md:pl-gutter-xl">
+      <h2 className="text-balance font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+        {title}
+      </h2>
+      <p className="max-w-[56ch] text-pretty font-body text-body-lg text-on-surface-variant">
+        {description}
+      </p>
+      {(ctaHref || secondaryHref) && (
+        <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+          {ctaHref && ctaLabel && <ButtonLink href={ctaHref}>{ctaLabel}</ButtonLink>}
+          {secondaryHref && secondaryLabel && (
+            <ButtonLink href={secondaryHref} variant="secondary">
+              {secondaryLabel}
+            </ButtonLink>
+          )}
         </div>
-        <div className="flex flex-col gap-gutter-sm">
-          <h2 className="text-balance font-headline text-headline-md text-on-surface">{title}</h2>
-          <p className="text-pretty font-body text-body-md text-on-surface-variant">{description}</p>
-        </div>
-        {(ctaHref || secondaryHref) && (
-          <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
-            {secondaryHref && secondaryLabel && (
-              <ButtonLink href={secondaryHref} variant="secondary">
-                {secondaryLabel}
-              </ButtonLink>
-            )}
-            {ctaHref && ctaLabel && <ButtonLink href={ctaHref}>{ctaLabel}</ButtonLink>}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }

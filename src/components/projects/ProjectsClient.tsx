@@ -3,12 +3,12 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { CinematicImage } from "@/components/cinematic/CinematicImage";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { inputBaseClass } from "@/components/ui/FormField";
 import { Icon } from "@/components/ui/Icon";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import type { ClubProject } from "@/lib/types/domain";
+import { cn } from "@/lib/utilities/cn";
 
 const TABS = [
   { id: "all", label: "All Projects" },
@@ -17,6 +17,33 @@ const TABS = [
   { id: "Creative Tech", label: "Creative Tech" },
   { id: "Software Systems", label: "Software Systems" },
 ];
+
+type Span = 4 | 5 | 6 | 7 | 8 | 12;
+
+const SPAN_CLASSES: Record<Span, string> = {
+  4: "lg:col-span-4",
+  5: "lg:col-span-5",
+  6: "lg:col-span-6",
+  7: "lg:col-span-7",
+  8: "lg:col-span-8",
+  12: "md:col-span-2 lg:col-span-12",
+};
+
+/** Rows of two and three take turns. The last row always fills up, whatever the filter leaves. */
+function projectSpan(index: number, total: number): Span {
+  const pattern: Span[] = [7, 5, 4, 4, 4, 5, 7, 4, 4, 4];
+  const row = [
+    [0, 2],
+    [2, 5],
+    [5, 7],
+    [7, 10],
+  ].find(([start, end]) => index % 10 >= start && index % 10 < end)!;
+  const start = index - (index % 10) + row[0];
+  const inRow = Math.min(total - start, row[1] - row[0]);
+  if (inRow === 1) return 12;
+  if (inRow === 2 && row[1] - row[0] === 3) return 6;
+  return pattern[index % 10];
+}
 
 export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
   const [category, setCategory] = useState("all");
@@ -80,43 +107,54 @@ export function ProjectsClient({ projects }: { projects: ClubProject[] }) {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((project, index) => (
-              <article
-                key={project.id}
-                className="reveal flex flex-col overflow-hidden rounded-md border border-soft-border bg-clean-off-white"
-              >
-                <div className="aspect-[4/3] border-b border-soft-border">
-                  <CinematicImage
-                    src={project.cover_image}
-                    alt=""
-                    fill
-                    priority={index === 0}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col gap-gutter-sm p-gutter-lg">
-                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                    <span className="font-mono text-mono-sm uppercase text-secondary">
-                      {project.category}
-                    </span>
-                    <Badge>{project.status}</Badge>
+          <div className="grid grid-cols-1 gap-x-gutter-lg gap-y-section-sm md:grid-cols-2 lg:grid-cols-12 lg:gap-y-section-md">
+            {filtered.map((project, index) => {
+              const span = projectSpan(index, filtered.length);
+              return (
+                <article
+                  key={project.id}
+                  className={cn("group relative flex flex-col gap-gutter-md", SPAN_CLASSES[span])}
+                >
+                  <div
+                    className={cn(
+                      "reveal aspect-[4/3] overflow-hidden",
+                      span === 12 && "lg:aspect-[21/9]",
+                      (span === 7 || span === 5) && "lg:aspect-auto lg:h-[clamp(360px,34vw,640px)]",
+                    )}
+                  >
+                    <CinematicImage
+                      src={project.cover_image}
+                      alt=""
+                      fill
+                      priority={index === 0}
+                      sizes={`(max-width: 768px) 100vw, (max-width: 1024px) 50vw, ${Math.round((span / 12) * 100)}vw`}
+                      className="object-cover transition-transform duration-700 ease-glide group-hover:scale-[1.03]"
+                    />
                   </div>
-                  <h2 className="font-headline text-headline-sm text-on-surface">
-                    <Link href={`/projects/${project.slug}`} className="hover:text-secondary">
-                      {project.title}
-                    </Link>
-                  </h2>
-                  <p className="text-pretty font-body text-body-md text-on-surface-variant">
-                    {project.tagline}
-                  </p>
-                  <p className="mt-auto border-t border-soft-border pt-gutter-sm font-body text-body-sm text-outline">
-                    {project.technologies.slice(0, 4).join(", ")}
-                  </p>
-                </div>
-              </article>
-            ))}
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h2
+                      className={cn(
+                        "font-headline text-on-surface transition-colors duration-state-change group-hover:text-secondary",
+                        span > 4 ? "text-headline-md" : "text-headline-sm",
+                      )}
+                    >
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="after:absolute after:inset-0"
+                      >
+                        {project.title}
+                      </Link>
+                    </h2>
+                    <p className="max-w-[56ch] text-pretty font-body text-body-md text-on-surface-variant">
+                      {project.tagline}
+                    </p>
+                    <p className="pt-gutter-xs font-mono text-mono-md text-secondary">
+                      {[project.status, ...project.technologies.slice(0, 3)].join(" / ")}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
